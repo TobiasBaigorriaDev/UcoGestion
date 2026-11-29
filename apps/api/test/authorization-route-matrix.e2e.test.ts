@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { type INestApplication, RequestMethod } from '@nestjs/common';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
-import { ModulesContainer } from '@nestjs/core';
+import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { Pool } from 'pg';
@@ -13,7 +11,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApi } from '../src/configure-api.js';
 import { runMigrations } from '../src/database/migrate.js';
 import { createGlobalUser } from '../src/modules/auth/global-user.repository.js';
-import { PUBLIC_ROUTE_METADATA } from '../src/modules/auth/public-route.decorator.js';
+import { type DiscoveredRoute, discoverRoutes } from './support/nest-routes.js';
 
 /**
  * Default deny for every HTTP route that the running application registers.
@@ -45,35 +43,7 @@ const publicRoutes = new Set([
 /** Tables whose writes are expected while authenticating the actors below. */
 const authenticationTables = new Set(['auth_sessions', 'security_rate_limits']);
 
-interface Route { readonly method: string; readonly path: string; readonly isPublic: boolean }
-
-function discoverRoutes(app: INestApplication): Route[] {
-  const routes: Route[] = [];
-  for (const module of app.get(ModulesContainer).values()) {
-    for (const wrapper of module.controllers.values()) {
-      const controller = wrapper.metatype as (new (...args: never[]) => unknown) | null;
-      if (!controller) continue;
-      const prefixes = [Reflect.getMetadata(PATH_METADATA, controller) as string | string[] | undefined].flat();
-      const classPublic = Reflect.getMetadata(PUBLIC_ROUTE_METADATA, controller) === true;
-      for (const name of Object.getOwnPropertyNames(controller.prototype)) {
-        const handler = (controller.prototype as Record<string, unknown>)[name];
-        if (name === 'constructor' || typeof handler !== 'function') continue;
-        const paths = Reflect.getMetadata(PATH_METADATA, handler) as string | string[] | undefined;
-        if (paths === undefined) continue;
-        const method = RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod];
-        const isPublic = classPublic || Reflect.getMetadata(PUBLIC_ROUTE_METADATA, handler) === true;
-        for (const prefix of prefixes) {
-          for (const path of [paths].flat()) {
-            const joined = ['/api/v1', prefix ?? '', path].map(part => part.replace(/^\/+|\/+$/g, ''))
-              .filter(Boolean).join('/');
-            routes.push({ method, path: `/${joined}`, isPublic });
-          }
-        }
-      }
-    }
-  }
-  return routes;
-}
+type Route = DiscoveredRoute;
 
 describe('T236K route-level default deny matrix', () => {
   let app: INestApplication;

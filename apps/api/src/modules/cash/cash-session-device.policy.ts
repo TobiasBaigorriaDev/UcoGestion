@@ -2,7 +2,8 @@ import type { PoolClient } from 'pg';
 import type { TenantTransactionContext } from '../../database/tenant-transaction.js';
 
 export class CashSessionDeviceError extends Error {
-  constructor(readonly code: 'CASH_SESSION_NOT_OPEN' | 'CASH_SESSION_DEVICE_CONFLICT' | 'CASH_SESSION_ACTOR_FORBIDDEN', message: string) {
+  constructor(readonly code: 'CASH_SESSION_NOT_OPEN' | 'CASH_SESSION_DEVICE_CONFLICT' | 'CASH_SESSION_ACTOR_FORBIDDEN'
+    | 'CASH_SESSION_BRANCH_INACTIVE', message: string) {
     super(message);
     this.name = 'CashSessionDeviceError';
   }
@@ -40,6 +41,22 @@ export class CashSessionDevicePolicy {
     }
     return { id: session.id, branchId: session.branchId, deviceId: session.deviceId,
       ownerUserId: session.ownerUserId };
+  }
+
+  /**
+   * RF-29: a deactivated branch keeps its history but accepts no new cash operations, even on a session
+   * that is still open. Closing flows do not call this, so an existing session can always be closed.
+   * Call it before locking the session: the branch precedes sessions in the lock hierarchy (plan §9.1.1).
+   */
+  async requireActiveBranch(client: PoolClient, organizationId: string, cashSessionId: string): Promise<void> {
+    const branch = await client.query<{ status: string }>(
+      `SELECT b.status FROM branches b JOIN cash_sessions cs ON cs.organization_id = b.organization_id AND cs.branch_id = b.id
+       WHERE cs.organization_id = $1 AND cs.id = $2 FOR SHARE OF b`,
+      [organizationId, cashSessionId]);
+    // A missing session is reported by requireOperational with its own code.
+    if (branch.rows.length && branch.rows[0]?.status !== 'ACTIVE') {
+      throw new CashSessionDeviceError('CASH_SESSION_BRANCH_INACTIVE', 'La sucursal está desactivada y no admite nuevas operaciones de caja.');
+    }
   }
 
   async requireAuthorizedActor(client: PoolClient, context: TenantTransactionContext,
