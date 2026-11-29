@@ -119,6 +119,7 @@ export class CashOperationsService {
       }, async () => { await this.devicePolicy.requireAuthorizedActor(client, context,
         input.cashSessionId, input.deviceId, true); });
       if (acquired.kind === 'replay') return { result: manualResultSchema.parse(acquired.response.body) };
+      await this.devicePolicy.requireActiveBranch(client, context.organizationId, input.cashSessionId);
       const authorized = await this.devicePolicy.requireAuthorizedActor(client, context,
         input.cashSessionId, input.deviceId);
       if (direction === 'OUT') {

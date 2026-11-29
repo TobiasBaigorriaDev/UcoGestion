@@ -81,8 +81,10 @@ export class SaleCancellationPreparation {
     const record = sale.rows[0];
     if (!record) throw new SaleCancellationError('SALE_CANCELLATION_NOT_AVAILABLE',
       'La venta no está disponible.');
+    // RF-29: like expense and purchase cancellations, a deactivated branch admits no new compensations.
     const authorized = await client.query<{ allowed: boolean }>(`SELECT EXISTS (
-      SELECT 1 FROM memberships m WHERE m.organization_id = $1 AND m.user_id = $2
+      SELECT 1 FROM memberships m JOIN branches b ON b.organization_id = m.organization_id AND b.id = $3
+        WHERE m.organization_id = $1 AND m.user_id = $2 AND b.status = 'ACTIVE'
         AND m.status = 'ACTIVE' AND m.revoked_at IS NULL AND m.role IN ('OWNER', 'ADMIN')
         AND (m.role = 'OWNER' OR EXISTS (SELECT 1 FROM effective_membership_branch_scope scope
           WHERE scope.organization_id = m.organization_id AND scope.membership_id = m.id

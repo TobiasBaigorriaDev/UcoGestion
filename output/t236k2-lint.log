@@ -1,0 +1,22 @@
+$ turbo run lint
+• turbo 2.10.13
+
+   • Packages in scope: @uconext/api, @uconext/config, @uconext/shared, @uconext/ui, @uconext/web
+   • Running lint in 5 packages
+   • Remote caching disabled, using shared worktree cache
+
+@uconext/shared:lint: cache hit, replaying logs e146b4376bce7a61
+@uconext/shared:lint: $ eslint --config ../../eslint.config.mjs src
+@uconext/ui:lint: cache hit, replaying logs cf8ac7496cf9a655
+@uconext/ui:lint: $ eslint --config ../../eslint.config.mjs src
+@uconext/shared:build: cache hit, replaying logs 3af44c73b4315b79
+@uconext/shared:build: $ tsc --project tsconfig.build.json
+@uconext/api:lint: cache miss, executing 8da0762265e0ca81
+@uconext/web:lint: cache miss, executing 889f7d3151f944b2
+@uconext/api:lint: $ eslint --config ../../eslint.config.mjs src test
+@uconext/web:lint: $ eslint --config ../../eslint.config.mjs app src test
+
+ Tasks:    5 successful, 5 total
+Cached:    3 cached, 5 total
+  Time:    1m4.322s 
+
