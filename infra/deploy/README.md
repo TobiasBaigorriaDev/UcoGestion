@@ -10,7 +10,18 @@ pnpm run build:images
 pnpm run test:operations
 ```
 
-`SOURCE_REVISION` y `SOURCE_DATE_EPOCH` permiten reproducir los inputs/version de release; por defecto salen del commit actual. Para producción usar checkout limpio, origen HTTPS definitivo, arquitectura `linux/amd64`, la misma versión de BuildKit y las variables exactas. `NEXT_PUBLIC_WEB_ORIGIN` se fija al construir web; cambiar el origen requiere reconstruir. Las tags locales `*:operations` sirven al harness; el rollout exige referencias publicadas `@sha256:...`. La publicación a un registry y la elección de proveedor se configuran fuera del repositorio.
+`SOURCE_REVISION` y `SOURCE_DATE_EPOCH` permiten reproducir los inputs/version de release; por defecto salen del commit actual. Para producción usar checkout limpio, origen HTTPS definitivo, arquitectura del host destino (`linux/amd64` o `linux/arm64`), la misma versión de BuildKit y las variables exactas. `NEXT_PUBLIC_WEB_ORIGIN` se fija al construir web; cambiar el origen requiere reconstruir. Las tags locales `*:operations` sirven al harness; el rollout exige referencias publicadas `@sha256:...`. La publicación a un registry y la elección de proveedor se configuran fuera del repositorio.
+
+### Arquitectura ARM64
+
+`IMAGE_PLATFORM` elige la plataforma: `linux/amd64` (predeterminada) o `linux/arm64`, para hosts ARM como la VM Always Free A1 de Oracle. Cualquier otro valor se rechaza antes de llamar a Docker. Las imágenes arm64 se etiquetan `*:operations-arm64` para no reemplazar las amd64 que usa el harness.
+
+```powershell
+$env:IMAGE_PLATFORM = 'linux/arm64'
+pnpm run build:images
+```
+
+Construirlas en un equipo x86 usa emulación QEMU: demuestra que el build y las dependencias nativas (argon2, pg) se instalan para arm64, **no** valida el runtime en ARM real. Esa validación se hace en el host destino con `pnpm run test:operations` antes del rollout (P05).
 
 Para comprobar igualdad binaria ejecutar `pnpm run build:images --verify`: recompila API/worker/web sin caché de compilación y compara los digests. El exporter fija timestamps mediante `SOURCE_DATE_EPOCH`; `unpack=false` evita la incompatibilidad de BuildKit entre reescritura de timestamps y unpack automático.
 

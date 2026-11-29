@@ -19,6 +19,13 @@ Fuentes: [spec 001](spec.md), [constitución](../../constitution.md), [plan 001]
 - El "Worker exited unexpectedly" corresponde a un abort nativo (0xC0000409) del entorno Windows local; en Linux CI la suite completa pasa. Ver [cierre previo a producción](pre-production-closure-2026-11-16-evidence.md).
 - Siguen pendientes P04–P12 (infraestructura real), T224/T227 (dispositivos y navegadores con marca reales) y la matriz rol × comando de T236K2–K4.
 
+## Actualización 2026-11-29 — imágenes ARM64 (parte de P05)
+
+- `pnpm run build:images` acepta `IMAGE_PLATFORM=linux/arm64` (predeterminada `linux/amd64`); otros valores se rechazan antes de llamar a Docker. Las tags arm64 son `*:operations-arm64`. Prueba: `node --test test/image-platform.test.mjs`, 4/4 (RED previo: módulo inexistente).
+- Build arm64 de API, worker y web bajo emulación QEMU en Windows x86: exit 0, [log](../../output/images-arm64-2026-11-29.log). El primer intento falló por `ECONNRESET` contra el registry npm (red), no por la arquitectura.
+- Dentro de la imagen API arm64: `process.arch=arm64`, `pg` carga y argon2id hashea/verifica. La imagen web arm64 arranca y sirve `/icon-192.png` (200).
+- **Límite:** esto no valida el runtime en ARM real ni ejecuta `test:operations` en arm64. Esa verificación se hace en el host destino. La base Node fijada por digest es un índice multi-arquitectura (amd64 y arm64/v8).
+
 ## Trabajo y evidencia de este bloque
 
 ### P01 — Validación del origen antes de modificar el entorno
