@@ -127,10 +127,9 @@ async page => {
       }
       if (verifyCards) {
         if (route === '/workspace') {
-          for (const label of ['Ventas netas', 'Cantidad de ventas', 'Ticket promedio', 'Gastos netos', 'Compras netas', 'Resultado operativo'])
-            check(await page.locator('dt').filter({ hasText: label }).count() === 1, `Missing textual metric ${label}`);
-          for (const [title, text] of [['Medios de pago', 'Efectivo125,00'], ['Más vendidos', 'ManzanasCantidad: 2125,00'],
-            ['Stock bajo', 'Manzanas2 de mínimo 3'], ['Resumen de cajas', 'Centro · OPEN1 sesiones · 125,00']]) {
+          for (const label of ['Cantidad de ventas', 'Venta promedio', 'Gastos', 'Ventas menos gastos'])
+            check(await page.getByRole('heading', { name: label, exact: true }).count() === 1, `Missing textual metric ${label}`);
+          for (const [title, text] of [['Más vendidos', 'Manzanas2 · $ 125,00'], ['Para reponer', 'ManzanasCentroQuedan 2']]) {
             const section = page.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
             check((await section.locator('dl, ul').first().innerText()).replace(/\s+/g, '') === text.replace(/\s+/g, ''), `Text alternative differs: ${title}`);
           }

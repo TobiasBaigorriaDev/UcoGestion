@@ -1228,3 +1228,15 @@ Alcance: presentación. No cambia RF, contratos API, permisos, migraciones, idem
 - **Primeros pasos:** OWNER y ADMIN ven producto, caja y primera venta hasta que la sucursal tenga una venta.
 
 Pendiente de decisión: habilitar el equipo sin PIN. Toca RF-116, RF-127 y RF-230, y requiere aprobación.
+
+## 28. D10 — Inicio minimalista (solicitud explícita 2026-12-18)
+
+Alcance: presentación. No cambia RF, contratos API, permisos ni migraciones.
+
+- **Vista principal [RF-142, RF-143]:** ventas con gráfico de barras, cantidad de ventas, venta promedio, gastos, ventas menos gastos, más vendidos (cinco) y productos para reponer (cinco, con enlace a Productos).
+- **Detalle plegado [RF-142]:** «Ver más detalles» conserva medios de pago, compras y resumen de cajas. No se retira información exigida.
+- **Resultado operativo [RF-143]:** se llama «Ventas menos gastos» y aclara que no es la ganancia.
+- **Gráfico:** usa `/sales/trends`, ya existente: por hora cuando el período es un día y por día hasta 31 días. En períodos más largos se muestran los números sin gráfico.
+- **Comparación:** segunda lectura de `/dashboard` para el período anterior, cortada en el mismo tiempo transcurrido. Sin una base positiva no se muestra porcentaje. Si falla la comparación o el gráfico, los números siguen visibles.
+- **Período inicial:** la semana para OWNER y ADMIN, el día para CASHIER.
+- **Roles [RF-144, RF-145]:** CASHIER ve sus ventas y sus turnos; EMPLOYEE no consulta ventas.

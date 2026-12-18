@@ -1,4 +1,4 @@
-.panel { display: grid; gap: 1rem; margin-bottom: 1.75rem; }
+.panel { display: grid; gap: 1rem; }
 .cash { display: flex; gap: .75rem; align-items: center; min-height: 3.25rem; padding: .75rem 1rem; border: 1px solid var(--color-divider); border-radius: var(--radius-button); background: var(--color-surface); color: var(--color-text-secondary); line-height: 1.45; }
 .cash strong { color: var(--color-text); }
 .cash[data-state='open'] { border-color: var(--color-primary-soft); background: var(--color-primary-soft); }

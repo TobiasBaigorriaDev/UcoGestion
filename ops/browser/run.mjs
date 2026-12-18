@@ -16,6 +16,7 @@ const fixtures = 'http://127.0.0.1:4179/apps/web/test/browser/';
 const scenarios = {
   // Install API fixtures before the application can redirect or request data.
   'ui-critical': 'about:blank',
+  'dashboard-periods': 'about:blank',
   'pwa-capability': `${fixtures}pwa-capability.html`,
   'cash-operations': `${fixtures}cash-operations.html`,
   'cash-closing': `${fixtures}cash-operations.html`,
@@ -116,7 +117,7 @@ async function run() {
         // UI fixtures route API responses. Native SW fetch handlers bypass that
         // interception; dedicated PWA/offline scenarios retain real workers.
         await writeFile(config, JSON.stringify({ browser: { ...browserConfig,
-          contextOptions: { serviceWorkers: name === 'ui-critical' ? 'block' : 'allow' } } }));
+          contextOptions: { serviceWorkers: scenarios[name] === 'about:blank' ? 'block' : 'allow' } } }));
         await cli(session, 'open', scenarios[name], '--config', config);
         const metadata = JSON.parse(JSON.parse(await cli(session, 'run-code',
           // The application's initial redirect can replace its execution context.

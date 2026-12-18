@@ -531,3 +531,15 @@ Plan §27. Solo presentación; los contratos y permisos se conservan.
 - [x] D09-T04: Primeros pasos en Inicio hasta la primera venta [RF-142–RF-145].
 
 Evidencia 2026-12-18: suite web 377/377, typecheck y lint web, build web y gate crítico de Chromium 6/6. Con `UI_SINGLE_BRANCH=true`, el gate revisa el modo simple en 1440/1024/768/390 (menú, axe, foco y desborde) en Inicio, Ajustes, Productos, Transferencias, Reportes y Cajas registradoras. La suite API no se ejecutó: no hay cambios en `apps/api`. Falta la prueba de punta a punta contra la API real.
+
+## D10 — Inicio minimalista — solicitud explícita 2026-12-18
+
+Plan §28. Solo presentación; los contratos y permisos se conservan.
+
+- [x] D10-T01: Ventas con gráfico de barras por hora o por día, una barra destacada, flechas de teclado y tabla de valores [RF-142].
+- [x] D10-T02: Comparación con el período anterior a la misma altura [RF-142].
+- [x] D10-T03: Cuatro números, más vendidos y productos para reponer; medios de pago, compras y cajas en «Ver más detalles» [RF-142, RF-143].
+- [x] D10-T04: Vistas de CASHIER y EMPLOYEE sin totales del negocio [RF-144, RF-145].
+- [x] D10-T05: `dashboard-periods` actualizado e incorporado a la suite nightly.
+
+Evidencia 2026-12-18: pruebas nuevas en rojo antes de implementar; suite web 392/392, typecheck y lint web, build web. Chromium: `dashboard-periods` (1440/1024/768/390, axe, desborde, teclado, vacío, error y roles) y gate crítico 6/6. La suite API no se ejecutó: no hay cambios en `apps/api`. No se probó contra la API real, ni `dashboard-periods` en Firefox y WebKit.
