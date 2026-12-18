@@ -1,7 +1,8 @@
-import { Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { Pool } from 'pg';
 
+import { RuntimeDatabase, RuntimeDatabaseModule } from '../../database/runtime-database.js';
+import { resolveRateLimitPepper } from '../../core/security/runtime-secrets.js';
 import { AuthController } from './auth.controller.js';
 import { CsrfService } from './csrf.service.js';
 import { LoginService } from './login.service.js';
@@ -15,66 +16,57 @@ import { TenantAccessGuard } from './tenant-access.guard.js';
 import { TenantMembershipService } from './tenant-membership.service.js';
 import { ExistingAccountInvitationAcceptanceService, NewAccountInvitationAcceptanceService } from '../users/index.js';
 
-@Injectable()
-class GlobalAuthDatabase implements OnModuleDestroy {
-  readonly pool = new Pool({ connectionString: process.env.DATABASE_URL });
-
-  async onModuleDestroy(): Promise<void> {
-    await this.pool.end();
-  }
-}
-
 @Module({
+  imports: [RuntimeDatabaseModule],
   controllers: [AuthController],
   providers: [
-    GlobalAuthDatabase,
     {
       provide: PostgresRateLimitService,
-      useFactory: (database: GlobalAuthDatabase) => new PostgresRateLimitService(database.pool, {
+      useFactory: (database: RuntimeDatabase) => new PostgresRateLimitService(database.pool, {
         limits: { INVITATION: 5, LOGIN: 10, PASSWORD_RESET: 5 },
-        pepper: process.env.RATE_LIMIT_PEPPER ?? 'uconext-development-rate-limit-pepper',
+        pepper: resolveRateLimitPepper(),
         windowSeconds: 900,
       }),
-      inject: [GlobalAuthDatabase],
+      inject: [RuntimeDatabase],
     },
     {
       provide: LoginService,
-      useFactory: (database: GlobalAuthDatabase, rateLimits: PostgresRateLimitService) =>
+      useFactory: (database: RuntimeDatabase, rateLimits: PostgresRateLimitService) =>
         new LoginService(database.pool, rateLimits),
-      inject: [GlobalAuthDatabase, PostgresRateLimitService],
+      inject: [RuntimeDatabase, PostgresRateLimitService],
     },
     {
       provide: PasswordResetRequestService,
-      useFactory: (database: GlobalAuthDatabase, rateLimits: PostgresRateLimitService) =>
+      useFactory: (database: RuntimeDatabase, rateLimits: PostgresRateLimitService) =>
         new PasswordResetRequestService(database.pool, rateLimits),
-      inject: [GlobalAuthDatabase, PostgresRateLimitService],
+      inject: [RuntimeDatabase, PostgresRateLimitService],
     },
     {
       provide: PasswordResetConsumeService,
-      useFactory: (database: GlobalAuthDatabase) => new PasswordResetConsumeService(database.pool),
-      inject: [GlobalAuthDatabase],
+      useFactory: (database: RuntimeDatabase) => new PasswordResetConsumeService(database.pool),
+      inject: [RuntimeDatabase],
     },
-    { provide: ExistingAccountInvitationAcceptanceService, useFactory: (database: GlobalAuthDatabase) => new ExistingAccountInvitationAcceptanceService(database.pool), inject: [GlobalAuthDatabase] },
-    { provide: NewAccountInvitationAcceptanceService, useFactory: (database: GlobalAuthDatabase) => new NewAccountInvitationAcceptanceService(database.pool), inject: [GlobalAuthDatabase] },
+    { provide: ExistingAccountInvitationAcceptanceService, useFactory: (database: RuntimeDatabase) => new ExistingAccountInvitationAcceptanceService(database.pool), inject: [RuntimeDatabase] },
+    { provide: NewAccountInvitationAcceptanceService, useFactory: (database: RuntimeDatabase) => new NewAccountInvitationAcceptanceService(database.pool), inject: [RuntimeDatabase] },
     {
       provide: SessionAuthenticationService,
-      useFactory: (database: GlobalAuthDatabase) => new SessionAuthenticationService(database.pool),
-      inject: [GlobalAuthDatabase],
+      useFactory: (database: RuntimeDatabase) => new SessionAuthenticationService(database.pool),
+      inject: [RuntimeDatabase],
     },
     {
       provide: TenantMembershipService,
-      useFactory: (database: GlobalAuthDatabase) => new TenantMembershipService(database.pool),
-      inject: [GlobalAuthDatabase],
+      useFactory: (database: RuntimeDatabase) => new TenantMembershipService(database.pool),
+      inject: [RuntimeDatabase],
     },
     {
       provide: SessionRevocationService,
-      useFactory: (database: GlobalAuthDatabase) => new SessionRevocationService(database.pool),
-      inject: [GlobalAuthDatabase],
+      useFactory: (database: RuntimeDatabase) => new SessionRevocationService(database.pool),
+      inject: [RuntimeDatabase],
     },
     {
       provide: CsrfService,
-      useFactory: (database: GlobalAuthDatabase) => new CsrfService(database.pool),
-      inject: [GlobalAuthDatabase],
+      useFactory: (database: RuntimeDatabase) => new CsrfService(database.pool),
+      inject: [RuntimeDatabase],
     },
     { provide: APP_GUARD, useClass: TenantAccessGuard },
     { provide: APP_GUARD, useClass: RequestIntegrityGuard },

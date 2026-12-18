@@ -1,4 +1,6 @@
-import { Pool, type PoolClient } from 'pg';
+import type { Pool, PoolClient } from 'pg';
+
+import { createPool } from '../../database/create-pool.js';
 
 export interface PlatformDatabaseOptions {
   readonly connectionString: string;
@@ -8,7 +10,7 @@ export class PlatformDatabase {
   private readonly pool: Pool;
 
   constructor(options: PlatformDatabaseOptions) {
-    this.pool = new Pool({ connectionString: options.connectionString });
+    this.pool = createPool({ connectionString: options.connectionString, connectionTimeoutMillis: 10_000, max: 2 }, 'platform-database');
   }
 
   async withClient<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -29,7 +31,7 @@ export class PlatformDatabase {
     await this.pool.end();
   }
 
-  async onModuleDestroy(): Promise<void> {
+  async onApplicationShutdown(): Promise<void> {
     await this.close();
   }
 }

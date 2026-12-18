@@ -1,6 +1,6 @@
-import { Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Module } from '@nestjs/common';
 
+import { RuntimeDatabase, RuntimeDatabaseModule } from '../../database/runtime-database.js';
 import { TenantTransaction } from '../../database/tenant-transaction.js';
 import { InventoryIncidentService } from './inventory-incident.service.js';
 import { InventoryAdjustmentService } from './inventory-adjustment.service.js';
@@ -9,29 +9,23 @@ import { InventoryTransferService } from './inventory-transfer.service.js';
 import { InventoryReadService } from './inventory-read.service.js';
 import { StockThresholdService } from './stock-threshold.service.js';
 
-@Injectable()
-class InventoryDatabase implements OnModuleDestroy {
-  readonly pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  async onModuleDestroy() { await this.pool.end(); }
-}
-
 @Module({
+  imports: [RuntimeDatabaseModule],
   controllers: [InventoryController],
   providers: [
-    InventoryDatabase,
-    { provide:InventoryIncidentService,useFactory:(database:InventoryDatabase)=>new InventoryIncidentService(new TenantTransaction(database.pool)),inject:[InventoryDatabase] },
+    { provide:InventoryIncidentService,useFactory:(database:RuntimeDatabase)=>new InventoryIncidentService(new TenantTransaction(database.pool)),inject:[RuntimeDatabase] },
     { provide: InventoryAdjustmentService,
-      useFactory: (database: InventoryDatabase) => new InventoryAdjustmentService(new TenantTransaction(database.pool)),
-      inject: [InventoryDatabase] },
+      useFactory: (database: RuntimeDatabase) => new InventoryAdjustmentService(new TenantTransaction(database.pool)),
+      inject: [RuntimeDatabase] },
     { provide: StockThresholdService,
-      useFactory: (database: InventoryDatabase) => new StockThresholdService(new TenantTransaction(database.pool)),
-      inject: [InventoryDatabase] },
+      useFactory: (database: RuntimeDatabase) => new StockThresholdService(new TenantTransaction(database.pool)),
+      inject: [RuntimeDatabase] },
     { provide: InventoryTransferService,
-      useFactory: (database: InventoryDatabase) => new InventoryTransferService(new TenantTransaction(database.pool)),
-      inject: [InventoryDatabase] },
+      useFactory: (database: RuntimeDatabase) => new InventoryTransferService(new TenantTransaction(database.pool)),
+      inject: [RuntimeDatabase] },
     { provide: InventoryReadService,
-      useFactory: (database: InventoryDatabase) => new InventoryReadService(new TenantTransaction(database.pool)),
-      inject: [InventoryDatabase] },
+      useFactory: (database: RuntimeDatabase) => new InventoryReadService(new TenantTransaction(database.pool)),
+      inject: [RuntimeDatabase] },
   ],
 })
 export class InventoryModule {}

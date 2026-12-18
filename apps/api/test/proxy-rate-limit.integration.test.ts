@@ -11,7 +11,7 @@ it('enforces the production proxy rate limit over real HTTP and recovers after t
   const config = `events {} http {
     ${source.slice(0, locationStart)}
     upstream uconext_api { server 127.0.0.1:8081; }
-    server { listen 8081; location / { return 200 'upstream'; } }
+    server { listen 8081; location / { return 200 'upstream $http_x_forwarded_for $http_x_forwarded_proto'; } }
     server { listen 80; ${source.slice(locationStart)} location / { return 200 'public'; } }
   }`;
   const proxy = await new GenericContainer('nginx:1.28-alpine')
@@ -20,6 +20,10 @@ it('enforces the production proxy rate limit over real HTTP and recovers after t
   try {
     const origin = `http://${proxy.getHost()}:${proxy.getMappedPort(80)}`;
     expect((await fetch(`${origin}/api/v1/probe`)).status).toBe(200);
+    const forwarded = await (await fetch(`${origin}/api/v1/probe`, { headers: { 'x-forwarded-for': '198.51.100.9' } })).text();
+    expect(forwarded).toMatch(/^upstream \S+ http$/u);
+    expect(forwarded).not.toContain('198.51.100.9');
+    expect((await fetch(`${origin}/api/v1/metrics`)).status).toBe(404);
     const responses = await Promise.all(Array.from({ length: 200 }, async () => {
       const response = await fetch(`${origin}/api/v1/probe`);
       const body = await response.text();

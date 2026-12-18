@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { z } from 'zod';
 
 import { createJsonLogger } from '../../core/observability/logger.js';
 import { MetricsService } from '../../core/observability/metrics.service.js';
+import { createPool } from '../../database/create-pool.js';
 import { TenantTransaction } from '../../database/tenant-transaction.js';
 import { InventoryLedgerVerifier } from './inventory-ledger-verifier.js';
 
@@ -26,7 +27,7 @@ export class InventoryLedgerMonitor implements OnModuleInit, OnModuleDestroy {
     const configured = process.env.INVENTORY_VERIFIER_CONTEXTS;
     if (!configured) return;
     const contexts = contextsSchema.parse(JSON.parse(configured) as unknown);
-    this.pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    this.pool = createPool({ connectionString: process.env.DATABASE_URL, max: 1 }, 'inventory-ledger-verifier');
     const run = () => void this.verifyAll(contexts);
     run();
     this.timer = setInterval(run, intervalMs);

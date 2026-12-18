@@ -55,8 +55,10 @@ it('T235 runs built web/API/worker images and generates a downloadable PDF throu
       WORKER_DISPATCH_DATABASE_URL:'postgresql://delivery_dispatch:smoke@db:5432/test',WORKER_USER_ID:user,
       UCONEXT_PUBLIC_API_ORIGIN:'http://localhost:3000',S3_ENDPOINT:'http://s3:9000',S3_BUCKET:'smoke',S3_REGION:'us-east-1',
       S3_ACCESS_KEY_ID:'smoke',S3_SECRET_ACCESS_KEY:'smoke'};
+    const metricsToken='delivery-metrics-token-0123456789abcdef';
+    const apiEnvironment={...environment,METRICS_TOKEN:metricsToken,RATE_LIMIT_PEPPER:'delivery-rate-limit-pepper-0123456789'};
     const workerEnvironment = { ...environment, EMAIL_GATEWAY_URL: 'http://127.0.0.1:9001', EMAIL_GATEWAY_TOKEN: 'smoke' };
-    const api=await new GenericContainer('uconext-api:operations').withNetwork(network).withEnvironment(environment)
+    const api=await new GenericContainer('uconext-api:operations').withNetwork(network).withEnvironment(apiEnvironment)
       .withExposedPorts(3000).withWaitStrategy(Wait.forHttp('/api/v1/health/ready',3000)).start();started.push(api);
     const web=await new GenericContainer('uconext-web:operations').withNetwork(network)
       .withExposedPorts(3000).withWaitStrategy(Wait.forHttp('/',3000)).start();started.push(web);
@@ -65,7 +67,9 @@ it('T235 runs built web/API/worker images and generates a downloadable PDF throu
       .withCommand(['node','/tmp/email-gateway.cjs'])
       .withExposedPorts(3001,9001).withWaitStrategy(Wait.forHttp('/health/ready',3001)).start();started.push(worker);
     const apiOrigin=`http://${api.getHost()}:${api.getMappedPort(3000)}`,webOrigin=`http://${web.getHost()}:${web.getMappedPort(3000)}`;
-    for(const path of ['/api/v1','/api/v1/health/live','/api/v1/health/ready','/api/v1/metrics'])expect((await fetch(apiOrigin+path)).status).toBe(200);
+    for(const path of ['/api/v1','/api/v1/health/live','/api/v1/health/ready'])expect((await fetch(apiOrigin+path)).status).toBe(200);
+    expect((await fetch(apiOrigin+'/api/v1/metrics')).status).toBe(401);
+    expect((await fetch(apiOrigin+'/api/v1/metrics',{headers:{authorization:`Bearer ${metricsToken}`}})).status).toBe(200);
     for(const path of ['/','/manifest.webmanifest','/sw.js','/icon-192.png','/icon-512.png']) {
       const response=await fetch(webOrigin+path);expect(response.status,path).toBe(200);expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0);
     }
