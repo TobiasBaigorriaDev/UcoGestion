@@ -1,32 +1,23 @@
-import { Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Module } from '@nestjs/common';
 
+import { RuntimeDatabase, RuntimeDatabaseModule } from '../../database/runtime-database.js';
 import { TenantTransaction } from '../../database/tenant-transaction.js';
 import { CustomerManagementService } from './customer-management.service.js';
 import { CustomersController } from './customers.controller.js';
 import { CustomerAccountService } from './customer-account.service.js';
 import { CustomerAccountsController } from './customer-accounts.controller.js';
 
-@Injectable()
-class CustomersDatabase implements OnModuleDestroy {
-  readonly pool = new Pool({ connectionString: process.env.DATABASE_URL });
-
-  async onModuleDestroy(): Promise<void> {
-    await this.pool.end();
-  }
-}
-
 @Module({
+  imports: [RuntimeDatabaseModule],
   controllers: [CustomersController, CustomerAccountsController],
   providers: [
-    CustomersDatabase,
-    { provide: CustomerAccountService, useFactory: (database: CustomersDatabase) =>
-      new CustomerAccountService(new TenantTransaction(database.pool)), inject: [CustomersDatabase] },
+    { provide: CustomerAccountService, useFactory: (database: RuntimeDatabase) =>
+      new CustomerAccountService(new TenantTransaction(database.pool)), inject: [RuntimeDatabase] },
     {
       provide: CustomerManagementService,
-      useFactory: (database: CustomersDatabase) =>
+      useFactory: (database: RuntimeDatabase) =>
         new CustomerManagementService(new TenantTransaction(database.pool)),
-      inject: [CustomersDatabase],
+      inject: [RuntimeDatabase],
     },
   ],
   exports: [CustomerManagementService, CustomerAccountService],

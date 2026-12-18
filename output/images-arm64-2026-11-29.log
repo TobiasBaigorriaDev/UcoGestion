@@ -1,0 +1,795 @@
+✔ normalizes unused Next cryptographic metadata consistently and refuses Server Actions (148.8671ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 497.5003
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.59kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context:
+#3 transferring context: 260B 0.0s done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [base 1/3] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.1s done
+#5 DONE 0.1s
+
+#4 [internal] load build context
+#4 transferring context: 12.57MB 1.7s done
+#4 DONE 1.8s
+
+#6 [dependencies 3/7] COPY apps/web/package.json apps/web/package.json
+#6 CACHED
+
+#7 [runtime-dependencies 7/7] RUN pnpm install --prod --frozen-lockfile --filter=@uconext/api...
+#7 CACHED
+
+#8 [api-runtime 1/7] COPY --from=runtime-dependencies --chown=node:node /workspace/node_modules /app/node_modules
+#8 CACHED
+
+#9 [base 3/3] WORKDIR /workspace
+#9 CACHED
+
+#10 [dependencies 2/7] COPY apps/api/package.json apps/api/package.json
+#10 CACHED
+
+#11 [dependencies 1/7] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#11 CACHED
+
+#12 [dependencies 4/7] COPY packages/shared/package.json packages/shared/package.json
+#12 CACHED
+
+#13 [base 2/3] RUN npm install --global pnpm@11.19.0
+#13 CACHED
+
+#14 [dependencies 5/7] COPY packages/ui/package.json packages/ui/package.json
+#14 CACHED
+
+#15 [api-runtime 2/7] COPY --from=runtime-dependencies --chown=node:node /workspace/apps/api/node_modules /app/apps/api/node_modules
+#15 CACHED
+
+#16 [dependencies 6/7] COPY packages/config/package.json packages/config/package.json
+#16 CACHED
+
+#17 [api-runtime 3/7] COPY --from=runtime-dependencies --chown=node:node /workspace/packages/shared /app/packages/shared
+#17 CACHED
+
+#18 [dependencies 7/7] RUN pnpm install --frozen-lockfile
+#18 13.22 Scope: all 6 workspace projects
+#18 19.83 ? Verifying lockfile against supply-chain policies (808 entries)...
+#18 20.21 Lockfile is up to date, resolution step is skipped
+#18 23.57 Progress: resolved 1, reused 0, downloaded 0, added 0
+#18 34.91 Packages: +679
+#18 34.91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+#18 36.53 Progress: resolved 679, reused 0, downloaded 0, added 0
+#18 40.38 [WARN] GET https://registry.npmjs.org/@esbuild%2Faix-ppc64 error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.41 [WARN] GET https://registry.npmjs.org/@esbuild-kit%2Fesm-loader error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.43 [WARN] GET https://registry.npmjs.org/@esbuild-kit%2Fcore-utils error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.45 [WARN] GET https://registry.npmjs.org/@epic-web%2Finvariant error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.47 [WARN] GET https://registry.npmjs.org/@emnapi%2Fruntime error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.49 [WARN] GET https://registry.npmjs.org/@drizzle-team%2Fbrocli error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.51 [WARN] GET https://registry.npmjs.org/@csstools%2Fcss-tokenizer error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.53 [WARN] GET https://registry.npmjs.org/@csstools%2Fcss-syntax-patches-for-csstree error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.56 [WARN] GET https://registry.npmjs.org/@csstools%2Fcss-parser-algorithms error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.60 [WARN] GET https://registry.npmjs.org/@csstools%2Fcss-color-parser error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.62 [WARN] GET https://registry.npmjs.org/@csstools%2Fcss-calc error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.64 [WARN] GET https://registry.npmjs.org/@csstools%2Fcolor-helpers error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.66 [WARN] GET https://registry.npmjs.org/@cacheable%2Futils error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.69 [WARN] GET https://registry.npmjs.org/@cacheable%2Fmemory error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.71 [WARN] GET https://registry.npmjs.org/@bramus%2Fspecificity error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.73 [WARN] GET https://registry.npmjs.org/@borewit%2Ftext-codec error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.76 [WARN] GET https://registry.npmjs.org/@balena%2Fdockerignore error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.77 [WARN] GET https://registry.npmjs.org/@babel%2Fruntime error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.79 [WARN] GET https://registry.npmjs.org/@babel%2Fhelper-validator-identifier error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.81 [WARN] GET https://registry.npmjs.org/@babel%2Fcode-frame error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.83 [WARN] GET https://registry.npmjs.org/@aws%2Flambda-invoke-store error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.84 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fxml-builder error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.86 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Ftypes error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.88 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Ftoken-providers error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.90 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fsignature-v4-multi-region error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.91 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fs3-request-presigner error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.93 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fnested-clients error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.95 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fmiddleware-sdk-s3 error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.97 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-web-identity error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 40.98 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-sso error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.00 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-process error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.02 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-node error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.04 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-login error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.05 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-ini error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.07 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-http error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.09 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-env error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.11 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcore error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.13 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fclient-s3 error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.15 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fchecksums error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.16 [WARN] GET https://registry.npmjs.org/@asamuzakjp%2Fdom-selector error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.18 [WARN] GET https://registry.npmjs.org/@asamuzakjp%2Fcss-color error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.20 [WARN] GET https://registry.npmjs.org/@alloc%2Fquick-lru error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#18 41.32 [WARN] GET https://registry.npmjs.org/@esbuild%2Fandroid-arm64 error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#18 41.34 [WARN] GET https://registry.npmjs.org/@esbuild%2Fandroid-arm error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#18 41.36 [WARN] GET https://registry.npmjs.org/@esbuild%2Fdarwin-x64 error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#18 41.38 [WARN] GET https://registry.npmjs.org/@esbuild%2Fdarwin-arm64 error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#18 41.40 [WARN] GET https://registry.npmjs.org/@esbuild%2Fandroid-x64 error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#18 41.42 [WARN] GET https://registry.npmjs.org/@esbuild%2Ffreebsd-arm64 error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#18 41.44 [WARN] GET https://registry.npmjs.org/@esbuild%2Ffreebsd-x64 error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#18 52.21 [WARN] Request took 30748ms: https://registry.npmjs.org/@esbuild%2Flinux-arm
+#18 52.60 Progress: resolved 679, reused 0, downloaded 1, added 0
+#18 56.62 Progress: resolved 679, reused 0, downloaded 21, added 0
+#18 62.45 Progress: resolved 679, reused 0, downloaded 39, added 0
+#18 70.02 Progress: resolved 679, reused 0, downloaded 61, added 0
+#18 70.56 Packages are hard linked from the content-addressable store to the virtual store.
+#18 70.56   Content-addressable store is at: /pnpm/store/v11
+#18 70.56   Virtual store is at:             node_modules/.pnpm
+#18 71.25 Progress: resolved 679, reused 0, downloaded 74, added 8
+#18 71.27 [WARN] Request took 49944ms: https://registry.npmjs.org/@esbuild%2Flinux-arm64
+#18 71.31 [WARN] Request took 49971ms: https://registry.npmjs.org/@esbuild%2Flinux-ia32
+#18 71.34 [WARN] Request took 50183ms: https://registry.npmjs.org/@epic-web%2Finvariant
+#18 71.35 [WARN] Request took 50474ms: https://registry.npmjs.org/@aws%2Flambda-invoke-store
+#18 71.36 [WARN] Request took 50415ms: https://registry.npmjs.org/@borewit%2Ftext-codec
+#18 80.23 Progress: resolved 679, reused 0, downloaded 74, added 14
+#18 83.03 [WARN] GET https://registry.npmjs.org/@esbuild%2Flinux-loong64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 83.04 Progress: resolved 679, reused 0, downloaded 89, added 18
+#18 83.59 [WARN] Request took 62357ms: https://registry.npmjs.org/@drizzle-team%2Fbrocli
+#18 84.03 [WARN] Request took 62934ms: https://registry.npmjs.org/@csstools%2Fcss-syntax-patches-for-csstree
+#18 84.65 [WARN] Request took 63681ms: https://registry.npmjs.org/@cacheable%2Fmemory
+#18 84.73 [WARN] Request took 64461ms: https://registry.npmjs.org/@alloc%2Fquick-lru
+#18 91.77 Progress: resolved 679, reused 0, downloaded 97, added 22
+#18 92.42 [WARN] Request took 71225ms: https://registry.npmjs.org/@esbuild%2Faix-ppc64
+#18 92.47 [WARN] Request took 71511ms: https://registry.npmjs.org/@bramus%2Fspecificity
+#18 92.49 [WARN] Request took 71502ms: https://registry.npmjs.org/@cacheable%2Futils
+#18 93.83 Progress: resolved 679, reused 0, downloaded 114, added 26
+#18 93.92 [WARN] Request took 73008ms: https://registry.npmjs.org/@babel%2Fhelper-validator-identifier
+#18 93.96 [WARN] Request took 72820ms: https://registry.npmjs.org/@emnapi%2Fruntime
+#18 93.97 [WARN] Request took 72950ms: https://registry.npmjs.org/@csstools%2Fcss-calc
+#18 93.99 [WARN] Request took 72885ms: https://registry.npmjs.org/@csstools%2Fcss-tokenizer
+#18 94.03 [WARN] Request took 73019ms: https://registry.npmjs.org/@csstools%2Fcolor-helpers
+#18 94.06 [WARN] Request took 73588ms: https://registry.npmjs.org/@aws-sdk%2Fchecksums
+#18 99.01 [WARN] Tarball download average speed 23 KiB/s (size 37 KiB) is below 50 KiB/s: https://registry.npmjs.org/@react-pdf/layout/-/layout-5.2.0.tgz (GET)
+#18 101.0 Progress: resolved 679, reused 0, downloaded 131, added 30
+#18 104.1 Progress: resolved 679, reused 0, downloaded 148, added 34
+#18 105.8 Progress: resolved 679, reused 0, downloaded 163, added 37
+#18 106.1 [WARN] Request took 84998ms: https://registry.npmjs.org/@csstools%2Fcss-parser-algorithms
+#18 114.9 Progress: resolved 679, reused 0, downloaded 181, added 41
+#18 115.1 [WARN] GET https://registry.npmjs.org/@esbuild-kit%2Fesm-loader error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.1 [WARN] GET https://registry.npmjs.org/@esbuild-kit%2Fcore-utils error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.1 [WARN] GET https://registry.npmjs.org/@csstools%2Fcss-color-parser error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.1 [WARN] GET https://registry.npmjs.org/@balena%2Fdockerignore error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.1 [WARN] GET https://registry.npmjs.org/@babel%2Fruntime error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.1 [WARN] GET https://registry.npmjs.org/@babel%2Fcode-frame error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fxml-builder error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Ftypes error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Ftoken-providers error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fsignature-v4-multi-region error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fs3-request-presigner error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fnested-clients error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fmiddleware-sdk-s3 error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-web-identity error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-sso error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-process error (23). Will retry in 10 seconds. 2 retries left.
+#18 115.3 [WARN] Request took 22878ms: https://registry.npmjs.org/@esbuild%2Fnetbsd-arm64
+#18 119.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-node error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-login error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-ini error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-http error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-env error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcore error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fclient-s3 error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@asamuzakjp%2Fdom-selector error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@asamuzakjp%2Fcss-color error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@esbuild%2Fandroid-arm64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@esbuild%2Fandroid-arm error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@esbuild%2Fdarwin-x64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@esbuild%2Fdarwin-arm64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@esbuild%2Fandroid-x64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@esbuild%2Ffreebsd-arm64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@esbuild%2Ffreebsd-x64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.2 [WARN] GET https://registry.npmjs.org/@esbuild%2Flinux-mips64el error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.5 [WARN] GET https://registry.npmjs.org/next/-/next-16.3.5.tgz error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.5 [WARN] GET https://registry.npmjs.org/@turbo/linux-arm64/-/linux-arm64-2.10.13.tgz error (23). Will retry in 10 seconds. 2 retries left.
+#18 119.5 Progress: resolved 679, reused 0, downloaded 194, added 46
+#18 119.8 [WARN] Request took 25887ms: https://registry.npmjs.org/@esbuild%2Fopenbsd-arm64
+#18 125.1 Progress: resolved 679, reused 0, downloaded 211, added 50
+#18 125.2 [WARN] Request took 24072ms: https://registry.npmjs.org/@esbuild%2Fopenharmony-arm64
+#18 126.5 Progress: resolved 679, reused 0, downloaded 222, added 54
+#18 132.9 Progress: resolved 679, reused 0, downloaded 228, added 58
+#18 139.8 Progress: resolved 679, reused 0, downloaded 249, added 58
+#18 139.9 [WARN] Request took 59221ms: https://registry.npmjs.org/@esbuild%2Flinux-ppc64
+#18 143.7 [WARN] GET https://registry.npmjs.org/@esbuild%2Flinux-riscv64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 143.8 [WARN] GET https://registry.npmjs.org/@esbuild%2Flinux-s390x error (23). Will retry in 10 seconds. 2 retries left.
+#18 143.8 [WARN] GET https://registry.npmjs.org/@esbuild%2Flinux-x64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 143.8 Progress: resolved 679, reused 0, downloaded 266, added 62
+#18 146.5 Progress: resolved 679, reused 0, downloaded 287, added 62
+#18 147.9 [WARN] Request took 55331ms: https://registry.npmjs.org/@esbuild%2Fnetbsd-x64
+#18 149.9 Progress: resolved 679, reused 0, downloaded 311, added 71
+#18 150.2 [WARN] Request took 48957ms: https://registry.npmjs.org/@esbuild%2Fwin32-arm64
+#18 150.2 [WARN] Request took 49002ms: https://registry.npmjs.org/@esbuild%2Fsunos-x64
+#18 150.2 [WARN] Request took 23925ms: https://registry.npmjs.org/@esbuild-kit%2Fesm-loader
+#18 150.3 [WARN] Request took 23979ms: https://registry.npmjs.org/@csstools%2Fcss-color-parser
+#18 150.3 [WARN] Request took 23997ms: https://registry.npmjs.org/@balena%2Fdockerignore
+#18 152.7 Progress: resolved 679, reused 0, downloaded 328, added 75
+#18 153.0 [WARN] Request took 26649ms: https://registry.npmjs.org/@esbuild-kit%2Fcore-utils
+#18 153.1 [WARN] Request took 51837ms: https://registry.npmjs.org/@esbuild%2Fwin32-ia32
+#18 153.1 [WARN] Request took 26539ms: https://registry.npmjs.org/@eslint-community%2Feslint-utils
+#18 156.8 [WARN] GET https://registry.npmjs.org/@esbuild%2Flinux-loong64 error (23). Will retry in 1 minute. 1 retries left.
+#18 156.9 [WARN] GET https://registry.npmjs.org/@esbuild%2Fopenbsd-x64 error (23). Will retry in 10 seconds. 2 retries left.
+#18 157.0 Progress: resolved 679, reused 0, downloaded 345, added 79
+#18 157.6 [WARN] Request took 13281ms: https://registry.npmjs.org/@eslint%2Fconfig-array
+#18 159.5 Progress: resolved 679, reused 0, downloaded 354, added 83
+#18 159.6 [WARN] Request took 15678ms: https://registry.npmjs.org/@eslint-community%2Fregexpp
+#18 160.5 Progress: resolved 679, reused 0, downloaded 371, added 83
+#18 161.6 [WARN] Request took 35232ms: https://registry.npmjs.org/@babel%2Fcode-frame
+#18 161.6 [WARN] Request took 41856ms: https://registry.npmjs.org/@esbuild%2Fwin32-x64
+#18 161.7 [WARN] Request took 11553ms: https://registry.npmjs.org/@eslint%2Fcore
+#18 161.8 [WARN] Request took 11649ms: https://registry.npmjs.org/@eslint%2Fconfig-helpers
+#18 171.1 [WARN] GET https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.3.5.tgz error (23). Will retry in 10 seconds. 2 retries left.
+#18 171.1 Progress: resolved 679, reused 0, downloaded 403, added 90
+#18 171.3 [WARN] Request took 18449ms: https://registry.npmjs.org/@eslint%2Fplugin-kit
+#18 171.4 [WARN] Request took 14170ms: https://registry.npmjs.org/@humanfs%2Ftypes
+#18 171.4 [WARN] Request took 14224ms: https://registry.npmjs.org/@humanfs%2Fcore
+#18 175.3 Progress: resolved 679, reused 0, downloaded 420, added 94
+#18 176.1 [WARN] Request took 43055ms: https://registry.npmjs.org/@esbuild%2Ffreebsd-x64
+#18 176.1 [WARN] Request took 43144ms: https://registry.npmjs.org/@esbuild%2Fdarwin-x64
+#18 176.2 [WARN] Request took 43153ms: https://registry.npmjs.org/@esbuild%2Ffreebsd-arm64
+#18 176.2 [WARN] Request took 43173ms: https://registry.npmjs.org/@esbuild%2Fdarwin-arm64
+#18 176.2 [WARN] Request took 43172ms: https://registry.npmjs.org/@esbuild%2Flinux-mips64el
+#18 176.3 [WARN] Request took 23442ms: https://registry.npmjs.org/@exodus%2Fbytes
+#18 176.4 [WARN] Request took 19166ms: https://registry.npmjs.org/@humanfs%2Fnode
+#18 176.4 [WARN] Request took 16814ms: https://registry.npmjs.org/@humanwhocodes%2Fmodule-importer
+#18 182.8 Progress: resolved 679, reused 0, downloaded 437, added 98
+#18 190.0 Progress: resolved 679, reused 0, downloaded 459, added 104
+#18 190.0 [WARN] GET https://registry.npmjs.org/@babel%2Fruntime error (23). Will retry in 1 minute. 1 retries left.
+#18 190.0 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fxml-builder error (23). Will retry in 1 minute. 1 retries left.
+#18 190.0 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Ftypes error (23). Will retry in 1 minute. 1 retries left.
+#18 190.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Ftoken-providers error (23). Will retry in 1 minute. 1 retries left.
+#18 190.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fsignature-v4-multi-region error (23). Will retry in 1 minute. 1 retries left.
+#18 190.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fs3-request-presigner error (23). Will retry in 1 minute. 1 retries left.
+#18 190.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fnested-clients error (23). Will retry in 1 minute. 1 retries left.
+#18 190.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fmiddleware-sdk-s3 error (23). Will retry in 1 minute. 1 retries left.
+#18 190.1 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-web-identity error (23). Will retry in 1 minute. 1 retries left.
+#18 190.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-sso error (23). Will retry in 1 minute. 1 retries left.
+#18 190.2 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-process error (23). Will retry in 1 minute. 1 retries left.
+#18 190.2 [WARN] Request took 57243ms: https://registry.npmjs.org/@esbuild%2Fandroid-arm
+#18 190.3 [WARN] Request took 29738ms: https://registry.npmjs.org/@humanwhocodes%2Fretry
+#18 194.7 Progress: resolved 679, reused 0, downloaded 477, added 108
+#18 194.9 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-node error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-login error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-ini error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-http error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-env error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fcore error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@aws-sdk%2Fclient-s3 error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@asamuzakjp%2Fdom-selector error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@asamuzakjp%2Fcss-color error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@esbuild%2Fandroid-arm64 error (23). Will retry in 1 minute. 1 retries left.
+#18 194.9 [WARN] GET https://registry.npmjs.org/@esbuild%2Fandroid-x64 error (23). Will retry in 1 minute. 1 retries left.
+#18 195.0 [WARN] GET https://registry.npmjs.org/next/-/next-16.3.5.tgz error (23). Will retry in 1 minute. 1 retries left.
+#18 195.0 [WARN] GET https://registry.npmjs.org/@turbo/linux-arm64/-/linux-arm64-2.10.13.tgz error (23). Will retry in 1 minute. 1 retries left.
+#18 195.7 [WARN] Request took 24482ms: https://registry.npmjs.org/@img%2Fcolour
+#18 200.8 Progress: resolved 679, reused 0, downloaded 494, added 112
+#18 200.9 [WARN] Request took 29582ms: https://registry.npmjs.org/@img%2Fsharp-freebsd-wasm32
+#18 201.9 [WARN] Request took 30626ms: https://registry.npmjs.org/@img%2Fsharp-libvips-darwin-arm64
+#18 203.2 [WARN] Request took 31841ms: https://registry.npmjs.org/@img%2Fsharp-libvips-darwin-x64
+#18 212.3 Progress: resolved 679, reused 0, downloaded 529, added 120
+#18 212.9 [WARN] Request took 41590ms: https://registry.npmjs.org/@img%2Fsharp-darwin-x64
+#18 213.1 [WARN] Request took 36718ms: https://registry.npmjs.org/@img%2Fsharp-libvips-linux-ppc64
+#18 213.1 [WARN] Request took 29950ms: https://registry.npmjs.org/@img%2Fsharp-libvips-linux-riscv64
+#18 213.1 [WARN] Request took 29527ms: https://registry.npmjs.org/@img%2Fsharp-linux-riscv64
+#18 214.5 [WARN] GET https://registry.npmjs.org/@eslint%2Fjs error (23). Will retry in 10 seconds. 2 retries left.
+#18 214.5 [WARN] GET https://registry.npmjs.org/@grpc%2Fgrpc-js error (23). Will retry in 10 seconds. 2 retries left.
+#18 214.5 [WARN] GET https://registry.npmjs.org/@grpc%2Fproto-loader error (23). Will retry in 10 seconds. 2 retries left.
+#18 214.5 Progress: resolved 679, reused 0, downloaded 546, added 124
+#18 214.6 [WARN] Request took 57582ms: https://registry.npmjs.org/@esbuild%2Flinux-s390x
+#18 214.6 [WARN] Request took 57656ms: https://registry.npmjs.org/@esbuild%2Flinux-x64
+#18 214.7 [WARN] Request took 31199ms: https://registry.npmjs.org/@img%2Fsharp-libvips-linux-x64
+#18 214.7 [WARN] Request took 31229ms: https://registry.npmjs.org/@img%2Fsharp-libvips-linux-s390x
+#18 214.7 [WARN] Request took 31187ms: https://registry.npmjs.org/@img%2Fsharp-linux-ppc64
+#18 214.8 [WARN] Request took 31226ms: https://registry.npmjs.org/@img%2Fsharp-libvips-linuxmusl-x64
+#18 214.8 [WARN] Request took 31255ms: https://registry.npmjs.org/@img%2Fsharp-libvips-linuxmusl-arm64
+#18 221.0 Progress: resolved 679, reused 0, downloaded 562, added 129
+#18 222.1 [WARN] GET https://registry.npmjs.org/@esbuild%2Flinux-riscv64 error (23). Will retry in 1 minute. 1 retries left.
+#18 222.2 [WARN] GET https://registry.npmjs.org/@hookform%2Fresolvers error (23). Will retry in 10 seconds. 2 retries left.
+#18 222.5 [WARN] GET https://registry.npmjs.org/@img/sharp-libvips-linux-arm64/-/sharp-libvips-linux-arm64-1.3.3.tgz error (23). Will retry in 10 seconds. 2 retries left.
+#18 223.0 [WARN] Request took 46708ms: https://registry.npmjs.org/@img%2Fsharp-libvips-linux-arm64
+#18 223.0 [WARN] Request took 39419ms: https://registry.npmjs.org/@img%2Fsharp-linux-s390x
+#18 223.0 [WARN] Request took 39464ms: https://registry.npmjs.org/@img%2Fsharp-linux-arm64
+#18 223.1 [WARN] Request took 46704ms: https://registry.npmjs.org/@img%2Fsharp-libvips-linux-arm
+#18 223.1 [WARN] Request took 39116ms: https://registry.npmjs.org/@img%2Fsharp-linuxmusl-x64
+#18 223.1 [WARN] Request took 39377ms: https://registry.npmjs.org/@img%2Fsharp-linux-x64
+#18 223.1 [WARN] Request took 39574ms: https://registry.npmjs.org/@img%2Fsharp-linux-arm
+#18 223.1 [WARN] Request took 27409ms: https://registry.npmjs.org/@img%2Fsharp-win32-arm64
+#18 223.2 [WARN] Request took 27472ms: https://registry.npmjs.org/@img%2Fsharp-webcontainers-wasm32
+#18 225.6 [WARN] GET https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.2.8.tgz error (23). Will retry in 10 seconds. 2 retries left.
+#18 225.7 Progress: resolved 679, reused 0, downloaded 579, added 134
+#18 225.7 [WARN] Request took 54452ms: https://registry.npmjs.org/@img%2Fsharp-darwin-arm64
+#18 225.8 [WARN] Request took 30277ms: https://registry.npmjs.org/@img%2Fsharp-wasm32
+#18 229.9 [WARN] Tarball download average speed 34 KiB/s (size 194 KiB) is below 50 KiB/s: https://registry.npmjs.org/source-map/-/source-map-0.6.1.tgz (GET)
+#18 232.8 Progress: resolved 679, reused 0, downloaded 598, added 138
+#18 232.8 [WARN] GET https://registry.npmjs.org/@esbuild%2Fopenbsd-x64 error (23). Will retry in 1 minute. 1 retries left.
+#18 232.8 [WARN] Request took 31954ms: https://registry.npmjs.org/@img%2Fsharp-win32-ia32
+#18 233.2 [WARN] Request took 49311ms: https://registry.npmjs.org/@img%2Fsharp-linuxmusl-arm64
+#18 238.2 Progress: resolved 679, reused 0, downloaded 627, added 146
+#18 239.7 [WARN] Request took 16793ms: https://registry.npmjs.org/@jridgewell%2Fremapping
+#18 243.2 [WARN] GET https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.3.5.tgz error (23). Will retry in 1 minute. 1 retries left.
+#18 243.2 Progress: resolved 679, reused 0, downloaded 643, added 151
+#18 243.3 [WARN] Request took 20389ms: https://registry.npmjs.org/@isaacs%2Fcliui
+#18 248.8 Progress: resolved 679, reused 0, downloaded 660, added 155
+#18 249.4 [WARN] Request took 16534ms: https://registry.npmjs.org/@jridgewell%2Fresolve-uri
+#18 249.7 [WARN] Request took 16436ms: https://registry.npmjs.org/@jridgewell%2Fsourcemap-codec
+#18 250.0 Progress: resolved 679, reused 0, downloaded 674, added 167
+#18 250.1 [WARN] Request took 24422ms: https://registry.npmjs.org/@eslint%2Fjs
+#18 250.2 [WARN] Request took 10487ms: https://registry.npmjs.org/@js-sdsl%2Fordered-map
+#18 251.9 Progress: resolved 679, reused 0, downloaded 674, added 174
+#18 252.3 [WARN] Request took 29339ms: https://registry.npmjs.org/@jridgewell%2Fgen-mapping
+#18 252.6 [WARN] Request took 12947ms: https://registry.npmjs.org/@jridgewell%2Ftrace-mapping
+#18 252.9 Progress: resolved 679, reused 0, downloaded 674, added 186
+#18 252.9 [WARN] Request took 27236ms: https://registry.npmjs.org/@grpc%2Fproto-loader
+#18 253.3 [WARN] Request took 30383ms: https://registry.npmjs.org/@img%2Fsharp-win32-x64
+#18 254.0 Progress: resolved 679, reused 0, downloaded 674, added 210
+#18 254.7 [WARN] Request took 33570ms: https://registry.npmjs.org/@esbuild%2Flinux-loong64
+#18 256.2 Progress: resolved 679, reused 0, downloaded 675, added 244
+#18 258.9 Progress: resolved 679, reused 0, downloaded 675, added 256
+#18 259.4 [WARN] Request took 33737ms: https://registry.npmjs.org/@grpc%2Fgrpc-js
+#18 259.7 [WARN] Request took 26929ms: https://registry.npmjs.org/@hookform%2Fresolvers
+#18 259.9 Progress: resolved 679, reused 0, downloaded 676, added 289
+#18 260.5 [WARN] Request took 10063ms: https://registry.npmjs.org/@aws-sdk%2Fsignature-v4-multi-region
+#18 261.1 Progress: resolved 679, reused 0, downloaded 676, added 314
+#18 261.3 [WARN] Request took 10743ms: https://registry.npmjs.org/@opentelemetry%2Fresources
+#18 261.4 [WARN] Request took 11287ms: https://registry.npmjs.org/@opentelemetry%2Fcore
+#18 262.6 Progress: resolved 679, reused 0, downloaded 676, added 352
+#18 262.9 [WARN] Request took 13969ms: https://registry.npmjs.org/@nestjs%2Fswagger
+#18 263.8 Progress: resolved 679, reused 0, downloaded 676, added 381
+#18 263.8 [WARN] Request took 13305ms: https://registry.npmjs.org/@aws-sdk%2Ftypes
+#18 264.2 [WARN] Request took 13738ms: https://registry.npmjs.org/@aws-sdk%2Ftoken-providers
+#18 264.8 Progress: resolved 679, reused 0, downloaded 676, added 406
+#18 265.9 Progress: resolved 679, reused 0, downloaded 676, added 422
+#18 266.4 [WARN] Request took 15919ms: https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-sso
+#18 267.0 Progress: resolved 679, reused 0, downloaded 676, added 445
+#18 269.0 Progress: resolved 679, reused 0, downloaded 676, added 450
+#18 269.8 [WARN] Request took 19233ms: https://registry.npmjs.org/@aws-sdk%2Fmiddleware-sdk-s3
+#18 269.9 [WARN] Request took 10627ms: https://registry.npmjs.org/@radix-ui%2Freact-label
+#18 269.9 [WARN] Request took 10572ms: https://registry.npmjs.org/@radix-ui%2Freact-portal
+#18 270.9 Progress: resolved 679, reused 0, downloaded 676, added 460
+#18 272.4 Progress: resolved 679, reused 0, downloaded 677, added 464
+#18 272.5 [WARN] Request took 22025ms: https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-web-identity
+#18 272.6 [WARN] Request took 12052ms: https://registry.npmjs.org/@react-pdf%2Frenderer
+#18 272.9 [WARN] Request took 13952ms: https://registry.npmjs.org/@radix-ui%2Freact-dismissable-layer
+#18 273.1 [WARN] Request took 14233ms: https://registry.npmjs.org/@radix-ui%2Freact-checkbox
+#18 273.6 [WARN] Request took 11984ms: https://registry.npmjs.org/@rolldown%2Fbinding-freebsd-x64
+#18 273.7 Progress: resolved 679, reused 0, downloaded 677, added 503
+#18 273.9 [WARN] Request took 14687ms: https://registry.npmjs.org/@radix-ui%2Freact-focus-guards
+#18 274.6 [WARN] Request took 12639ms: https://registry.npmjs.org/@rolldown%2Fbinding-linux-arm64-musl
+#18 274.8 [WARN] Request took 13246ms: https://registry.npmjs.org/@rolldown%2Fbinding-darwin-x64
+#18 274.9 Progress: resolved 679, reused 0, downloaded 677, added 537
+#18 275.0 [WARN] Request took 13283ms: https://registry.npmjs.org/@rolldown%2Fbinding-linux-arm64-gnu
+#18 275.0 [WARN] Request took 13349ms: https://registry.npmjs.org/@rolldown%2Fbinding-linux-arm-gnueabihf
+#18 275.4 [WARN] Request took 16448ms: https://registry.npmjs.org/@radix-ui%2Freact-dialog
+#18 275.5 [WARN] Request took 13414ms: https://registry.npmjs.org/@rolldown%2Fbinding-linux-x64-musl
+#18 275.6 [WARN] Request took 19413ms: https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-ini
+#18 275.7 [WARN] Request took 13078ms: https://registry.npmjs.org/@rolldown%2Fbinding-win32-x64-msvc
+#18 275.8 [WARN] Request took 13557ms: https://registry.npmjs.org/@rolldown%2Fbinding-win32-arm64-msvc
+#18 275.9 [WARN] Request took 13871ms: https://registry.npmjs.org/@rolldown%2Fbinding-linux-x64-gnu
+#18 276.0 Progress: resolved 679, reused 0, downloaded 677, added 562
+#18 276.3 [WARN] Request took 25817ms: https://registry.npmjs.org/@aws-sdk%2Fs3-request-presigner
+#18 276.3 [WARN] Request took 17097ms: https://registry.npmjs.org/@radix-ui%2Freact-focus-scope
+#18 276.5 [WARN] Request took 26005ms: https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-process
+#18 276.7 [WARN] Request took 20481ms: https://registry.npmjs.org/@aws-sdk%2Fcredential-provider-node
+#18 277.4 Progress: resolved 679, reused 0, downloaded 677, added 591
+#18 277.8 [WARN] Request took 11574ms: https://registry.npmjs.org/@tanstack%2Fquery-core
+#18 277.9 [WARN] Request took 11162ms: https://registry.npmjs.org/@testing-library%2Fdom
+#18 278.5 Progress: resolved 679, reused 0, downloaded 677, added 629
+#18 279.1 [WARN] Request took 17667ms: https://registry.npmjs.org/@rolldown%2Fbinding-darwin-arm64
+#18 280.6 Progress: resolved 679, reused 0, downloaded 677, added 669
+#18 281.7 Progress: resolved 679, reused 0, downloaded 677, added 677
+#18 282.5 [WARN] Request took 15919ms: https://registry.npmjs.org/@tanstack%2Freact-query
+#18 283.0 [WARN] Request took 19120ms: https://registry.npmjs.org/@tailwindcss%2Foxide-android-arm64
+#18 283.4 [WARN] Request took 19566ms: https://registry.npmjs.org/@tailwindcss%2Fnode
+#18 283.5 [WARN] Request took 17487ms: https://registry.npmjs.org/@tailwindcss%2Foxide-wasm32-wasi
+#18 285.0 [WARN] Request took 18941ms: https://registry.npmjs.org/@tailwindcss%2Foxide-win32-arm64-msvc
+#18 286.5 [WARN] Request took 20497ms: https://registry.npmjs.org/@tailwindcss%2Fpostcss
+#18 286.9 [WARN] Request took 11841ms: https://registry.npmjs.org/@types%2Freact
+#18 287.7 [WARN] Request took 23560ms: https://registry.npmjs.org/@tailwindcss%2Foxide-freebsd-x64
+#18 287.8 [WARN] Request took 23777ms: https://registry.npmjs.org/@tailwindcss%2Foxide-darwin-arm64
+#18 287.9 [WARN] Request took 23854ms: https://registry.npmjs.org/@tailwindcss%2Foxide-darwin-x64
+#18 288.7 [WARN] Request took 23395ms: https://registry.npmjs.org/@tailwindcss%2Foxide-linux-x64-gnu
+#18 288.8 [WARN] Request took 23883ms: https://registry.npmjs.org/@tailwindcss%2Foxide-linux-arm64-gnu
+#18 288.8 [WARN] Request took 13094ms: https://registry.npmjs.org/@typescript-eslint%2Ftsconfig-utils
+#18 289.0 [WARN] Request took 23968ms: https://registry.npmjs.org/@tailwindcss%2Foxide-linux-arm64-musl
+#18 289.1 [WARN] Request took 23737ms: https://registry.npmjs.org/@tailwindcss%2Foxide-linux-x64-musl
+#18 289.8 [WARN] Request took 25458ms: https://registry.npmjs.org/@tailwindcss%2Foxide-linux-arm-gnueabihf
+#18 289.9 [WARN] Request took 23834ms: https://registry.npmjs.org/@tailwindcss%2Foxide-win32-x64-msvc
+#18 290.2 [WARN] Request took 14678ms: https://registry.npmjs.org/@typescript-eslint%2Fproject-service
+#18 291.1 Progress: resolved 679, reused 0, downloaded 678, added 677
+#18 291.8 [WARN] Request took 35539ms: https://registry.npmjs.org/@aws-sdk%2Fclient-s3
+#18 292.2 Progress: resolved 679, reused 0, downloaded 678, added 678
+#18 294.8 [WARN] Request took 45850ms: https://registry.npmjs.org/@next%2Fswc-linux-arm64-gnu
+#18 295.4 [WARN] Request took 46377ms: https://registry.npmjs.org/@next%2Fswc-linux-arm64-musl
+#18 295.6 [WARN] Request took 46222ms: https://registry.npmjs.org/@next%2Fswc-linux-x64-musl
+#18 296.0 [WARN] Request took 46657ms: https://registry.npmjs.org/@next%2Fswc-win32-x64-msvc
+#18 296.9 [WARN] Request took 47943ms: https://registry.npmjs.org/@next%2Fswc-darwin-x64
+#18 297.6 [WARN] Request took 48462ms: https://registry.npmjs.org/@next%2Fswc-darwin-arm64
+#18 298.1 [WARN] Request took 48693ms: https://registry.npmjs.org/@next%2Fswc-win32-arm64-msvc
+#18 298.6 [WARN] Request took 14908ms: https://registry.npmjs.org/caniuse-lite
+#18 298.7 [WARN] Request took 11225ms: https://registry.npmjs.org/esbuild
+#18 299.6 [WARN] Request took 33520ms: https://registry.npmjs.org/@tailwindcss%2Foxide
+#18 299.8 [WARN] Request took 50855ms: https://registry.npmjs.org/@next%2Fenv
+#18 300.0 [WARN] Request took 12363ms: https://registry.npmjs.org/eslint
+#18 300.4 [WARN] Request took 13987ms: https://registry.npmjs.org/drizzle-kit
+#18 303.2 [WARN] Request took 16643ms: https://registry.npmjs.org/drizzle-orm
+#18 303.3 [WARN] Request took 54344ms: https://registry.npmjs.org/@next%2Fswc-linux-x64-gnu
+#18 303.7 [WARN] Request took 29752ms: https://registry.npmjs.org/@types%2Fnode
+#18 306.0 [WARN] Request took 18653ms: https://registry.npmjs.org/es-toolkit
+#18 309.5 [WARN] Request took 27845ms: https://registry.npmjs.org/axe-core
+#18 309.6 [WARN] Request took 11060ms: https://registry.npmjs.org/react-is
+#18 309.8 [WARN] Request took 10476ms: https://registry.npmjs.org/scheduler
+#18 310.1 [WARN] Request took 34233ms: https://registry.npmjs.org/@typescript-eslint%2Ftype-utils
+#18 310.6 [WARN] Request took 34451ms: https://registry.npmjs.org/@typescript-eslint%2Futils
+#18 310.8 [WARN] Request took 12006ms: https://registry.npmjs.org/react
+#18 311.1 [WARN] Request took 12722ms: https://registry.npmjs.org/react-dom
+#18 311.5 [WARN] Request took 35594ms: https://registry.npmjs.org/@typescript-eslint%2Ftypes
+#18 312.2 [WARN] Request took 36091ms: https://registry.npmjs.org/@typescript-eslint%2Fvisitor-keys
+#18 312.5 [WARN] Request took 37005ms: https://registry.npmjs.org/@typescript-eslint%2Fscope-manager
+#18 313.0 [WARN] Request took 12156ms: https://registry.npmjs.org/tailwindcss
+#18 313.6 [WARN] Request took 38144ms: https://registry.npmjs.org/@typescript-eslint%2Fparser
+#18 314.2 [WARN] Request took 38093ms: https://registry.npmjs.org/@typescript-eslint%2Ftypescript-estree
+#18 314.9 [WARN] Request took 39640ms: https://registry.npmjs.org/@typescript-eslint%2Feslint-plugin
+#18 315.0 Progress: resolved 679, reused 0, downloaded 679, added 678
+#18 315.1 Progress: resolved 679, reused 0, downloaded 679, added 679, done
+#18 319.0 [WARN] Request took 16982ms: https://registry.npmjs.org/typescript
+#18 320.1 [WARN] Request took 23386ms: https://registry.npmjs.org/playwright
+#18 321.3 [WARN] Request took 24648ms: https://registry.npmjs.org/playwright-core
+#18 326.0 [WARN] Request took 31414ms: https://registry.npmjs.org/next
+#18 327.4 ✓ Lockfile passes supply-chain policies (808 entries in 5m 7.6s)
+#18 327.6 .../argon2@0.45.1/node_modules/argon2 install$ cross-env ZERO_AR_DATE=1 node-gyp-build
+#18 334.3 .../argon2@0.45.1/node_modules/argon2 install: Done
+#18 336.3 
+#18 336.3 devDependencies:
+#18 336.3 + @playwright/cli 0.1.22
+#18 336.3 + @types/node 24.13.4
+#18 336.3 + eslint 10.10.0
+#18 336.3 + turbo 2.10.13
+#18 336.3 + typescript 5.9.3
+#18 336.3 + vitest 4.1.11
+#18 336.3 
+#18 340.1 Done in 5m 38.3s using pnpm v11.19.0
+#18 DONE 340.7s
+
+#19 [api-build 1/2] COPY . .
+#19 DONE 1.2s
+
+#20 [api-build 2/2] RUN pnpm exec turbo run build --filter=@uconext/api...
+#20 13.48 
+#20 13.48 Attention:
+#20 13.48 Turborepo now collects completely anonymous telemetry regarding usage.
+#20 13.48 This information is used to shape the Turborepo roadmap and prioritize features.
+#20 13.48 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+#20 13.48 https://turborepo.dev/docs/telemetry
+#20 13.48 
+#20 13.52 • turbo 2.10.13
+#20 14.77 
+#20 14.79    • Packages in scope: @uconext/api, @uconext/config, @uconext/shared
+#20 14.79    • Running build in 3 packages
+#20 14.79    • Remote caching disabled
+#20 14.79 
+#20 15.17 @uconext/shared:build: cache miss, executing 615dd1e5cbea8542
+#20 25.11 @uconext/shared:build: $ tsc --project tsconfig.build.json
+#20 58.29 @uconext/api:build: cache miss, executing 6e61295f14e4aa64
+#20 68.38 @uconext/api:build: $ tsc --project tsconfig.build.json && node scripts/copy-migrations.mjs
+#20 272.8 
+#20 272.8  Tasks:    2 successful, 2 total
+#20 272.8 Cached:    0 cached, 2 total
+#20 272.8   Time:    4m19.172s 
+#20 272.8 
+#20 DONE 273.9s
+
+#21 [api-runtime 4/7] COPY --from=api-build --chown=node:node /workspace/apps/api/dist /app/apps/api/dist
+#21 DONE 0.4s
+
+#22 [api-runtime 5/7] COPY --from=api-build --chown=node:node /workspace/apps/api/package.json /app/apps/api/package.json
+#22 DONE 0.2s
+
+#23 [api-runtime 6/7] COPY --from=api-build --chown=node:node /workspace/packages/shared/dist /app/packages/shared/dist
+#23 DONE 0.2s
+
+#24 [api-runtime 7/7] WORKDIR /app/apps/api
+#24 DONE 0.1s
+
+#25 exporting to image
+#25 exporting layers
+#25 exporting layers 9.3s done
+#25 rewriting layers with source-date-epoch 1795033802 (2026-11-18 20:30:02 +0000 UTC)
+#25 rewriting layers with source-date-epoch 1795033802 (2026-11-18 20:30:02 +0000 UTC) 11.2s done
+#25 exporting manifest sha256:cd8300af093fa7318e1799898bcbe014fbf067bcd97f975e10bf59c475eb178a 0.0s done
+#25 exporting config sha256:22e33dcbed44aca2dca245a4a3269b993c00dfa443d95cfa131c8ffdd91665bf 0.0s done
+#25 naming to docker.io/library/uconext-api:operations-arm64 done
+#25 DONE 20.7s
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.59kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 260B 0.0s done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [base 1/3] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 290.27kB 0.5s done
+#4 DONE 0.6s
+
+#6 [dependencies 6/7] COPY packages/config/package.json packages/config/package.json
+#6 CACHED
+
+#7 [base 3/3] WORKDIR /workspace
+#7 CACHED
+
+#8 [dependencies 1/7] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#8 CACHED
+
+#9 [dependencies 3/7] COPY apps/web/package.json apps/web/package.json
+#9 CACHED
+
+#10 [base 2/3] RUN npm install --global pnpm@11.19.0
+#10 CACHED
+
+#11 [dependencies 2/7] COPY apps/api/package.json apps/api/package.json
+#11 CACHED
+
+#12 [dependencies 4/7] COPY packages/shared/package.json packages/shared/package.json
+#12 CACHED
+
+#13 [dependencies 5/7] COPY packages/ui/package.json packages/ui/package.json
+#13 CACHED
+
+#14 [dependencies 7/7] RUN pnpm install --frozen-lockfile
+#14 CACHED
+
+#15 [api-build 1/2] COPY . .
+#15 DONE 0.8s
+
+#16 [api-build 2/2] RUN pnpm exec turbo run build --filter=@uconext/api...
+#16 13.39 
+#16 13.39 Attention:
+#16 13.39 Turborepo now collects completely anonymous telemetry regarding usage.
+#16 13.39 This information is used to shape the Turborepo roadmap and prioritize features.
+#16 13.39 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+#16 13.39 https://turborepo.dev/docs/telemetry
+#16 13.39 
+#16 13.43 • turbo 2.10.13
+#16 14.55 
+#16 14.56    • Packages in scope: @uconext/api, @uconext/config, @uconext/shared
+#16 14.56    • Running build in 3 packages
+#16 14.56    • Remote caching disabled
+#16 14.56 
+#16 14.89 @uconext/shared:build: cache miss, executing 615dd1e5cbea8542
+#16 24.72 @uconext/shared:build: $ tsc --project tsconfig.build.json
+#16 55.09 @uconext/api:build: cache miss, executing 6e61295f14e4aa64
+#16 65.31 @uconext/api:build: $ tsc --project tsconfig.build.json && node scripts/copy-migrations.mjs
+#16 249.6 
+#16 249.6  Tasks:    2 successful, 2 total
+#16 249.6 Cached:    0 cached, 2 total
+#16 249.6   Time:    3m56.064s 
+#16 249.6 
+#16 DONE 250.3s
+
+#17 [api-runtime 4/7] COPY --from=api-build --chown=node:node /workspace/apps/api/dist /app/apps/api/dist
+#17 CACHED
+
+#18 [runtime-dependencies 7/7] RUN pnpm install --prod --frozen-lockfile --filter=@uconext/api...
+#18 CACHED
+
+#19 [api-runtime 5/7] COPY --from=api-build --chown=node:node /workspace/apps/api/package.json /app/apps/api/package.json
+#19 CACHED
+
+#20 [api-runtime 6/7] COPY --from=api-build --chown=node:node /workspace/packages/shared/dist /app/packages/shared/dist
+#20 CACHED
+
+#21 [api-runtime 1/7] COPY --from=runtime-dependencies --chown=node:node /workspace/node_modules /app/node_modules
+#21 CACHED
+
+#22 [api-runtime 2/7] COPY --from=runtime-dependencies --chown=node:node /workspace/apps/api/node_modules /app/apps/api/node_modules
+#22 CACHED
+
+#23 [api-runtime 3/7] COPY --from=runtime-dependencies --chown=node:node /workspace/packages/shared /app/packages/shared
+#23 CACHED
+
+#24 [api-runtime 7/7] WORKDIR /app/apps/api
+#24 CACHED
+
+#25 exporting to image
+#25 exporting layers done
+#25 rewriting layers with source-date-epoch 1795033802 (2026-11-18 20:30:02 +0000 UTC)
+#25 rewriting layers with source-date-epoch 1795033802 (2026-11-18 20:30:02 +0000 UTC) 10.3s done
+#25 exporting manifest sha256:8bd2a4994ead27cecd3c5bb33c9e6b3355797dc13566564e53e7da76e63672f3 0.0s done
+#25 exporting config sha256:7fb1b43bb183bca881b260c80fd2894d6c8e0ef48d3db6d88fceeabdc61736da 0.0s done
+#25 naming to docker.io/library/uconext-worker:operations-arm64 done
+#25 DONE 10.4s
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.59kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#2 DONE 0.2s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 260B 0.0s done
+#3 DONE 0.1s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [base 1/3] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.0s
+
+#6 [base 2/3] RUN npm install --global pnpm@11.19.0
+#6 CACHED
+
+#7 [base 3/3] WORKDIR /workspace
+#7 CACHED
+
+#4 [internal] load build context
+#4 transferring context: 225.10kB 0.5s done
+#4 DONE 0.5s
+
+#8 [dependencies 7/7] RUN pnpm install --frozen-lockfile
+#8 CACHED
+
+#9 [dependencies 6/7] COPY packages/config/package.json packages/config/package.json
+#9 CACHED
+
+#10 [dependencies 1/7] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#10 CACHED
+
+#11 [dependencies 3/7] COPY apps/web/package.json apps/web/package.json
+#11 CACHED
+
+#12 [dependencies 5/7] COPY packages/ui/package.json packages/ui/package.json
+#12 CACHED
+
+#13 [dependencies 2/7] COPY apps/api/package.json apps/api/package.json
+#13 CACHED
+
+#14 [dependencies 4/7] COPY packages/shared/package.json packages/shared/package.json
+#14 CACHED
+
+#15 [web-build 1/2] COPY . .
+#15 CACHED
+
+#16 [web-build 2/2] RUN --mount=type=secret,id=web-build-key,required=true pnpm exec turbo run build --filter=@uconext/web... && node infra/deploy/normalize-next-build.mjs
+#16 13.68 
+#16 13.68 Attention:
+#16 13.68 Turborepo now collects completely anonymous telemetry regarding usage.
+#16 13.68 This information is used to shape the Turborepo roadmap and prioritize features.
+#16 13.68 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+#16 13.68 https://turborepo.dev/docs/telemetry
+#16 13.68 
+#16 13.71 • turbo 2.10.13
+#16 14.87 
+#16 14.87    • Packages in scope: @uconext/config, @uconext/shared, @uconext/ui, @uconext/web
+#16 14.87    • Running build in 4 packages
+#16 14.87    • Remote caching disabled
+#16 14.87 
+#16 15.27 @uconext/shared:build: cache miss, executing 9a548502733030a5
+#16 25.95 @uconext/shared:build: $ tsc --project tsconfig.build.json
+#16 56.64 @uconext/web:build: cache miss, executing e0cba0e09db88eef
+#16 67.60 @uconext/web:build: $ next build
+#16 78.25 @uconext/web:build: ▲ Next.js 16.3.5 (Turbopack)
+#16 79.41 @uconext/web:build: ✓ Running next.config.ts took 1138ms
+#16 79.63 @uconext/web:build: 
+#16 79.70 @uconext/web:build: ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.
+#16 79.70 @uconext/web:build: 
+#16 79.70 @uconext/web:build:   To migrate automatically, run:
+#16 79.70 @uconext/web:build:   npx @next/codemod@canary middleware-to-proxy .
+#16 79.70 @uconext/web:build: 
+#16 79.70 @uconext/web:build:   Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+#16 80.37 @uconext/web:build:   Creating an optimized production build ...
+#16 183.7 @uconext/web:build: ✓ Compiled successfully in 95s
+#16 184.3 @uconext/web:build:   Running TypeScript ...
+#16 399.8 @uconext/web:build:   Finished TypeScript in 3.6min ...
+#16 399.9 @uconext/web:build:   Collecting page data using 21 workers ...
+#16 456.7 @uconext/web:build:   Generating static pages using 21 workers (0/35) ...
+#16 461.7 @uconext/web:build:   Generating static pages using 21 workers (8/35) 
+#16 462.9 @uconext/web:build:   Generating static pages using 21 workers (17/35) 
+#16 464.3 @uconext/web:build:   Generating static pages using 21 workers (26/35) 
+#16 468.1 @uconext/web:build: ✓ Generating static pages using 21 workers (35/35) in 11.3s
+#16 468.2 @uconext/web:build:   Finalizing page optimization ...
+#16 473.2 @uconext/web:build: 
+#16 473.3 @uconext/web:build: Route (app)
+#16 473.3 @uconext/web:build: ┌ ƒ /
+#16 473.3 @uconext/web:build: ├ ƒ /_not-found
+#16 473.3 @uconext/web:build: ├ ƒ /accept-invitation
+#16 473.3 @uconext/web:build: ├ ƒ /forgot-password
+#16 473.3 @uconext/web:build: ├ ○ /icon.svg
+#16 473.3 @uconext/web:build: ├ ƒ /login
+#16 473.3 @uconext/web:build: ├ ○ /manifest.webmanifest
+#16 473.3 @uconext/web:build: ├ ƒ /organizations/select
+#16 473.3 @uconext/web:build: ├ ƒ /platform/organizations/new
+#16 473.3 @uconext/web:build: ├ ƒ /preview
+#16 473.3 @uconext/web:build: ├ ƒ /reset-password
+#16 473.3 @uconext/web:build: ├ ƒ /workspace
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/audit
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/branches
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/cash-registers
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/cash-sessions
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/catalog
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/catalog/categories
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/catalog/items
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/customers
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/expense-categories
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/expenses
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/inventory
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/inventory/adjustments
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/inventory/transfers
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/offline
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/payment-methods
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/pos
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/purchases
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/reports
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/sales
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/settings
+#16 473.3 @uconext/web:build: ├ ƒ /workspace/suppliers
+#16 473.3 @uconext/web:build: └ ƒ /workspace/users
+#16 473.3 @uconext/web:build: 
+#16 473.3 @uconext/web:build: 
+#16 473.3 @uconext/web:build: ƒ Proxy (Middleware)
+#16 473.3 @uconext/web:build: 
+#16 473.3 @uconext/web:build: ○  (Static)   prerendered as static content
+#16 473.3 @uconext/web:build: ƒ  (Dynamic)  server-rendered on demand
+#16 473.3 @uconext/web:build: 
+#16 474.3 
+#16 474.3  Tasks:    2 successful, 2 total
+#16 474.3 Cached:    0 cached, 2 total
+#16 474.3   Time:    7m40.532s 
+#16 474.3 
+#16 DONE 487.1s
+
+#17 [web 1/4] COPY --from=web-build --chown=node:node /workspace/apps/web/.next/standalone /app
+#17 DONE 0.5s
+
+#18 [web 2/4] COPY --from=web-build --chown=node:node /workspace/apps/web/.next/static /app/apps/web/.next/static
+#18 DONE 0.2s
+
+#19 [web 3/4] COPY --from=web-build --chown=node:node /workspace/apps/web/public /app/apps/web/public
+#19 DONE 0.1s
+
+#20 [web 4/4] WORKDIR /app
+#20 DONE 0.1s
+
+#21 exporting to image
+#21 exporting layers
+#21 exporting layers 2.3s done
+#21 rewriting layers with source-date-epoch 1795033802 (2026-11-18 20:30:02 +0000 UTC)
+#21 rewriting layers with source-date-epoch 1795033802 (2026-11-18 20:30:02 +0000 UTC) 3.3s done
+#21 exporting manifest sha256:ca8274caee98ccd6c6da757d3fb4ee19985b47b1e077cbd92de1c1da289bfb4c 0.0s done
+#21 exporting config sha256:15150b49ce5d3aeae37747f4b81e35ac438b7688dab9de01ae2f03f4205aa00b 0.0s done
+#21 naming to docker.io/library/uconext-web:operations-arm64 done
+#21 DONE 5.7s
+
+ [33m1 warning found (use docker --debug to expand):
+[0m - SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ARG "WEB_BUILD_KEY_FINGERPRINT") (line 32)
+exit 0

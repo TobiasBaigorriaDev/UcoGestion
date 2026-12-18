@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   generateBuildId: async () => process.env.UCONEXT_BUILD_ID ?? 'local',
   agentRules: false,
+  // AGENTS.md is curated by the project; do not let `next dev` write instructions into it.
+  experimental: { agentUpgrade: false },
   reactStrictMode: true,
   transpilePackages: ['@uconext/ui'],
   async headers() {

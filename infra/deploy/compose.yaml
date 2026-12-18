@@ -8,15 +8,17 @@ services:
     restart: 'no'
   api:
     image: ${API_IMAGE:?Set an immutable API image digest}
-    env_file: ${RUNTIME_ENV_FILE:?Set protected runtime environment file}
+    env_file: ${API_ENV_FILE:?Set the protected API environment file}
+    stop_grace_period: 25s
     restart: unless-stopped
     ports: ['127.0.0.1:4000:3000']
   worker:
     image: ${WORKER_IMAGE:?Set an immutable worker image digest}
-    env_file: ${RUNTIME_ENV_FILE:?Set protected runtime environment file}
+    env_file: ${WORKER_ENV_FILE:?Set the protected worker environment file}
+    stop_grace_period: 30s
     restart: unless-stopped
   web:
     image: ${WEB_IMAGE:?Set an immutable web image digest}
-    env_file: ${RUNTIME_ENV_FILE:?Set protected runtime environment file}
+    # Public process without secrets: its origin is fixed when the image is built.
     restart: unless-stopped
     ports: ['127.0.0.1:3000:3000']

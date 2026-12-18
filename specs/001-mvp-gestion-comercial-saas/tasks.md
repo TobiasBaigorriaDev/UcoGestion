@@ -521,6 +521,12 @@ Solo cambia la presentación. Los comandos, las claves de reintento, los locks, 
 - [x] D08-T17: Idioma del negocio en Datos del negocio, Sucursales, Productos, Compras y venta sin internet («Mostrador sin conexión», «PIN sin conexión», «el dueño o un administrador», «(venta suelta)»). Aviso de stock negativo. Encabezado sin cortar la sucursal, sidebar más compacta, alta plegada con `+`, «Elegir icono» y «Revisar desactivación» secundarios, Nueva compra antes del historial [RF-152–RF-154].
 - [x] D08-T18 (fase 6, 2026-11-18): Compras y Transferencias con líneas sin `fieldset` visible y «Agregar otro producto» secundario; Historial de ajustes compacto con fecha, unidad, píldora y filtro; Usuarios en filas con «Editar»; Medios de pago con switch; selects amigables para zona horaria y moneda (conservan un valor guardado fuera de la lista); píldoras de estado en listados de Ajustes. Usuarios distingue «Pausar acceso» (reversible) de «Revocar acceso» (definitivo) [RF-152–RF-154].
 
+### Endurecimiento previo a producción (solicitud explícita 2026-12-18)
+
+- [x] T236AN [plan §7.1, §15]: la API sobrevive a la pérdida de conexiones PostgreSQL, comparte un pool acotado entre módulos y se apaga ordenadamente ante SIGTERM. [Evidencia](production-hardening-2026-12-18-evidence.md).
+- [x] T236AO [plan §7.4, §8.2]: límite de login por dirección real detrás del proxy de confianza; `RATE_LIMIT_PEPPER` y `METRICS_TOKEN` obligatorios en producción; métricas con credencial técnica; secretos separados por proceso.
+- [x] T236AP: dependencias con vulnerabilidades conocidas actualizadas (Next, sharp, Nest, Drizzle, Zod y transitivas).
+
 ## D09 — Modo simple — solicitud explícita 2026-12-18
 
 Plan §27. Solo presentación; los contratos y permisos se conservan.

@@ -10,11 +10,22 @@ pnpm run build:images
 pnpm run test:operations
 ```
 
-`SOURCE_REVISION` y `SOURCE_DATE_EPOCH` permiten reproducir los inputs/version de release; por defecto salen del commit actual. Para producción usar checkout limpio, origen HTTPS definitivo, arquitectura `linux/amd64`, la misma versión de BuildKit y las variables exactas. `NEXT_PUBLIC_WEB_ORIGIN` se fija al construir web; cambiar el origen requiere reconstruir. Las tags locales `*:operations` sirven al harness; el rollout exige referencias publicadas `@sha256:...`. La publicación a un registry y la elección de proveedor se configuran fuera del repositorio.
+`SOURCE_REVISION` y `SOURCE_DATE_EPOCH` permiten reproducir los inputs/version de release; por defecto salen del commit actual. Para producción usar checkout limpio, origen HTTPS definitivo, arquitectura del host destino (`linux/amd64` o `linux/arm64`), la misma versión de BuildKit y las variables exactas. `NEXT_PUBLIC_WEB_ORIGIN` se fija al construir web; cambiar el origen requiere reconstruir. Las tags locales `*:operations` sirven al harness; el rollout exige referencias publicadas `@sha256:...`. La publicación a un registry y la elección de proveedor se configuran fuera del repositorio.
+
+### Arquitectura ARM64
+
+`IMAGE_PLATFORM` elige la plataforma: `linux/amd64` (predeterminada) o `linux/arm64`, para hosts ARM como la VM Always Free A1 de Oracle. Cualquier otro valor se rechaza antes de llamar a Docker. Las imágenes arm64 se etiquetan `*:operations-arm64` para no reemplazar las amd64 que usa el harness.
+
+```powershell
+$env:IMAGE_PLATFORM = 'linux/arm64'
+pnpm run build:images
+```
+
+Construirlas en un equipo x86 usa emulación QEMU: demuestra que el build y las dependencias nativas (argon2, pg) se instalan para arm64, **no** valida el runtime en ARM real. Esa validación se hace en el host destino con `pnpm run test:operations` antes del rollout (P05).
 
 Para comprobar igualdad binaria ejecutar `pnpm run build:images --verify`: recompila API/worker/web sin caché de compilación y compara los digests. El exporter fija timestamps mediante `SOURCE_DATE_EPOCH`; `unpack=false` evita la incompatibilidad de BuildKit entre reescritura de timestamps y unpack automático.
 
-Next 16.3.5 genera metadatos aleatorios de preview y Server Actions aunque no se usen. El paso de build normaliza consistentemente esos cuatro manifiestos con HMAC por propósito y release, sin modificar Next ni su criptografía runtime. Rechaza manifiestos con Server Actions. **Producción requiere `WEB_BUILD_KEY`**, 32 bytes base64 desde custodia de build independiente, entregados mediante BuildKit secret y borrados del workspace temporal al terminar. Repetir una release exige la misma versión de esa clave. Rotar la clave entre releases rota los metadatos; nunca usar las claves offline para este propósito. La clave local predeterminada se admite exclusivamente para localhost/127.0.0.1 y no autoriza una imagen de producción.
+Next 16.5.2 genera metadatos aleatorios de preview y Server Actions aunque no se usen. El paso de build normaliza consistentemente esos cuatro manifiestos con HMAC por propósito y release, sin modificar Next ni su criptografía runtime. Rechaza manifiestos con Server Actions. **Producción requiere `WEB_BUILD_KEY`**, 32 bytes base64 desde custodia de build independiente, entregados mediante BuildKit secret y borrados del workspace temporal al terminar. Repetir una release exige la misma versión de esa clave. Rotar la clave entre releases rota los metadatos; nunca usar las claves offline para este propósito. La clave local predeterminada se admite exclusivamente para localhost/127.0.0.1 y no autoriza una imagen de producción.
 
 El test de contenedores ejecuta las imágenes reales con PostgreSQL real, un tenant canario y fixtures HTTP de S3 y email (puertos externos reemplazables). Verifica web/rutas/assets PWA, API/readiness, PDF, recuperación de contraseña, invitaciones y expiración mediante el worker compilado. El gateway de prueba registra entregas sin contactar destinatarios. CI construye las imágenes antes de la suite para que ese test nunca dependa de imágenes preexistentes del runner.
 
@@ -24,8 +35,22 @@ El test de contenedores ejecuta las imágenes reales con PostgreSQL real, un ten
 | --- | --- |
 | `WEB_IMAGE`, `API_IMAGE`, `WORKER_IMAGE` | Digests inmutables de una misma release |
 | `MIGRATION_DATABASE_URL` | Rol de migración separado, con DDL; nunca credenciales runtime |
-| `RUNTIME_ENV_FILE` | Archivo protegido con secretos runtime; fuera de Git y contexto Docker |
+| `API_ENV_FILE` | Archivo protegido con secretos de la API; fuera de Git y contexto Docker |
+| `WORKER_ENV_FILE` | Archivo protegido con secretos del worker; fuera de Git y contexto Docker |
 | `SMOKE_FILE_URL` | URL temporal protegida de un PDF generado en el entorno candidato |
+
+Cada proceso recibe solo lo que usa. **Web no recibe secretos**: su origen queda fijado en la imagen.
+
+| Archivo | Variables |
+| --- | --- |
+| `API_ENV_FILE` | `DATABASE_URL`, `PLATFORM_DATABASE_URL`, `UCONEXT_PUBLIC_API_ORIGIN`, `UCONEXT_TRUSTED_PROXY_IPS`, `RATE_LIMIT_PEPPER`, `METRICS_TOKEN`, `S3_*`, `OFFLINE_*`, `DEVICE_CERTIFICATE_KEY`, y opcionales `DATABASE_POOL_MAX`, `OPERATIONS_MONITOR_CONTEXTS`, `INVENTORY_VERIFIER_CONTEXTS`, `OTEL_*` |
+| `WORKER_ENV_FILE` | `DATABASE_URL`, `WORKER_DISPATCH_DATABASE_URL`, `WORKER_USER_ID`, `EMAIL_GATEWAY_URL/TOKEN`, `S3_*`, y opcionales `OTEL_*` |
+
+- `RATE_LIMIT_PEPPER` y `METRICS_TOKEN`: al menos 32 caracteres aleatorios y distintos. En producción la API no arranca sin ellos.
+- `METRICS_TOKEN` se monta también en Prometheus como `/run/secrets/metrics-token`. El proxy público responde 404 en `/api/v1/metrics`.
+- El proxy debe **sobrescribir** `X-Forwarded-For` y `X-Forwarded-Proto` ([ejemplo](../../ops/reverse-proxy/rate-limit.conf)). La API solo los acepta desde `UCONEXT_TRUSTED_PROXY_IPS`; si falta esa IP, el límite de login se comparte entre todos los clientes.
+- `DATABASE_POOL_MAX` (20 por defecto) limita el pool compartido de la API. Con los pools auxiliares, la API usa hasta 26 conexiones y el worker hasta 6; la suma de todas las réplicas debe quedar por debajo de `max_connections`.
+- Al recibir SIGTERM la API deja de aceptar pedidos, termina los que están en curso (hasta 15 s) y cierra la base.
 
 El env runtime incluye `DATABASE_URL` (LOGIN miembro de `uco_app`, sin ownership/BYPASSRLS), `WORKER_DISPATCH_DATABASE_URL` (LOGIN miembro de `uco_worker`), `WORKER_USER_ID` (membresía activa autorizada), `EMAIL_GATEWAY_URL/TOKEN`, `S3_ENDPOINT/BUCKET/REGION/ACCESS_KEY_ID/SECRET_ACCESS_KEY`, custodia `OFFLINE_*`/`DEVICE_CERTIFICATE_KEY`, peppers y orígenes públicos. Configurar `UCONEXT_TRUSTED_PROXY_IPS` con la IP real del reverse proxy **y `127.0.0.1`** para el healthcheck local. El healthcheck local afirma `x-forwarded-proto: https` desde loopback; los requests externos continúan sujetos a la validación de proxy/origen. El probe web consulta un asset público sin seguir redirecciones; el smoke público comprueba las rutas de aplicación.
 

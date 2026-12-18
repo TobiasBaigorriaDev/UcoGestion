@@ -16,6 +16,10 @@ describe('T230 operational alerts', () => {
     metrics.recordSyncResult('RETRY'); metrics.recordSyncResult('ACKED');
     expect(await metrics.render()).toContain('uconext_sync_operations_total{result="RETRY"} 1');
   });
+  it('scrapes metrics with a mounted technical credential and hides them at the public edge', () => {
+    expect(readFileSync('../../observability/prometheus.yaml', 'utf8')).toContain('credentials_file: /run/secrets/metrics-token');
+    expect(readFileSync('../../ops/reverse-proxy/rate-limit.conf', 'utf8')).toContain('location = /api/v1/metrics');
+  });
   it('defines persistent alerts and a minimum HTTP traffic gate', () => {
     const rules = readFileSync('../../observability/operations-alerts.yaml', 'utf8');
     for (const name of ['ReadinessUnavailable', 'DatabaseUnavailable', 'HttpErrorRate', 'DeadLetterJobs', 'SyncFailures', 'UnreviewedConflicts', 'OperationalMonitorStale']) {

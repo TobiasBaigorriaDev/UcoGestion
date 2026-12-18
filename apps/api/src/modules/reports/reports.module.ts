@@ -1,29 +1,23 @@
-import { Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Module } from '@nestjs/common';
 
+import { RuntimeDatabase, RuntimeDatabaseModule } from '../../database/runtime-database.js';
 import { TenantTransaction } from '../../database/tenant-transaction.js';
 import { objectStorageOptionsFromEnvironment, S3ObjectStorage } from '../../core/objects/s3-object-storage.js';
 import { ReportExportService } from './report-export.service.js';
 import { ReportsController } from './reports.controller.js';
 import { ReportsService } from './reports.service.js';
 
-@Injectable()
-class ReportsDatabase implements OnModuleDestroy {
-  readonly pool = new Pool({ connectionString: process.env.DATABASE_URL });
-
-  async onModuleDestroy(): Promise<void> { await this.pool.end(); }
-}
-
 @Module({
+  imports: [RuntimeDatabaseModule],
   controllers: [ReportsController],
-  providers: [ReportsDatabase, { provide: ReportsService,
-    useFactory: (database: ReportsDatabase) =>
+  providers: [{ provide: ReportsService,
+    useFactory: (database: RuntimeDatabase) =>
       new ReportsService(new TenantTransaction(database.pool)),
-    inject: [ReportsDatabase] },
+    inject: [RuntimeDatabase] },
   { provide: ReportExportService,
-    useFactory: (database: ReportsDatabase, reports: ReportsService) =>
+    useFactory: (database: RuntimeDatabase, reports: ReportsService) =>
       new ReportExportService(new TenantTransaction(database.pool), reports,
         new S3ObjectStorage(objectStorageOptionsFromEnvironment())),
-    inject: [ReportsDatabase, ReportsService] }],
+    inject: [RuntimeDatabase, ReportsService] }],
 })
 export class ReportsModule {}

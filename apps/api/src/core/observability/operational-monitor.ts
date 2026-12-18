@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { z } from 'zod';
+import { createPool } from '../../database/create-pool.js';
 import { TenantTransaction, type TenantTransactionContext } from '../../database/tenant-transaction.js';
 import { MetricsService } from './metrics.service.js';
 import { createJsonLogger } from './logger.js';
@@ -43,7 +44,7 @@ export class OperationalMonitor implements OnModuleInit, OnModuleDestroy {
     if (!process.env.OPERATIONS_MONITOR_CONTEXTS) return;
     const contexts = z.array(z.strictObject({ organizationId: z.uuid(), userId: z.uuid() })).min(1)
       .parse(JSON.parse(process.env.OPERATIONS_MONITOR_CONTEXTS));
-    this.pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 3000, query_timeout: 10000 });
+    this.pool = createPool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 3000, max: 1, query_timeout: 10000 }, 'operations-monitor');
     const pool = this.pool;
     const transactions = new TenantTransaction(pool);
     const run = () => {

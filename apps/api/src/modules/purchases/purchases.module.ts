@@ -1,21 +1,16 @@
-import { Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Module } from '@nestjs/common';
 
+import { RuntimeDatabase, RuntimeDatabaseModule } from '../../database/runtime-database.js';
 import { TenantTransaction } from '../../database/tenant-transaction.js';
 import { PurchaseOperationsService } from './purchase-operations.service.js';
 import { PurchasesController } from './purchases.controller.js';
 
-@Injectable()
-class PurchasesDatabase implements OnModuleDestroy {
-  readonly pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  async onModuleDestroy() { await this.pool.end(); }
-}
-
 @Module({
+  imports: [RuntimeDatabaseModule],
   controllers: [PurchasesController],
-  providers: [PurchasesDatabase, { provide: PurchaseOperationsService,
-    useFactory: (database: PurchasesDatabase) =>
+  providers: [{ provide: PurchaseOperationsService,
+    useFactory: (database: RuntimeDatabase) =>
       new PurchaseOperationsService(new TenantTransaction(database.pool)),
-    inject: [PurchasesDatabase] }],
+    inject: [RuntimeDatabase] }],
 })
 export class PurchasesModule {}
