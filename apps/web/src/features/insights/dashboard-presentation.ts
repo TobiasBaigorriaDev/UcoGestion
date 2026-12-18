@@ -42,14 +42,38 @@ export function formatDashboardAmount(value: string): string {
   return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${fraction}`;
 }
 
-// Integer geometry keeps large monetary strings exact; no business totals are recomputed.
-export function moneyChartWidths(values: readonly string[]): string[] {
-  const units = values.map(value => {
-    const cents = BigInt(Money.from(value).toString().replace('.', ''));
-    return cents < 0n ? -cents : cents;
-  });
+// Integer geometry over canonical decimals of one scale (money or quantity); no business totals are recomputed.
+export function barWidths(values: readonly string[]): string[] {
+  const units = values.map(value => BigInt(value.replace(/^-/, '').replace('.', '')));
   const maximum = units.reduce((max, value) => value > max ? value : max, 0n);
   return units.map(value => maximum === 0n ? '0' : (value * 1000n / maximum).toString());
+}
+
+/** Days in the range, both ends included. */
+export function dashboardRangeDays(range: DashboardRange): number {
+  return (calendarDate(range.through).getTime() - calendarDate(range.from).getTime()) / 86_400_000 + 1;
+}
+
+/** The period just before, cut at the same elapsed time so a running period is never compared with a full one. */
+export function dashboardComparisonFilters(range: DashboardRange, period: DashboardPreset | 'custom', timezone: string, now: Date): { from: string; to: string } | null {
+  const { from: start = '', to: end = '' } = dashboardRangeFilters(range, timezone);
+  const elapsed = Math.min(now.getTime(), Date.parse(end)) - Date.parse(start);
+  if (elapsed <= 0) return null;
+  const first = calendarDate(range.from);
+  if (period === 'month') first.setUTCMonth(first.getUTCMonth() - 1);
+  else first.setUTCDate(first.getUTCDate() - dashboardRangeDays(range));
+  const from = startOfDayInTimezone(dateString(first), timezone);
+  return { from, to: new Date(Math.min(Date.parse(from) + elapsed, Date.parse(start))).toISOString() };
+}
+
+/** Whole percentage change, or null when there is no positive amount to compare with. */
+export function moneyChange(current: string, previous: string): number | null {
+  const cents = (value: string) => BigInt(Money.from(value).toString().replace('.', ''));
+  const base = cents(previous);
+  if (base <= 0n) return null;
+  const difference = cents(current) - base;
+  const size = ((difference < 0n ? -difference : difference) * 200n + base) / (base * 2n);
+  return size === 0n ? 0 : Number(difference < 0n ? -size : size);
 }
 
 export function dashboardRangeLabel(range: DashboardRange | null): string {

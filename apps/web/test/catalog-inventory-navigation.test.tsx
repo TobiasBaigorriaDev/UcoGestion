@@ -31,3 +31,11 @@ it('keeps financial and stock mutation destinations out of the cashier section m
   expect(screen.queryByRole('link', { name: 'Ítems' })).toBeNull();
   expect(screen.queryByRole('link', { name: 'Categorías' })).toBeNull();
 });
+
+it('hides transfers while the business has a single branch, except on that page', () => {
+  const { rerender } = render(<CatalogInventoryNavigation role="OWNER" page="catalog" singleBranch />);
+  expect(screen.queryByRole('link', { name: 'Transferencias' })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Historial de ajustes' })).toBeTruthy();
+  rerender(<CatalogInventoryNavigation role="OWNER" page="inventory-transfers" singleBranch />);
+  expect(screen.getByRole('link', { name: 'Transferencias' }).getAttribute('aria-current')).toBe('page');
+});

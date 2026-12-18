@@ -106,10 +106,7 @@ export function AppShell({
               <option value="" disabled>Seleccioná una sucursal</option>
               {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
             </select>
-          </div> : <p className={styles.contextValue}>
-            <NavIcon name="pin" className={styles.contextIcon} />
-            <span className={styles.visuallyHidden}>Sucursal activa: </span>
-            <span>{branches[0]?.name ?? 'Sin sucursal'}</span></p>}
+          </div> : null}
         </div>
       </header>
       <nav id={navigationId} className={styles.navigation} aria-label="Navegación principal" data-open={menuOpen}>

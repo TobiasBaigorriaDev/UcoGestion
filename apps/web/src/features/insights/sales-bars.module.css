@@ -1,0 +1,20 @@
+.chart { min-width: 0; margin-top: 1.25rem; }
+.selected { margin: 0 0 .75rem; color: var(--color-text-secondary); font-size: var(--text-label); font-variant-numeric: tabular-nums; }
+.plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem .75rem; }
+.scale { display: flex; flex-direction: column; justify-content: space-between; height: 12rem; color: var(--color-text-muted); font-size: .75rem; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bars { display: flex; height: 12rem; border-bottom: 1px solid var(--color-control-border); background-image: linear-gradient(var(--color-divider) 1px, transparent 1px); }
+.bars button { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; height: 100%; padding: 0 1px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+.bars button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+.bars span { display: block; width: 70%; max-width: 1.5rem; min-height: 3px; border-radius: 4px 4px 0 0; background: #b9c0b0; transition: background-color 120ms ease-out; }
+.bars span[data-empty] { min-height: 0; }
+.bars button[aria-pressed='true'] span { background: var(--color-primary); }
+.labels { grid-column: 2; display: flex; color: var(--color-text-secondary); font-size: .75rem; }
+.labels span { flex: 1 1 0; width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.values summary { display: flex; align-items: center; width: fit-content; min-height: 44px; color: var(--color-primary); font-size: var(--text-label); font-weight: 650; cursor: pointer; }
+.values summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.values table { width: 100%; border-collapse: collapse; font-size: var(--text-label); font-variant-numeric: tabular-nums; }
+.values th, .values td { padding: .5rem .25rem; border-bottom: 1px solid var(--color-divider); text-align: right; }
+.values th:first-child { text-align: left; }
+.empty { margin: 1.25rem 0 0; padding: 1.5rem 1rem; border: 1px dashed var(--color-control-border); border-radius: var(--radius-sm); color: var(--color-text-secondary); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .bars span { transition: none; } }
+@media (forced-colors: active) { .bars span { forced-color-adjust: none; background: GrayText; } .bars button[aria-pressed='true'] span { background: Highlight; } }

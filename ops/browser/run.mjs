@@ -16,6 +16,7 @@ const fixtures = 'http://127.0.0.1:4179/apps/web/test/browser/';
 const scenarios = {
   // Install API fixtures before the application can redirect or request data.
   'ui-critical': 'about:blank',
+  'dashboard-periods': 'about:blank',
   'pwa-capability': `${fixtures}pwa-capability.html`,
   'cash-operations': `${fixtures}cash-operations.html`,
   'cash-closing': `${fixtures}cash-operations.html`,
@@ -116,7 +117,7 @@ async function run() {
         // UI fixtures route API responses. Native SW fetch handlers bypass that
         // interception; dedicated PWA/offline scenarios retain real workers.
         await writeFile(config, JSON.stringify({ browser: { ...browserConfig,
-          contextOptions: { serviceWorkers: name === 'ui-critical' ? 'block' : 'allow' } } }));
+          contextOptions: { serviceWorkers: scenarios[name] === 'about:blank' ? 'block' : 'allow' } } }));
         await cli(session, 'open', scenarios[name], '--config', config);
         const metadata = JSON.parse(JSON.parse(await cli(session, 'run-code',
           // The application's initial redirect can replace its execution context.
@@ -129,6 +130,8 @@ async function run() {
           .replace('/* __UI_VERIFY_ROUTES__ */ null', JSON.stringify(
             name === 'ui-critical' && process.env.UI_VERIFY_ROUTES
               ? process.env.UI_VERIFY_ROUTES.split(',') : null))
+          .replace('/* __UI_SINGLE_BRANCH__ */ false', JSON.stringify(
+            name === 'ui-critical' && process.env.UI_SINGLE_BRANCH === 'true'))
           .replace('/* __UI_VERIFY_CARDS__ */ false', JSON.stringify(
             name === 'ui-critical' && process.env.UI_VERIFY_CARDS === 'true')));
         const result = readScenarioResult(await cli(session, 'run-code', '--filename', scenarioPath));

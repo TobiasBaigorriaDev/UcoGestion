@@ -1,0 +1,156 @@
+
+ RUN  v4.1.11 C:/Users/tobib/source/uco-cmd-matrix/apps/api
+
+{"level":30,"time":"2026-11-29T03:39:54.054Z","component":"api","duration_ms":323.6195000000007,"method":"POST","path":"/api/v1/auth/login","request_id":"6e5cb2cf-f56b-40f2-ae74-92fd2a387c03","status_code":204,"trace_id":"e1dce638f98eb73edba9307a1b72f908","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:54.093Z","component":"api","duration_ms":20.24989999999525,"method":"GET","path":"/api/v1/auth/csrf","request_id":"413085d9-716a-46e1-b561-9babcee548e3","status_code":200,"trace_id":"a7b5bf23d59c1532b26cff2f7f61102e","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:54.444Z","component":"api","duration_ms":338.5130000000063,"method":"POST","path":"/api/v1/auth/login","request_id":"65aa33a9-d1bb-4701-863e-3aa97f05ef9e","status_code":204,"trace_id":"03b55865c579fa05cd59ebb044039819","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:54.454Z","component":"api","duration_ms":4.477499999993597,"method":"GET","path":"/api/v1/auth/csrf","request_id":"6fa85a62-110b-427f-9fbb-50f4d2581af8","status_code":200,"trace_id":"e18f6512192d3bf38af40e2e84393780","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:55.005Z","component":"api","duration_ms":546.3343999999925,"method":"POST","path":"/api/v1/auth/login","request_id":"59474798-8327-464b-89ce-4d72a7349f89","status_code":204,"trace_id":"2cdd63eee5b59bda25d56d9cb81dbb99","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:55.021Z","component":"api","duration_ms":11.048599999994622,"method":"GET","path":"/api/v1/auth/csrf","request_id":"89b2cd3e-020c-4890-9257-132e05fe914c","status_code":200,"trace_id":"cf527882f18858e7f058ba5118eb7de8","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:55.390Z","component":"api","duration_ms":332.35800000000745,"method":"POST","path":"/api/v1/auth/login","request_id":"12a33e85-d663-4b1f-aac7-cf21cd59d203","status_code":204,"trace_id":"43380610a55a21c522c3c49ab66d0e44","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:55.411Z","component":"api","duration_ms":5.728300000002491,"method":"GET","path":"/api/v1/auth/csrf","request_id":"9e6a4ad9-50f3-4ab4-b9ae-ec00eaffcff6","status_code":200,"trace_id":"a356551352aa6fead5ed68bd91a31a09","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:55.689Z","component":"api","duration_ms":86.93799999999464,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"f3924449-de87-46cc-bb2e-0a6ed918782c","status_code":201,"trace_id":"20a1ea3327337ef74847aba1cf557ca0","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:55.811Z","component":"api","duration_ms":52.03110000000743,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"8020c6a8-2694-49c3-9ea0-7ec0c2145fec","status_code":201,"trace_id":"160a21039bfb5a1a27a27392cdd9c786","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:55.895Z","component":"api","duration_ms":28.10889999999199,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"8c8465ad-d3f1-4bb1-b177-1d2e057fc8c8","status_code":201,"trace_id":"1fa49aaff833cf2c7ccc27498f34b9f4","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:55.976Z","component":"api","duration_ms":28.32709999999497,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"f1258b39-d9cd-456d-8ad2-539dbc989b7f","status_code":403,"trace_id":"625d5f8288f1d4da138a90c3f5d1f870","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:56.085Z","component":"api","duration_ms":31.85700000000361,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"3a48ea13-4c2f-4332-9585-c8e86af86947","status_code":201,"trace_id":"675873209edceb9113e27947bd11e5b0","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:56.171Z","component":"api","duration_ms":22.3295000000071,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"2c8d31a3-1b57-46e0-97be-50c9f68151c9","status_code":403,"trace_id":"32478ee80dd9f057d08194173bca84ab","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:56.260Z","component":"api","duration_ms":22.112099999998463,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"a6729cf6-6868-4514-bf72-4be779682e46","status_code":403,"trace_id":"dfc77f55a10c564b718c8d4ee59efffe","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:56.365Z","component":"api","duration_ms":35.16389999999956,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"133149fb-a36a-4119-b1f1-237023575d80","status_code":201,"trace_id":"122881cc27bf3b6720a797360779175b","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:56.562Z","component":"api","duration_ms":45.752900000006775,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"fc1645ae-a00d-4677-bf1b-91a6f4586302","status_code":201,"trace_id":"cd4b59de98d894b6c5dff0171b72f644","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:56.710Z","component":"api","duration_ms":61.66610000000219,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"c8af7112-4714-4946-8e42-d21a639bb04e","status_code":201,"trace_id":"103df2e539b9a3adca94cf28c47af421","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:56.852Z","component":"api","duration_ms":20.168499999999767,"method":"POST","path":"/api/v1/cash-sessions/manual-deposits","request_id":"2e945ae8-6dd4-4616-8b23-87aa4bd4b059","status_code":403,"trace_id":"ffec94e4ffe95125c3fab5f7c00c2aae","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:57.114Z","component":"api","duration_ms":58.147100000001956,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"2685998d-b720-4359-860f-2f192486b1d6","status_code":201,"trace_id":"3e5d35bdbff4c48ef520f42da4810ba9","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:57.243Z","component":"api","duration_ms":44.94580000000133,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"97d55c9e-aa97-4ab5-81ae-8e3a5b7bd66c","status_code":201,"trace_id":"ac3f188f02bc13de620cb214b1b87250","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:57.360Z","component":"api","duration_ms":49.79230000000098,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"64671790-b1b5-421e-a714-861fd62c485e","status_code":201,"trace_id":"88fd1e242021a1dcd5d4af7aa2c78676","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:57.540Z","component":"api","duration_ms":77.71460000000661,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"0849844b-32d2-41bb-b5d9-7c0e4ee521c5","status_code":403,"trace_id":"14677a52cf5aa3b54dc62f26cdc21b59","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:57.675Z","component":"api","duration_ms":46.07600000000093,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"6f7b03a2-4066-4de0-9e19-7932dd55e0d3","status_code":201,"trace_id":"ac19151da45f81f61f53bb1d6aaa6ff5","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:57.805Z","component":"api","duration_ms":28.06500000000233,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"9ba45533-e5c6-4bc5-9bff-7edc70376955","status_code":403,"trace_id":"f5dbaeddfd8ff3203aa46f845d1810ed","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:57.925Z","component":"api","duration_ms":28.577000000004773,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"e0f53106-0076-4bca-b581-9a72d8403a53","status_code":403,"trace_id":"0e2d7e51bcdf48cb7bc58047b6e87041","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:58.331Z","component":"api","duration_ms":64.84590000000026,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"0bb5771f-9050-434b-955a-d2ea3eed807f","status_code":201,"trace_id":"21894c2f4826473bdb8816d55b1d4109","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:58.514Z","component":"api","duration_ms":38.59870000000228,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"bb8b7216-bfe7-44ca-bc2f-1b6726d1687a","status_code":201,"trace_id":"fab03cf9f7d0d8dd7df283c048a5f21a","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:58.655Z","component":"api","duration_ms":41.226599999994505,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"1f31d7c9-2e48-4122-bf78-d41fd247e2ef","status_code":201,"trace_id":"51d6dbb509d72ca23471b46b955e66a7","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:58.782Z","component":"api","duration_ms":18.190999999991618,"method":"POST","path":"/api/v1/cash-sessions/manual-withdrawals","request_id":"323465f0-2fce-4710-aae7-ef4361513689","status_code":403,"trace_id":"050c126e6aa887824c49982fd5c04db3","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:58.993Z","component":"api","duration_ms":111.8411999999953,"method":"POST","path":"/api/v1/cash-sessions/reconcile","request_id":"b297bfc3-94d6-40a6-8c46-9cd7ce36a26d","status_code":201,"trace_id":"98718c6460d5235dd85590cc53af0333","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:59.199Z","component":"api","duration_ms":107.46630000000005,"method":"POST","path":"/api/v1/cash-sessions/reconcile","request_id":"4baa10ab-ef93-44b6-b62b-5539aa3f5f7f","status_code":201,"trace_id":"dca920bf75ca30d0cf1ea547443fd7f1","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:59.317Z","component":"api","duration_ms":30.73639999999432,"method":"POST","path":"/api/v1/cash-sessions/reconcile","request_id":"4470e200-47e0-4351-a7f9-0a1cff992aaa","status_code":403,"trace_id":"fc05ef2d5f7f7f2515cfa9f66b4b66ee","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:59.471Z","component":"api","duration_ms":45.51270000000659,"method":"POST","path":"/api/v1/cash-sessions/reconcile","request_id":"cef4873a-685c-4ecd-9b40-af4cc3017427","status_code":403,"trace_id":"2fbadfca54de63add1f913918a28bc1b","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:59.639Z","component":"api","duration_ms":61.70470000000205,"method":"POST","path":"/api/v1/cash-sessions/reconcile","request_id":"336d27f2-46fe-43f2-8b8d-1aed89249c61","status_code":201,"trace_id":"d78161bb0c42598f57f6f1440a26eb63","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:59.823Z","component":"api","duration_ms":80.80879999999888,"method":"POST","path":"/api/v1/cash-sessions/reconcile","request_id":"ba52c149-0945-4cf4-8fcd-c72c85533d87","status_code":403,"trace_id":"8ef837b07ee93d30d95fefa57f0d34fe","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:39:59.951Z","component":"api","duration_ms":11.64989999998943,"method":"POST","path":"/api/v1/cash-sessions/reconcile","request_id":"00bfdbaf-bc11-4143-a2e1-0f041832a6a4","status_code":403,"trace_id":"6ed260ff81d1caa0afda8fe7b58ce1b7","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:00.129Z","component":"api","duration_ms":88.58120000000054,"method":"POST","path":"/api/v1/sales/quote","request_id":"68c047ee-5252-4b1e-91a5-9a2202cb5efc","status_code":201,"trace_id":"bad2811b1af570707118458539700678","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:00.258Z","component":"api","duration_ms":117.89939999999478,"method":"POST","path":"/api/v1/sales","request_id":"32d0f93b-5e5e-4ffb-a4d0-85313e4c649c","status_code":201,"trace_id":"994ce09dece772e44c210492c766de4b","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:00.380Z","component":"api","duration_ms":90.33740000000398,"method":"POST","path":"/api/v1/sales/5761ff5b-220f-43e2-9506-23baa36155d7/cancel","request_id":"dd4e6411-bb54-40a6-b45b-2120d0131624","status_code":201,"trace_id":"d03345df28a32c21b09ab71da34ea4d1","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:00.556Z","component":"api","duration_ms":33.447099999990314,"method":"POST","path":"/api/v1/sales/quote","request_id":"48140f55-0861-40ca-891d-d8400673f2f3","status_code":201,"trace_id":"354eb0c9d0a0c027f5bff146101a7ec8","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:00.630Z","component":"api","duration_ms":67.12179999999353,"method":"POST","path":"/api/v1/sales","request_id":"678758ac-2d95-4f7a-b271-2d2b683fd630","status_code":201,"trace_id":"25f92f968b54aa48afa897d55865a562","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:00.727Z","component":"api","duration_ms":67.00280000000203,"method":"POST","path":"/api/v1/sales/2487ba9f-cc56-4b35-81b2-bbca06b9bf21/cancel","request_id":"1af0de7d-6f30-4d9a-9a7c-2ecfc3ed6623","status_code":201,"trace_id":"f7ebbececbb4e3c182edc294405f21b4","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:00.839Z","component":"api","duration_ms":37.80889999998908,"method":"POST","path":"/api/v1/sales/quote","request_id":"1108284c-8dd7-4505-a8d5-d9ff79f11032","status_code":201,"trace_id":"2b97df91ff0397f462277d0ac0dcc20e","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:00.916Z","component":"api","duration_ms":68.13960000000952,"method":"POST","path":"/api/v1/sales","request_id":"6df3c1e1-a21a-4587-bc56-80844287825b","status_code":201,"trace_id":"2a65f1bda06eeb15c9242562b71500c0","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:00.972Z","component":"api","duration_ms":27.48080000000482,"method":"POST","path":"/api/v1/sales/db5f87b0-f178-4978-b371-5029953d4ecd/cancel","request_id":"d7dda5fb-0ab8-47db-aa78-f6ff419d2dcb","status_code":403,"trace_id":"11b0f482ef219fa9abd3e499976c034d","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:01.101Z","component":"api","duration_ms":35.99360000000161,"method":"POST","path":"/api/v1/sales/quote","request_id":"5d23370a-0da2-4949-91ff-2ccbade0cb87","status_code":201,"trace_id":"1acd55f7500fb419878bb29ec9a699e1","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:01.213Z","component":"api","duration_ms":101.20190000000002,"method":"POST","path":"/api/v1/sales","request_id":"f083eb48-cf93-42b2-b847-b280118cb949","status_code":201,"trace_id":"b07e307825692e709c0cd0060a461438","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:01.267Z","component":"api","duration_ms":28.858500000002095,"method":"POST","path":"/api/v1/sales/4ebde809-a2f9-40a0-801a-1f17db9baa21/cancel","request_id":"8ab694c7-70bc-49b4-bfee-e3293163a570","status_code":403,"trace_id":"ddfc378b4a618a95c5c25f58cb0b79a4","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:01.540Z","component":"api","duration_ms":26.181299999996554,"method":"POST","path":"/api/v1/sales/quote","request_id":"418a2e9e-480a-4bdd-90a1-751316fe0c7f","status_code":201,"trace_id":"66b217331de837a3a83ba95975fcea83","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:01.606Z","component":"api","duration_ms":61.05950000000303,"method":"POST","path":"/api/v1/sales","request_id":"1d161e0f-a31d-445d-b72f-c1c51fce4f4f","status_code":201,"trace_id":"880a2f38af8b9834e2fea598eb039589","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:01.687Z","component":"api","duration_ms":54.13709999999264,"method":"POST","path":"/api/v1/sales/eceee530-cb4a-4825-bbe9-91e5cd0cb608/cancel","request_id":"67941a78-f91c-4205-b190-96fc6859320e","status_code":201,"trace_id":"e3cba3f6e1a87213ee9d2f3845085604","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:01.805Z","component":"api","duration_ms":41.84200000000419,"method":"POST","path":"/api/v1/sales/quote","request_id":"148dd58e-2249-43f8-bc72-2f17aee326a5","status_code":201,"trace_id":"9ce4c7c2ac81df6503cb78165d24cc4e","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:01.897Z","component":"api","duration_ms":80.74920000000566,"method":"POST","path":"/api/v1/sales","request_id":"f2940084-72b6-44fb-b191-d06b5fbefc5c","status_code":201,"trace_id":"3b79e612f2f93b9fd5e1b433e9a72661","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:01.953Z","component":"api","duration_ms":27.39120000001276,"method":"POST","path":"/api/v1/sales/43259677-d71b-49e4-ac90-16c73dfa842c/cancel","request_id":"bae1e523-49fc-4e09-865e-17cbd96e8a45","status_code":403,"trace_id":"dcbbb5c999ec86b6cff7ddb5a7ee3f46","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:02.058Z","component":"api","duration_ms":24.493700000006356,"method":"POST","path":"/api/v1/sales/quote","request_id":"bc0cc5e9-5cac-4cba-9daf-b118aed0d4b2","status_code":201,"trace_id":"2460abc249374b29d1ac4a104a756400","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:02.141Z","component":"api","duration_ms":78.47269999999844,"method":"POST","path":"/api/v1/sales","request_id":"063c8ced-57a6-41da-8d06-f86ea0e1ff83","status_code":201,"trace_id":"5acc23aeb1773b955219c6faffb185ea","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:02.231Z","component":"api","duration_ms":52.93989999999758,"method":"POST","path":"/api/v1/sales/8dc84a1a-6cb0-4fc3-9624-a12d1c4bfeee/cancel","request_id":"3568d935-3bc2-4498-a5aa-cd1ccbf3a438","status_code":201,"trace_id":"1bfa93597e3067bbbce4bcb9662aa2ba","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:02.362Z","component":"api","duration_ms":30.47860000000219,"method":"POST","path":"/api/v1/sales/quote","request_id":"8e607cb5-41bd-48a8-8eac-895da3c6bc41","status_code":201,"trace_id":"0202747a95c037aa4db0af8b0bfb9f76","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:02.440Z","component":"api","duration_ms":68.8582999999926,"method":"POST","path":"/api/v1/sales","request_id":"89bc1d7c-f9be-42c1-a605-d3f081fc67cf","status_code":201,"trace_id":"013f8c7a7cfd4cf89739516192f81f18","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:02.533Z","component":"api","duration_ms":58.830100000006496,"method":"POST","path":"/api/v1/sales/fcda0ea3-5fc3-4d44-82b7-950584371703/cancel","request_id":"d9f0882b-414e-4c3f-9ba1-894a2cb11dfd","status_code":201,"trace_id":"3378f5e09dcbd1166c381f1b64b2f516","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:02.636Z","component":"api","duration_ms":27.803799999994226,"method":"POST","path":"/api/v1/sales/quote","request_id":"88221e4d-71d2-4405-9b9e-ae9baa68bc81","status_code":201,"trace_id":"d2ab16d34a482cba75179e69719298ad","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:02.702Z","component":"api","duration_ms":55.8127000000095,"method":"POST","path":"/api/v1/sales","request_id":"d4d3dfc9-0e55-4095-9f14-5f675b8be01f","status_code":201,"trace_id":"312e633863af74872771e391fa7ae63c","msg":"http request completed"}
+{"level":30,"time":"2026-11-29T03:40:02.742Z","component":"api","duration_ms":13.83310000000347,"method":"POST","path":"/api/v1/sales/9afc090a-6013-49a9-81a8-c213721a61bb/cancel","request_id":"75818846-c8ec-4f78-bbcb-e0d7411b4c34","status_code":403,"trace_id":"b857a6d71e21821f001246774beaadd7","msg":"http request completed"}
+ ❯ test/authorization-command-matrix.e2e.test.ts (78 tests | 3 failed | 74 skipped) 35934ms
+     × 'POST /api/v1/cash-sessions/manual-dep…' ('RF-93/RF-94/RF-95') 1515ms
+     × 'POST /api/v1/cash-sessions/manual-wit…' ('RF-93/RF-94/RF-95') 1876ms
+     × 'POST /api/v1/sales/:id/cancel' ('RF-26/RF-84') 2805ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/authorization-command-matrix.e2e.test.ts > T236K2–K4 role × command HTTP matrix with real memberships and PostgreSQL > 'POST /api/v1/cash-sessions/manual-dep…' ('RF-93/RF-94/RF-95')
+AssertionError: expected [ …(6) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "RF-29 OWNER on deactivated branch: expected 409 CASH_SESSION_BRANCH_INACTIVE, got 201 {\"id\":\"075e4eea-eac4-4f9a-97ad-9a3963bddd6d\",\"cashSessionId\":\"eb644edd-347a-4988-88f1-905077602f65\",\"actorUserId\":\"a88c97ea-6cba-4ed4-9f44-734517d27bd0\",\"device",
++   "RF-29 OWNER on deactivated branch: rejected request changed audit_events, cash_movements, cash_sessions, idempotency_records",
++   "RF-29 ADMIN on deactivated branch: expected 409 CASH_SESSION_BRANCH_INACTIVE, got 201 {\"id\":\"125e701f-097f-49b3-b1eb-f6067418bd57\",\"cashSessionId\":\"21f38ef4-9d65-46c9-ad4c-1e0662cd936c\",\"actorUserId\":\"25871ceb-1603-44dd-9683-18b470912017\",\"device",
++   "RF-29 ADMIN on deactivated branch: rejected request changed audit_events, cash_movements, cash_sessions, idempotency_records",
++   "RF-29 CASHIER on deactivated branch: expected 409 CASH_SESSION_BRANCH_INACTIVE, got 201 {\"id\":\"fea3049d-7bc2-41a9-ae7b-4e1a0b704970\",\"cashSessionId\":\"233658f1-7940-4ee6-92a0-3dc9bb6a6480\",\"actorUserId\":\"835d3cb8-dd11-47d6-a4b5-d4f08c772b89\",\"device",
++   "RF-29 CASHIER on deactivated branch: rejected request changed audit_events, cash_movements, cash_sessions, idempotency_records",
++ ]
+
+ ❯ test/authorization-command-matrix.e2e.test.ts:656:22
+    654|       if (changed.length) failures.push(`${scenario.name}: rejected re…
+    655|     }
+    656|     expect(failures).toEqual([]);
+       |                      ^
+    657|   }, 300_000);
+    658| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  test/authorization-command-matrix.e2e.test.ts > T236K2–K4 role × command HTTP matrix with real memberships and PostgreSQL > 'POST /api/v1/cash-sessions/manual-wit…' ('RF-93/RF-94/RF-95')
+AssertionError: expected [ …(6) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "RF-29 OWNER on deactivated branch: expected 409 CASH_SESSION_BRANCH_INACTIVE, got 201 {\"id\":\"169606eb-542c-4dc4-bab9-45d781d1700e\",\"cashSessionId\":\"d9a92469-3894-486d-8786-7121c416c2e1\",\"actorUserId\":\"a88c97ea-6cba-4ed4-9f44-734517d27bd0\",\"device",
++   "RF-29 OWNER on deactivated branch: rejected request changed audit_events, cash_movements, cash_sessions, idempotency_records",
++   "RF-29 ADMIN on deactivated branch: expected 409 CASH_SESSION_BRANCH_INACTIVE, got 201 {\"id\":\"a85f117a-7167-4214-a824-216d0c09525d\",\"cashSessionId\":\"ec75694a-cedb-472c-8bfe-d64b85a645ea\",\"actorUserId\":\"25871ceb-1603-44dd-9683-18b470912017\",\"device",
++   "RF-29 ADMIN on deactivated branch: rejected request changed audit_events, cash_movements, cash_sessions, idempotency_records",
++   "RF-29 CASHIER on deactivated branch: expected 409 CASH_SESSION_BRANCH_INACTIVE, got 201 {\"id\":\"3f95639e-6472-4c0f-b641-15121f7beab2\",\"cashSessionId\":\"373ac6b7-b818-4cdc-861f-96978ebece45\",\"actorUserId\":\"835d3cb8-dd11-47d6-a4b5-d4f08c772b89\",\"device",
++   "RF-29 CASHIER on deactivated branch: rejected request changed audit_events, cash_movements, cash_sessions, idempotency_records",
++ ]
+
+ ❯ test/authorization-command-matrix.e2e.test.ts:656:22
+    654|       if (changed.length) failures.push(`${scenario.name}: rejected re…
+    655|     }
+    656|     expect(failures).toEqual([]);
+       |                      ^
+    657|   }, 300_000);
+    658| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  test/authorization-command-matrix.e2e.test.ts > T236K2–K4 role × command HTTP matrix with real memberships and PostgreSQL > 'POST /api/v1/sales/:id/cancel' ('RF-26/RF-84')
+AssertionError: expected [ …(4) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "RF-29 OWNER on deactivated branch: expected 403 SALE_CANCELLATION_FORBIDDEN, got 201 {\"id\":\"cdcb800d-b1b3-4bd9-ab50-f863b347dc68\",\"saleId\":\"8dc84a1a-6cb0-4fc3-9624-a12d1c4bfeee\",\"status\":\"CANCELLED\"}",
++   "RF-29 OWNER on deactivated branch: rejected request changed audit_events, branch_stocks, idempotency_records, inventory_movements, sale_cancellations, sale_refunds",
++   "RF-29 ADMIN on deactivated branch: expected 403 SALE_CANCELLATION_FORBIDDEN, got 201 {\"id\":\"5d16c629-e4df-4ae4-8a2d-425ba951a1e3\",\"saleId\":\"fcda0ea3-5fc3-4d44-82b7-950584371703\",\"status\":\"CANCELLED\"}",
++   "RF-29 ADMIN on deactivated branch: rejected request changed audit_events, branch_stocks, idempotency_records, inventory_movements, sale_cancellations, sale_refunds",
++ ]
+
+ ❯ test/authorization-command-matrix.e2e.test.ts:656:22
+    654|       if (changed.length) failures.push(`${scenario.name}: rejected re…
+    655|     }
+    656|     expect(failures).toEqual([]);
+       |                      ^
+    657|   }, 300_000);
+    658| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed | 74 skipped (78)
+   Start at  00:38:40
+   Duration  82.62s (transform 13.18s, setup 0ms, import 45.47s, tests 35.93s, environment 0ms)
+

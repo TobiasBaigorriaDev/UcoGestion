@@ -216,6 +216,8 @@ La profundidad viene de superficies sólidas con borde fino y sombras cortas con
 - Errores junto al campo y en un resumen enfocable, enlazados mediante semántica ARIA.
 - Estados de carga, vacío, éxito, advertencia, conflicto, offline y permiso denegado usan icono/texto además de color.
 - **Estados vacíos de gráficos:** Si todos los valores del período son cero, no se dibuja eje ni línea; se muestra «Sin movimientos en este período.» en un recuadro punteado.
+- **Barras de ventas (Inicio):** barras grises `#B9C0B0` y una sola en Bosque: la mejor, o la que la persona elija con toque, puntero o flechas. El importe elegido se escribe arriba y «Ver valores» ofrece la tabla. La escala se ajusta a la barra más alta.
+- **Comparaciones:** flecha, porcentaje y texto («frente a la semana pasada a esta altura»). Bosque si mejora, rojo de texto si empeora y neutro en gastos. Menos de medio punto se escribe «Casi igual».
 - **Altas plegadas:** «Nuevo cliente» / «Nuevo proveedor» llevan un cuadrado Bosque con `+` (se vuelve `−` al abrir) para leerse como acción.
 - Las notas de fechas dicen «Las fechas incluyen el día completo.»; la zona horaria técnica (IANA) solo aparece en Datos del negocio.
 - El foco visible debe conservar contraste de al menos 3:1 contra cada superficie. Los `input type="date"` usan `:focus-within`, porque Chromium no aplica `:focus-visible` al host.

@@ -1,4 +1,4 @@
-.panel { display: grid; gap: 1rem; margin-bottom: 1.75rem; }
+.panel { display: grid; gap: 1rem; container-type: inline-size; }
 .cash { display: flex; gap: .75rem; align-items: center; min-height: 3.25rem; padding: .75rem 1rem; border: 1px solid var(--color-divider); border-radius: var(--radius-button); background: var(--color-surface); color: var(--color-text-secondary); line-height: 1.45; }
 .cash strong { color: var(--color-text); }
 .cash[data-state='open'] { border-color: var(--color-primary-soft); background: var(--color-primary-soft); }
@@ -9,7 +9,9 @@
 .cash[data-state='closed'] .cashIcon { color: #8a5a12; }
 
 .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; margin: 0; padding: 0; list-style: none; }
-.actions li:first-child { grid-column: 1 / -1; }
+.actions li { display: grid; min-width: 0; }
+/* The main action takes its own row, and so does a last one that would be left alone. */
+.actions li:first-child, .actions li:last-child:nth-child(even) { grid-column: 1 / -1; }
 .action, .primaryAction { display: flex; gap: .625rem; align-items: center; min-height: 3.5rem; padding: .75rem 1rem; border-radius: var(--radius-button); font-weight: 650; text-decoration: none; transition: background-color 150ms ease-out, border-color 150ms ease-out; }
 .action { border: 1px solid var(--color-divider); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-raised); }
 .action:hover { border-color: var(--color-primary); color: var(--color-primary); }
@@ -18,9 +20,15 @@
 .actionIcon { width: 1.25rem; height: 1.25rem; flex: none; }
 .primaryAction .actionIcon { width: 1.5rem; height: 1.5rem; }
 
-@media (min-width: 48rem) {
-  .actions { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
-  .actions li:first-child { grid-column: auto; }
+/* Measured on the space left by the menu, not on the window. */
+@container (min-width: 40rem) {
+  .actions { display: flex; flex-wrap: wrap; }
+  .actions li { flex: 1 1 0; }
+  .actions li:first-child:not(:nth-last-child(2)) { flex-basis: 100%; }
   .primaryAction { min-height: 3.5rem; }
+}
+@container (min-width: 60rem) {
+  .actions { flex-wrap: nowrap; }
+  .actions li:first-child:not(:nth-last-child(2)) { flex-basis: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .action, .primaryAction { transition: none; } }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { workspaceNavigation, workspaceCurrentPath } from '../src/features/identity/workspace-navigation';
+import { settingsLinks, workspaceNavigation, workspaceCurrentPath } from '../src/features/identity/workspace-navigation';
 
 const hrefs = (role: Parameters<typeof workspaceNavigation>[0]) =>
   workspaceNavigation(role).groups.flatMap(group => group.items.map(item => item.href));
@@ -38,5 +38,35 @@ describe('D08 workspace navigation', () => {
     expect(workspaceCurrentPath('home')).toBe('/workspace');
     expect(workspaceCurrentPath('inventory-transfers')).toBe('/workspace/catalog');
     expect(workspaceCurrentPath('cash-sessions')).toBe('/workspace/cash-sessions');
+  });
+});
+
+describe('D09 simple mode', () => {
+  const simple = (role: Parameters<typeof workspaceNavigation>[0]) => workspaceNavigation(role, { simple: true });
+  const simpleHrefs = (role: Parameters<typeof workspaceNavigation>[0]) =>
+    simple(role).groups.flatMap(group => group.items.map(item => item.href));
+
+  it('leaves the owner with seven daily entries and the rest under Más', () => {
+    const { groups, primary } = simple('OWNER');
+    const more = groups.find(group => group.label === 'Más');
+    const daily = groups.filter(group => group !== more).flatMap(group => group.items.map(item => item.label));
+    expect(daily).toEqual(['Inicio', 'Vender', 'Ventas', 'Caja', 'Productos', 'Clientes', 'Ajustes']);
+    expect(more?.items.map(item => item.label)).toEqual(['Compras', 'Gastos', 'Proveedores', 'Reportes']);
+    expect(primary.map(item => item.label)).toEqual(['Inicio', 'Vender', 'Caja']);
+  });
+
+  it('keeps every section reachable from the menu or from Ajustes, for every role', () => {
+    for (const role of ['OWNER', 'ADMIN', 'CASHIER', 'EMPLOYEE'] as const) {
+      const reachable = [...simpleHrefs(role), ...settingsLinks(role).map(link => link.href)];
+      expect(hrefs(role).filter(href => !reachable.includes(href))).toEqual([]);
+      expect(reachable.filter(href => !hrefs(role).includes(href))).toEqual([]);
+    }
+  });
+
+  it('marks Ajustes for the sections that moved inside it', () => {
+    expect(workspaceCurrentPath('branches', { simple: true })).toBe('/workspace/settings');
+    expect(workspaceCurrentPath('offline', { simple: true })).toBe('/workspace/settings');
+    expect(workspaceCurrentPath('branches')).toBe('/workspace/branches');
+    expect(workspaceCurrentPath('cash-sessions', { simple: true })).toBe('/workspace/cash-sessions');
   });
 });
