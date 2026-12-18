@@ -1,7 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { Pool } from 'pg';
-
 import { objectStorageOptionsFromEnvironment, S3ObjectStorage } from './core/objects/s3-object-storage.js';
 import { handleObjectFileCleanup } from './core/objects/object-file-cleanup.handler.js';
 import { HttpEmailPort } from './core/email/email-port.js';
@@ -9,6 +7,7 @@ import { IdentityEmailWorker } from './core/outbox/identity-email-worker.js';
 import { createJsonLogger } from './core/observability/logger.js';
 import { startOtlpTracing } from './core/observability/tracing.js';
 import { startWorkerHealth } from './core/observability/worker-health.js';
+import { createPool } from './database/create-pool.js';
 import { TenantTransaction } from './database/tenant-transaction.js';
 import { ReportExportService } from './modules/reports/report-export.service.js';
 import { ReportsService } from './modules/reports/reports.service.js';
@@ -26,8 +25,8 @@ async function main(): Promise<void> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(workerUserId)) {
     throw new Error('WORKER_USER_ID must be a UUID.');
   }
-  const tenantPool = new Pool({ connectionString: databaseUrl });
-  const dispatchPool = new Pool({ connectionString: dispatchUrl });
+  const tenantPool = createPool({ connectionString: databaseUrl, max: 4 }, 'worker-database');
+  const dispatchPool = createPool({ connectionString: dispatchUrl, max: 2 }, 'worker-dispatch');
   const transactions = new TenantTransaction(tenantPool);
   const email = new HttpEmailPort(process.env.EMAIL_GATEWAY_URL ?? '', process.env.EMAIL_GATEWAY_TOKEN ?? '');
   const identityWorker = new IdentityEmailWorker(dispatchPool, email);

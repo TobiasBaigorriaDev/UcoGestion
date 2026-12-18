@@ -1,24 +1,19 @@
-import { Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Module } from '@nestjs/common';
 
+import { RuntimeDatabase, RuntimeDatabaseModule } from '../../database/runtime-database.js';
 import { TenantTransaction } from '../../database/tenant-transaction.js';
 import { ExpenseCategoryManagementService } from './expense-category-management.service.js';
 import { ExpenseCategoriesController } from './expense-categories.controller.js';
 import { ExpensesController } from './expenses.controller.js';
 import { ExpenseOperationsService } from './expense-operations.service.js';
 
-@Injectable()
-class ExpensesDatabase implements OnModuleDestroy {
-  readonly pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  async onModuleDestroy(): Promise<void> { await this.pool.end(); }
-}
-
 @Module({
+  imports: [RuntimeDatabaseModule],
   controllers: [ExpenseCategoriesController, ExpensesController],
-  providers: [ExpensesDatabase, { provide: ExpenseCategoryManagementService,
-    useFactory: (database: ExpensesDatabase) => new ExpenseCategoryManagementService(new TenantTransaction(database.pool)),
-    inject: [ExpensesDatabase] }, { provide: ExpenseOperationsService,
-    useFactory: (database: ExpensesDatabase) => new ExpenseOperationsService(new TenantTransaction(database.pool)),
-    inject: [ExpensesDatabase] }],
+  providers: [{ provide: ExpenseCategoryManagementService,
+    useFactory: (database: RuntimeDatabase) => new ExpenseCategoryManagementService(new TenantTransaction(database.pool)),
+    inject: [RuntimeDatabase] }, { provide: ExpenseOperationsService,
+    useFactory: (database: RuntimeDatabase) => new ExpenseOperationsService(new TenantTransaction(database.pool)),
+    inject: [RuntimeDatabase] }],
 })
 export class ExpensesModule {}

@@ -1,6 +1,6 @@
-import { Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Module } from '@nestjs/common';
 
+import { RuntimeDatabase, RuntimeDatabaseModule } from '../../database/runtime-database.js';
 import { TenantTransaction } from '../../database/tenant-transaction.js';
 import { MetricsService } from '../../core/observability/metrics.service.js';
 import { DeviceAuthorizationService } from '../cash/index.js';
@@ -14,17 +14,12 @@ import { HistoricalDeliveryIngestion } from './historical-delivery-ingestion.js'
 import { HistoricalEnvelopeValidator } from './historical-envelope-validator.js';
 import { loadOfflineAckKey, loadOfflineKeys } from './offline-key-custody.js';
 
-@Injectable()
-class OfflineDatabase implements OnModuleDestroy {
-  readonly pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  async onModuleDestroy() { await this.pool.end(); }
-}
-
 @Module({
+  imports: [RuntimeDatabaseModule],
   controllers: [ConfigurationBarrierController,DeviceAuthorizationController, OfflineBootstrapController, OfflineDeliveryController],
-  providers: [OfflineDatabase, { provide: TenantTransaction,
-    useFactory: (database: OfflineDatabase) => new TenantTransaction(database.pool), inject: [OfflineDatabase] },
-  { provide: OfflineDeliveryService, useFactory: (database: OfflineDatabase, metrics: MetricsService) => new OfflineDeliveryService(database.pool, () => {
+  providers: [{ provide: TenantTransaction,
+    useFactory: (database: RuntimeDatabase) => new TenantTransaction(database.pool), inject: [RuntimeDatabase] },
+  { provide: OfflineDeliveryService, useFactory: (database: RuntimeDatabase, metrics: MetricsService) => new OfflineDeliveryService(database.pool, () => {
     const keys = loadOfflineKeys();
     const secret = process.env.DEVICE_CERTIFICATE_KEY ?? '';
     if (!/^[A-Za-z0-9_-]{43}$/.test(secret)) throw new Error('Device certificate custody unavailable.');
@@ -37,9 +32,9 @@ class OfflineDatabase implements OnModuleDestroy {
     return new HistoricalDeliveryIngestion(new TenantTransaction(database.pool),
       new HistoricalEnvelopeValidator(new DeviceCertificate(Buffer.from(secret,'base64url')),loadOfflineKeys().ingestion),
       loadOfflineAckKey, result => metrics.recordSyncResult(result)).deliver(certificate,envelopes);
-  } }), inject: [OfflineDatabase, MetricsService] },
+  } }), inject: [RuntimeDatabase, MetricsService] },
   { provide: DeviceAuthorizationService,
-    useFactory: (database: OfflineDatabase) => new DeviceAuthorizationService(new TenantTransaction(database.pool)),
-    inject: [OfflineDatabase] }],
+    useFactory: (database: RuntimeDatabase) => new DeviceAuthorizationService(new TenantTransaction(database.pool)),
+    inject: [RuntimeDatabase] }],
 })
 export class OfflineSyncModule {}

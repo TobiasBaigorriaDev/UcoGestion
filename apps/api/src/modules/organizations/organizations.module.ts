@@ -1,5 +1,4 @@
-import { Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Module } from '@nestjs/common';
 
 import { AuthModule } from '../auth/index.js';
 import { GlobalMembershipDiscoveryService } from './global-membership-discovery.service.js';
@@ -9,56 +8,47 @@ import { OrganizationTimezoneService } from './organization-timezone.service.js'
 import { OrganizationCurrencyChangeService } from './organization-currency-change.service.js';
 import { OrganizationSettingsService } from './organization-settings.service.js';
 import { PaymentMethodSettingsService } from './payment-method-settings.service.js';
+import { RuntimeDatabase, RuntimeDatabaseModule } from '../../database/runtime-database.js';
 import { TenantTransaction } from '../../database/tenant-transaction.js';
 
-@Injectable()
-class GlobalOrganizationDatabase implements OnModuleDestroy {
-  readonly pool = new Pool({ connectionString: process.env.DATABASE_URL });
-
-  async onModuleDestroy(): Promise<void> {
-    await this.pool.end();
-  }
-}
-
 @Module({
-  imports: [AuthModule],
+  imports: [RuntimeDatabaseModule, AuthModule],
   controllers: [OrganizationsController],
   providers: [
-    GlobalOrganizationDatabase,
     {
       provide: GlobalMembershipDiscoveryService,
-      useFactory: (database: GlobalOrganizationDatabase) => new GlobalMembershipDiscoveryService(database.pool),
-      inject: [GlobalOrganizationDatabase],
+      useFactory: (database: RuntimeDatabase) => new GlobalMembershipDiscoveryService(database.pool),
+      inject: [RuntimeDatabase],
     },
     {
       provide: OrganizationProfileService,
-      useFactory: (database: GlobalOrganizationDatabase) =>
+      useFactory: (database: RuntimeDatabase) =>
         new OrganizationProfileService(new TenantTransaction(database.pool)),
-      inject: [GlobalOrganizationDatabase],
+      inject: [RuntimeDatabase],
     },
     {
       provide: OrganizationTimezoneService,
-      useFactory: (database: GlobalOrganizationDatabase) =>
+      useFactory: (database: RuntimeDatabase) =>
         new OrganizationTimezoneService(new TenantTransaction(database.pool)),
-      inject: [GlobalOrganizationDatabase],
+      inject: [RuntimeDatabase],
     },
     {
       provide: OrganizationCurrencyChangeService,
-      useFactory: (database: GlobalOrganizationDatabase) =>
+      useFactory: (database: RuntimeDatabase) =>
         new OrganizationCurrencyChangeService(new TenantTransaction(database.pool)),
-      inject: [GlobalOrganizationDatabase],
+      inject: [RuntimeDatabase],
     },
     {
       provide: OrganizationSettingsService,
-      useFactory: (database: GlobalOrganizationDatabase) =>
+      useFactory: (database: RuntimeDatabase) =>
         new OrganizationSettingsService(new TenantTransaction(database.pool)),
-      inject: [GlobalOrganizationDatabase],
+      inject: [RuntimeDatabase],
     },
     {
       provide: PaymentMethodSettingsService,
-      useFactory: (database: GlobalOrganizationDatabase) =>
+      useFactory: (database: RuntimeDatabase) =>
         new PaymentMethodSettingsService(new TenantTransaction(database.pool)),
-      inject: [GlobalOrganizationDatabase],
+      inject: [RuntimeDatabase],
     },
   ],
 })

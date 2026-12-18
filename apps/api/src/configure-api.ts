@@ -50,6 +50,12 @@ export const configureApi = (app: INestApplication, options: ConfigureApiOptions
   const publicApiOrigin = resolvePublicApiOrigin(options.publicApiOrigin);
   const trustedProxyIps = options.trustedProxyIps ?? parseTrustedProxyIps();
 
+  // Resolves request.ip to the hop reported by a known proxy; forwarded addresses from anyone else are ignored.
+  const http: unknown = app.getHttpAdapter().getInstance();
+  if (isExpress(http)) {
+    http.set('trust proxy', (address: string) => trustedProxyIps.includes(normalizeAddress(address)));
+  }
+
   app.setGlobalPrefix(apiPrefix);
   app.useGlobalFilters(new ProblemDetailsExceptionFilter());
   app.use((request: HttpRequest, response: HttpResponse, next: () => void) => {
@@ -102,6 +108,10 @@ export const configureApi = (app: INestApplication, options: ConfigureApiOptions
   });
   return app;
 };
+
+function isExpress(value: unknown): value is { set(setting: string, value: unknown): void } {
+  return typeof value === 'function' && 'set' in value && typeof value.set === 'function';
+}
 
 function metricRoute(url: string | undefined): string {
   const path = url?.split('?')[0];
