@@ -89,10 +89,12 @@ export class SalesOperationsService {
   }) {
     return this.transactions.read(context, async (client) => {
       const result = await client.query<{ id: string; branchId: string; confirmedAt: string; total: string;
-        currency: string; status: 'CONFIRMED' | 'CANCELLED'; cursorTime: string }>(`
+        currency: string; status: 'CONFIRMED' | 'CANCELLED'; paymentMethods: string[]; cursorTime: string }>(`
         SELECT s.id, s.branch_id AS "branchId", s.confirmed_at::text AS "confirmedAt", s.total::text,
           s.currency_code AS currency,
           CASE WHEN c.id IS NULL THEN 'CONFIRMED' ELSE 'CANCELLED' END AS status,
+          ARRAY(SELECT DISTINCT sp.method FROM sale_payments sp WHERE sp.organization_id = s.organization_id
+            AND sp.sale_id = s.id ORDER BY sp.method) AS "paymentMethods",
           to_char(s.confirmed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "cursorTime"
         FROM sales s JOIN organizations o ON o.id = s.organization_id
         JOIN memberships m ON m.organization_id = s.organization_id AND m.user_id = $2
@@ -114,8 +116,8 @@ export class SalesOperationsService {
         query.status ?? null, query.cursor?.sortValue ?? null, query.cursor?.id ?? null, query.limit + 1]);
       const rows = result.rows.slice(0, query.limit);
       const last = rows.at(-1);
-      return { items: rows.map(({ id, branchId, confirmedAt, total, currency, status }) =>
-        ({ id, branchId, confirmedAt, total, currency, status })),
+      return { items: rows.map(({ id, branchId, confirmedAt, total, currency, status, paymentMethods }) =>
+        ({ id, branchId, confirmedAt, total, currency, status, paymentMethods })),
       nextCursor: result.rows.length > query.limit && last
         ? encodeCursor({ id: last.id, sortValue: last.cursorTime }) : null };
     });

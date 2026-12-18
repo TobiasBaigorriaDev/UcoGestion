@@ -13,7 +13,7 @@ async page => {
     if (['POST', 'PATCH'].includes(request.method()) && /\/catalog\/items(?:\/[^/]+)?$/.test(new URL(request.url()).pathname)) mutations.push(request);
   });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole('button', { name: 'Nuevo producto o servicio' }).click();
+  await page.getByRole('button', { name: 'Nuevo producto', exact: true }).click();
   await page.getByRole('textbox', { name: 'Nombre del ítem nuevo' }).fill('Producto navegador');
   const initialPrice = page.getByRole('textbox', { name: 'Precio de venta opcional' });
   const alignedFields = await Promise.all(['#item-new-category', '#item-new-price', '#item-new-sku'].map(selector => page.locator(selector).boundingBox()));
@@ -28,7 +28,6 @@ async page => {
   await page.getByRole('button', { name: 'Crear ítem', exact: true }).click();
   check((await createResponse).status() === 201, 'Category assignment on creation failed');
   await page.getByText(/^\$\s1\.500,50$/).first().waitFor();
-  await page.getByText('Producto navegador', { exact: true }).click();
   await page.getByRole('button', { name: 'Editar Producto navegador', exact: true }).click();
   const category = page.getByRole('combobox', { name: 'Categoría de Producto navegador', exact: true });
   check(await category.locator('option:checked').textContent() === 'Almacén navegador', 'Current category is not selected');
@@ -41,10 +40,9 @@ async page => {
   const changeResponse = page.waitForResponse(response => response.request().method() === 'PATCH');
   await page.getByRole('button', { name: 'Guardar cambios de Producto navegador' }).click();
   check((await changeResponse).status() === 200, 'Changing category failed');
-  await page.getByText('Categoría: Bebidas navegador', { exact: true }).waitFor();
+  await page.getByRole('row', { name: /Producto navegador/ }).getByText('Bebidas navegador', { exact: true }).waitFor();
   await page.reload();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByText('Producto navegador', { exact: true }).click();
   await page.getByRole('button', { name: 'Editar Producto navegador', exact: true }).click();
   check(await category.locator('option:checked').textContent() === 'Bebidas navegador', 'Assignment did not persist on reload');
   await page.getByText(/^\$\s1\.500,50$/).first().waitFor();
@@ -56,7 +54,7 @@ async page => {
   const removeResponse = page.waitForResponse(response => response.request().method() === 'PATCH');
   await page.getByRole('button', { name: 'Guardar cambios de Producto navegador' }).click();
   check((await removeResponse).status() === 200, 'Removing category failed');
-  await page.getByText('Categoría: Sin categoría', { exact: true }).waitFor();
+  await page.getByRole('row', { name: /Producto navegador/ }).getByText('Sin categoría', { exact: true }).waitFor();
   check(mutations.length === 3, 'Unexpected item mutations');
   check(mutations.every(request => request.headers()['idempotency-key']), 'Missing idempotency');
   check(mutations[1].headers()['if-match'] === '2' && mutations[2].headers()['if-match'] === '3', 'Incorrect versions');

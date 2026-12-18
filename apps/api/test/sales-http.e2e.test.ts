@@ -417,6 +417,10 @@ describe('T145 sales HTTP confirmation', () => {
        session_owner_user_id, client_operation_id, currency_code, subtotal, discount, total,
        receipt_snapshot, confirmed_at) VALUES ($1,$2,$3,$4,$5,$6,$6,$1,'ARS',0,0,0,'{}',
        '2025-01-02T02:30:00.123456Z')`, [id, organizationId, branchId, sessionId, deviceId, ownerId]);
+    for (const method of ['TRANSFER', 'CASH']) await pool.query(`INSERT INTO sale_payments
+      (id,organization_id,sale_id,method,applied_amount,received_amount,change_amount,currency_code)
+      VALUES ($1,$2,$3,$4,1,$5,0,'ARS')`,
+    [randomUUID(), organizationId, ids[0], method, method === 'CASH' ? 1 : null]);
     await pool.query(`INSERT INTO sale_cancellations
       (id,organization_id,sale_id,branch_id,actor_user_id,reason)
       VALUES ($1,$2,$3,$4,$5,'Prueba historial')`, [randomUUID(), organizationId, ids[1], branchId, ownerId]);
@@ -429,7 +433,8 @@ describe('T145 sales HTTP confirmation', () => {
       .get(`/api/v1/sales?branchId=${branchId}&${query}`).set('Cookie', actorCookie).set('X-Organization-Id', tenant);
     const first = await get('from=2025-01-01&to=2025-01-01&limit=2').expect(200);
     expect(first.body.items.map((row: { id: string }) => row.id)).toEqual(ids.slice(0, 2));
-    expect(first.body.items).toMatchObject([{ status: 'CONFIRMED', total: '0.00', currency: 'ARS' }, { status: 'CANCELLED' }]);
+    expect(first.body.items).toMatchObject([{ status: 'CONFIRMED', total: '0.00', currency: 'ARS',
+      paymentMethods: ['CASH', 'TRANSFER'] }, { status: 'CANCELLED', paymentMethods: [] }]);
     const second = await get(`from=2025-01-01&to=2025-01-01&limit=2&cursor=${encodeURIComponent(first.body.nextCursor as string)}`).expect(200);
     expect(second.body.items.map((row: { id: string }) => row.id)).toEqual(ids.slice(2));
     expect(second.body.nextCursor).toBeNull();

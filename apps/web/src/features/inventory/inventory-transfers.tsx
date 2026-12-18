@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiProblemError } from '../../lib/api/client';
 import { compensateTransfer, confirmTransfer, type StockItem, type Transfer } from './inventory-api';
+import { CatalogTabs } from '../catalog/catalog-tabs';
 import styles from '../identity/management.module.css';
 import workspaceStyles from '../purchases/purchase-workspace.module.css';
 import { EntityAction } from '../../components/entity-action';
@@ -85,6 +86,7 @@ export function InventoryTransfers({ organizationId, role, branches, originBranc
   return <section className={styles.page} aria-labelledby="transfer-heading">
     <header className={styles.heading}><h1 id="transfer-heading">Transferencias de stock</h1>
       <p>Mové productos entre sucursales autorizadas. Una corrección posterior crea una transferencia compensatoria.</p></header>
+    <CatalogTabs />
     <ErrorSummary error={error} fieldIds={fieldIds} fieldLabels={fieldLabels} />
     {message ? <p role="status">{message}</p> : null}
     {role === 'CASHIER' ? <p role="alert">Tu rol no puede confirmar transferencias.</p> :

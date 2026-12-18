@@ -98,7 +98,7 @@ export function CustomerAccountPanel({ organizationId, branchId, customerId, cus
     if (await run('reverse', { entryId: reversalId, ...input }, key => reverseCustomerCollection(organizationId, customerId, reversalId, input, key), 'Cobro revertido. Se conservó el historial.')) reversal.reset();
   }
   return <section className={styles.account} aria-label={`Cuenta de ${customerName}`}>
-    <h3>Fiado de {customerName}</h3>
+    <h2>Fiado de {customerName}</h2>
     <p>La deuda es compartida entre las sucursales del negocio. Los movimientos corresponden a la sucursal activa.</p>
     {account.isPending ? <p role="status">Cargando cuenta corriente…</p> : null}
     {account.error ? <><ErrorSummary error={problem(account.error)} /><button type="button" onClick={() => void account.refetch()}>Reintentar cuenta</button></> : null}
@@ -141,7 +141,7 @@ export function CustomerAccountPanel({ organizationId, branchId, customerId, cus
       {checkout.error ? <><ErrorSummary error={problem(checkout.error)} /><button type="button" onClick={() => void checkout.refetch()}>Reintentar cajas</button></> : null}
       {checkout.data && !session ? <p>Abrí una caja en esta sucursal para cobrar o revertir cobros.</p> : null}
       {data.balance === '0.00' ? <p>El cliente no tiene deuda pendiente.</p> : <p>En efectivo, registrá el importe aplicado a la deuda; el vuelto se entrega aparte.</p>}
-      <h4>Movimientos de la cuenta</h4>
+      <h3>Movimientos de la cuenta</h3>
       {!data.entries.length ? <p>No hay movimientos en esta sucursal.</p> : <ol className={styles.history}>
         {data.entries.map(entry => <li key={entry.id}>
           <div className={styles.entryHeading}><strong>{entryNames[entry.kind]}</strong><strong>{formatAccountAmount(entry.amount, entry.currency)}</strong></div>

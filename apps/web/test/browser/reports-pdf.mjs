@@ -12,7 +12,7 @@ async page => {
     await page.waitForURL('**/workspace');
   }
   await page.goto('http://localhost:3000/workspace/reports');
-  await page.getByLabel('Tipo de reporte').selectOption('inventory');
+  await page.getByRole('button', { name: 'Inventario actual', exact: true }).click();
   await page.getByRole('table', { name: 'Registros del reporte con los filtros aplicados' }).waitFor();
   await page.getByRole('button', { name: 'Generar PDF' }).click();
   const download = page.getByRole('link', { name: 'Descargar PDF listo' });

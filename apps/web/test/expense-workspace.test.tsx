@@ -34,6 +34,7 @@ it('T173B shows actionable cash error without clearing the form', async () => {
   const create = vi.fn().mockRejectedValue(new ApiProblemError({ status: 409,
     code: 'CASH_INSUFFICIENT_EXPECTED', message: 'Registrá un ingreso o usá otra sesión válida.' }));
   render(<ExpenseWorkspace {...props} role="OWNER" onCreate={create} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Nuevo gasto' }));
   await userEvent.selectOptions(screen.getByLabelText('Categoría de gasto'), 'cat');
   await userEvent.type(screen.getByLabelText('Concepto'), 'Luz');
   await userEvent.type(screen.getByLabelText('Importe'), '2.00');

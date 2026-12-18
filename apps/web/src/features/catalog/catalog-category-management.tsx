@@ -8,6 +8,7 @@ import { categoryIconSchema } from '@uconext/shared';
 
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
+import { CatalogTabs } from './catalog-tabs';
 import styles from '../identity/management.module.css';
 import categoryStyles from './catalog-category-management.module.css';
 import { CategoryIconPicker } from './components/category-icon-picker';
@@ -107,6 +108,7 @@ export function CatalogCategoryManagement({ organizationId, categories, onReload
   const expense = kind === 'expense';
   return <section className={styles.page} aria-labelledby="category-heading">
     <header className={styles.heading}><h1 id="category-heading">{expense ? 'Categorías de gasto' : 'Categorías de catálogo'}</h1><p>{expense ? 'Clasificá los gastos. Solo las categorías activas pueden usarse en gastos nuevos.' : 'Organizá productos y servicios. Una categoría es opcional para cada ítem.'}</p></header>
+    {expense ? null : <CatalogTabs />}
     <ErrorSummary error={error} />
     {message ? <p role="status">{message}</p> : null}
     <form className={styles.panel} onSubmit={handleSubmit(({ name }) => perform(async () => {

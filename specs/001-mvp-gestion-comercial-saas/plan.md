@@ -1240,3 +1240,18 @@ Alcance: presentación. No cambia RF, contratos API, permisos ni migraciones.
 - **Comparación:** segunda lectura de `/dashboard` para el período anterior, cortada en el mismo tiempo transcurrido. Sin una base positiva no se muestra porcentaje. Si falla la comparación o el gráfico, los números siguen visibles.
 - **Período inicial:** la semana para OWNER y ADMIN, el día para CASHIER.
 - **Roles [RF-144, RF-145]:** CASHIER ve sus ventas y sus turnos; EMPLOYEE no consulta ventas.
+
+## 29. D11 — Rediseño de cinco secciones (solicitud explícita 2026-12-18)
+
+Origen: cinco capturas de referencia del usuario para Clientes, Gastos, Reportes, Ventas e Inventario. Tema claro, sin modo oscuro.
+
+Alcance: presentación. No cambia RF, permisos, migraciones, idempotencia ni operación offline. Hay un solo campo nuevo de lectura en la API.
+
+- **Componentes comunes:** `apps/web/src/components/section` reúne encabezado, indicadores, búsqueda, filtros, tabla que se vuelve tarjetas, píldoras, menú «•••» y dona. Las cinco secciones los comparten.
+- **Campo aditivo `paymentMethods`:** lista los medios con que se cobró cada venta en `GET /sales` y `GET /reports/sales`. Usa los mismos permisos y RLS que la venta. El CSV no cambia. Una API anterior sin el campo se muestra con «—».
+- **Clientes:** resumen, filtros por deuda y estado, uso del límite y «Ver fiado» en la fila.
+- **Gastos:** gráfico por categoría, búsqueda y filtros. El filtro Hasta ahora incluye el día completo: antes omitía los gastos de ese último día.
+- **Ventas [RF-142]:** indicadores, períodos, búsqueda por código, filtros plegados y exportación CSV con la lectura de reportes existente. Los gráficos de D06 siguen en «Ver la evolución del período».
+- **Inventario [RF-38]:** productos, precios y stock en una tabla, con filtros por categoría, stock y estado. Editar está en la fila; cambiar stock, ver la ficha y activar o desactivar, en el menú. Las pestañas de la sección quedan bajo el título.
+- **Reportes:** pestañas por tipo, filtros de aplicación inmediata, indicadores, un gráfico de importe o cantidad y la distribución por medio de pago (OWNER y ADMIN) o categoría. Se conservan los seis reportes, CSV y PDF. El período inicial pasa de Hoy a Este mes, como en la referencia.
+- **Marca:** la interfaz muestra «UcoGestión». Los identificadores técnicos y criptográficos no cambian.

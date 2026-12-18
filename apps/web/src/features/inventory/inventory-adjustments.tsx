@@ -8,6 +8,7 @@ import { OrganizationTimezone } from '../../components/organization-time';
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiProblemError } from '../../lib/api/client';
 import { compensateAdjustment, confirmAdjustment, type Adjustment, type StockItem } from './inventory-api';
+import { CatalogTabs } from '../catalog/catalog-tabs';
 import styles from '../identity/management.module.css';
 import adjustmentStyles from './inventory-adjustments.module.css';
 import { EntityAction } from '../../components/entity-action';
@@ -79,6 +80,7 @@ export function InventoryAdjustments({ timezone, compact = false, historyOnly = 
   return <section className={styles.page} aria-label={compact ? "Cambiar stock" : undefined} aria-labelledby={compact ? undefined : "adjustment-heading"}>
     {!compact ? <><header className={styles.heading}><h1 id="adjustment-heading">{historyOnly ? "Historial de ajustes" : "Ajustes de inventario"}</h1>
       <p>Registrá cambios con motivo. Si te equivocaste, revertí el ajuste: queda registrado como un movimiento nuevo.</p></header>
+      <CatalogTabs />
     </> : null}
     <ErrorSummary error={error} fieldIds={{ itemId: `${fieldPrefix}-item`, quantity: `${fieldPrefix}-quantity` }}
       fieldLabels={{ itemId: 'Producto', quantity: 'Cantidad' }} />{message ? <p role="status">{message}</p> : null}

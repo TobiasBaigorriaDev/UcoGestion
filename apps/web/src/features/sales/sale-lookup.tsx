@@ -13,6 +13,9 @@ import { ApiProblemError } from '../../lib/api/client';
 import { cancelSale, loadCheckoutContext, loadSaleDetail } from './sales-api';
 import { ReceiptActions } from './receipt-actions';
 import { SaleHistory } from './sale-history';
+import { NavIcon } from '../../components/nav-icons';
+import { PageHeader, Pill, sectionStyles as ui } from '../../components/section/section';
+import historyStyles from './sale-history.module.css';
 import styles from './pos.module.css';
 import { ConfirmAction } from '../../components/confirm-action';
 
@@ -44,7 +47,13 @@ function SaleLookupWorkspace({ organizationId, branchId, role, branches, timezon
     queryFn: () => loadSaleDetail(organizationId, id), enabled: !!id, retry: false });
   const sale = detail.data ?? null;
   const detailRegion = useRef<HTMLElement>(null);
-  useEffect(() => { if (sale?.id) detailRegion.current?.focus(); }, [sale?.id]);
+  const wantsCancel = useRef(false);
+  useEffect(() => {
+    if (!sale?.id) return;
+    const reasonField = wantsCancel.current ? document.getElementById('sale-cancel-reason') : null;
+    wantsCancel.current = false;
+    (reasonField ?? detailRegion.current)?.focus();
+  }, [sale?.id]);
   const needsCash = sale?.payments.some((payment) => payment.method === 'CASH') ?? false;
   const sessions = useQuery({ queryKey: ['sale-checkout-context', organizationId, branchId],
     queryFn: () => loadCheckoutContext(organizationId, branchId),
@@ -56,7 +65,7 @@ function SaleLookupWorkspace({ organizationId, branchId, role, branches, timezon
     : new ApiProblemError({ status: 0, code: 'SALE_LOOKUP_FAILED',
       message: 'No pudimos completar la consulta. Intentá nuevamente.' });
   const search = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setError(null); setReason(''); key.current = null;
+    event.preventDefault(); setError(null); setReason(''); key.current = null; wantsCancel.current = false;
     if (!uuid.test(typedId.trim()) && !saleCodeLookup(typedId)) {
       setError(new ApiProblemError({ status: 400, code: 'SALE_ID_INVALID',
         message: 'Ingresá los 12 caracteres del comprobante o un ID de venta anterior completo.' }));
@@ -80,28 +89,28 @@ function SaleLookupWorkspace({ organizationId, branchId, role, branches, timezon
     } catch (cause) { setError(problem(cause)); }
     finally { setBusy(false); }
   }
-  return <section className={styles.page}>
-    <header><h1>Ventas</h1><p>Revisá el historial o consultá una venta por el código de su comprobante.</p></header>
-    {role !== 'EMPLOYEE' ? <SaleHistory organizationId={organizationId} branchId={branchId}
-      branches={branches} timezone={timezone}
-      onSelect={saleId => { setId(saleId); setTypedId(saleId); setReason(''); setSessionId('');
-        setError(null); key.current = null; }} /> : null}
-    <form className={styles.panel} onSubmit={search}>
-      <label htmlFor="sale-id">ID de venta</label>
-      <p id="sale-id-help">Ingresá los 12 caracteres del ID de venta que aparece en el comprobante no fiscal. Si vendiste sin conexión, sincronizá primero la venta.</p>
-      <div className={styles.inlineFields}><input id="sale-id" aria-describedby="sale-id-help" value={typedId}
-        onChange={(event) => setTypedId(event.target.value)} autoComplete="off" autoCapitalize="characters"
-        spellCheck={false} maxLength={36} />
-      <button type="submit">Consultar venta</button></div>
-    </form>
+  const lookup = <form className={historyStyles.lookup} role="search" aria-label="Buscar una venta" onSubmit={search}>
+    <div className={ui.search}>
+      <label htmlFor="sale-id" className={ui.hidden}>ID de venta</label>
+      <p id="sale-id-help" className={ui.hidden}>Ingresá los 12 caracteres del ID de venta que aparece en el comprobante no fiscal. Si vendiste sin conexión, sincronizá primero la venta.</p>
+      <NavIcon name="search" className={ui.searchIcon} />
+      <input id="sale-id" type="search" aria-describedby="sale-id-help" value={typedId} placeholder="Buscar comprobante o venta…"
+        onChange={(event) => setTypedId(event.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={36} />
+    </div>
+    {typedId.trim() ? <button type="submit" className={ui.secondary}>Consultar venta</button> : null}
+  </form>;
+  const result = <>
     {detail.isPending && id ? <p role="status">Cargando venta…</p> : null}
     {detail.error ? <ErrorSummary error={problem(detail.error)} /> : null}
     {error ? <ErrorSummary error={error} /> : null}
     {sale ? <section ref={detailRegion} tabIndex={-1} className={styles.panel} aria-labelledby="sale-detail-heading">
-      <h2 id="sale-detail-heading">Venta {saleCodeFromId(sale.id)}</h2>
-      <p><strong>Estado:</strong> {sale.status === 'CANCELLED' ? 'Anulada' : 'Confirmada'}</p>
-      <p><strong>Total:</strong> {formatMoney(sale.total, sale.currency)}</p>
-      <p><strong>Confirmada:</strong> <OrganizationTime value={sale.confirmedAt} /></p>
+      <div className={`${ui.cardHeader} ${historyStyles.detailHeader}`}><h2 id="sale-detail-heading">Venta {saleCodeFromId(sale.id)}</h2>
+        <button type="button" onClick={() => { setId(''); setTypedId(''); setError(null); }}>Cerrar detalle</button></div>
+      <dl className={ui.definition}>
+        <div><dt>Total</dt><dd>{formatMoney(sale.total, sale.currency)}</dd></div>
+        <div><dt>Estado</dt><dd><Pill tone={sale.status === 'CANCELLED' ? 'danger' : 'success'}>{sale.status === 'CANCELLED' ? 'Anulada' : 'Confirmada'}</Pill></dd></div>
+        <div><dt>Fecha</dt><dd><OrganizationTime value={sale.confirmedAt} /></dd></div>
+      </dl>
       <h3>Ítems</h3><ul className={styles.detailList}>{sale.items.map((item, index) => <li key={index}>
         {item.name} · {formatStockQuantity(item.quantity)} × {formatMoney(item.unitPrice, sale.currency)} = {formatMoney(item.lineTotal, sale.currency)}</li>)}</ul>
       <h3>Pagos originales</h3><ul className={styles.detailList}>{sale.payments.map((payment, index) =>
@@ -129,5 +138,18 @@ function SaleLookupWorkspace({ organizationId, branchId, role, branches, timezon
         </ConfirmAction>
       </div> : null}
     </section> : null}
-  </section>;
+  </>;
+  if (role === 'EMPLOYEE') return <div className={ui.page}>
+    <PageHeader title="Ventas" subtitle="Consultá una venta por el código de su comprobante." />
+    <div className={`${ui.card} ${ui.padded}`}>{lookup}</div>{result}
+  </div>;
+  return <div className={ui.page}>
+    <SaleHistory organizationId={organizationId} branchId={branchId} branches={branches} timezone={timezone}
+      canCancel={role === 'OWNER' || role === 'ADMIN'} search={lookup}
+      onSelect={(saleId, cancelling = false) => {
+        // Already open: the detail effect will not run again, so move focus here.
+        if (saleId === sale?.id) { (cancelling ? document.getElementById('sale-cancel-reason') : detailRegion.current)?.focus(); return; }
+        wantsCancel.current = cancelling;
+        setId(saleId); setReason(''); setSessionId(''); setError(null); key.current = null; }}>{result}</SaleHistory>
+  </div>;
 }

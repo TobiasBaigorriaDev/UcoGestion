@@ -1,0 +1,6 @@
+.toolbar { padding-top: 0; }
+.lookup { display: flex; flex: 1 1 20rem; flex-wrap: wrap; gap: .75rem; min-width: 0; }
+.error { display: grid; gap: .75rem; justify-items: start; padding: 0 1.25rem 1.25rem; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.5rem 2rem; }
+.detailHeader { padding: 0 0 1rem; }
+.detailHeader h2 { margin: 0; }

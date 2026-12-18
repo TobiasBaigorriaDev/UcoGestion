@@ -1,19 +1,17 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
-import { CatalogStockSummary } from '../src/features/catalog/catalog-stock-summary.js';
+import { catalogStockState } from '../src/features/catalog/catalog-browser.js';
 import { loadAllStocks } from '../src/features/inventory/inventory-api.js';
-
-afterEach(cleanup);
-
-it('shows fractional stock with a decimal comma and without trailing zeroes', () => {
-  render(<CatalogStockSummary item={{ id: 'item-a', type: 'PRODUCT', status: 'ACTIVE', trackInventory: true }}
-    branchName="Centro" stocks={[{ ...stock, baseUnit: 'FRACTIONAL', quantity: '1.250' }]} />);
-  expect(screen.getByText('1,25 (venta suelta)')).toBeTruthy();
-});
 
 const stock = { branchId: 'branch-a', itemId: 'item-a', itemName: 'Yerba',
   baseUnit: 'UNIT' as const, quantity: '2.000', threshold: '3.000', lowStock: true };
+const product = { id: 'item-a', type: 'PRODUCT' as const, status: 'ACTIVE' as const, trackInventory: true };
+const centro = { branchName: 'Centro', stocks: [stock] };
+
+it('shows fractional stock with a decimal comma and without trailing zeroes', () => {
+  expect(catalogStockState(product, { branchName: 'Centro', stocks: [{ ...stock, baseUnit: 'FRACTIONAL', quantity: '1.250' }] }).quantity)
+    .toBe('1,25 (venta suelta)');
+});
 
 it('loads every stock page before presenting catalog quantities', async () => {
   const loadPage = vi.fn().mockResolvedValueOnce({ stocks: [stock], nextCursor: 'item-a' })
@@ -28,37 +26,28 @@ it('rejects stock rows from a different branch', async () => {
   await expect(loadAllStocks('org', 'branch-a', loadPage)).rejects.toThrow('Stock branch mismatch');
 });
 
-it('shows branch stock and low stock in words, without inventing missing quantities', () => {
-  const { rerender } = render(<CatalogStockSummary item={{ id: 'item-a', type: 'PRODUCT', status: 'ACTIVE', trackInventory: true }}
-    branchName="Centro" stocks={[stock]} />);
-  expect(screen.getByText(/Disponible en Centro:/)).toBeTruthy();
-  expect(screen.getByText('2 unidades')).toBeTruthy();
-  expect(screen.getByText('Stock bajo')).toBeTruthy();
-  rerender(<CatalogStockSummary item={{ id: 'item-b', type: 'PRODUCT', status: 'ACTIVE', trackInventory: true }}
-    branchName="Centro" stocks={[stock]} />);
-  expect(screen.getByText('Stock no disponible en Centro')).toBeTruthy();
-  expect(screen.queryByText(/0 unidades/)).toBeNull();
+it('tells available, low and missing stock apart in words', () => {
+  expect(catalogStockState(product, centro)).toMatchObject({ kind: 'low', label: 'Stock bajo', quantity: '2 u.' });
+  expect(catalogStockState(product, { ...centro, stocks: [{ ...stock, lowStock: false }] })).toMatchObject({ kind: 'available', label: 'Disponible' });
+  expect(catalogStockState(product, { ...centro, stocks: [{ ...stock, quantity: '0.000' }] })).toMatchObject({ kind: 'out', label: 'Sin stock', quantity: '0 u.' });
 });
 
-it('distinguishes services, non-inventory items, inactive products and missing branch context', () => {
-  const { rerender } = render(<CatalogStockSummary item={{ id: 's', type: 'SERVICE', status: 'ACTIVE', trackInventory: false }}
-    branchName="Centro" stocks={[]} />);
-  expect(screen.getByText('Servicio · sin stock')).toBeTruthy();
-  rerender(<CatalogStockSummary item={{ id: 'p', type: 'PRODUCT', status: 'ACTIVE', trackInventory: false }}
-    branchName="Centro" stocks={[]} />);
-  expect(screen.getByText('No controla stock')).toBeTruthy();
-  rerender(<CatalogStockSummary item={{ id: 'p', type: 'PRODUCT', status: 'INACTIVE', trackInventory: true }}
-    branchName="Centro" stocks={[]} />);
-  expect(screen.getByText('Inactivo · sin stock actual')).toBeTruthy();
-  rerender(<CatalogStockSummary item={{ id: 'p', type: 'PRODUCT', status: 'ACTIVE', trackInventory: true }}
-    stocks={[]} />);
-  expect(screen.getByText('Seleccioná una sucursal para ver stock')).toBeTruthy();
+it('never invents a quantity when the balance is unknown', () => {
+  for (const [context, label] of [[{ branchName: 'Centro', stocks: [] }, 'No disponible'], [{ ...centro, failed: true }, 'Sin datos'],
+    [{ branchName: 'Centro' }, 'Consultando…'], [{ stocks: [stock] }, 'Elegí una sucursal']] as const) {
+    const state = catalogStockState(product, context);
+    expect(state).toMatchObject({ kind: 'unknown', label });
+    expect(state.quantity).toBeUndefined();
+  }
+});
+
+it('distinguishes services, non-inventory items and inactive products', () => {
+  expect(catalogStockState({ ...product, type: 'SERVICE', trackInventory: false }, centro).label).toBe('Servicio');
+  expect(catalogStockState({ ...product, trackInventory: false }, centro).label).toBe('No controla stock');
+  expect(catalogStockState({ ...product, status: 'INACTIVE' }, centro).label).toBe('Inactivo');
 });
 
 it('warns in words when stock fell below zero after an offline sale', () => {
-  render(<CatalogStockSummary item={{ id: 'item-a', type: 'PRODUCT', status: 'ACTIVE', trackInventory: true }}
-    branchName="Centro" stocks={[{ ...stock, quantity: '-1.000' }]} />);
-  expect(screen.getByText('-1 unidades')).toBeTruthy();
-  expect(screen.getByText('Revisar stock: se vendió más de lo registrado')).toBeTruthy();
-  expect(screen.queryByText('Stock bajo')).toBeNull();
+  expect(catalogStockState(product, { ...centro, stocks: [{ ...stock, quantity: '-1.000' }] }))
+    .toMatchObject({ kind: 'out', label: 'Revisar stock', quantity: '-1 u.', note: 'Se vendió más de lo registrado' });
 });

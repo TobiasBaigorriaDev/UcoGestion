@@ -46,6 +46,7 @@ interface ReportRow {
   readonly currency_code: string;
   readonly actor_user_id: string;
   readonly cash_session_id: string;
+  readonly payment_methods: string[];
   readonly occurred_cursor: string;
 }
 
@@ -293,6 +294,8 @@ export class ReportsService {
     const rows = await client.query<ReportRow>(`SELECT s.id, s.branch_id, s.confirmed_at AS occurred_at,
       CASE WHEN sc.id IS NULL THEN 'CONFIRMED' ELSE 'CANCELLED' END AS status,
       s.total::text, s.currency_code, s.actor_user_id, s.cash_session_id,
+      ARRAY(SELECT DISTINCT sp.method FROM sale_payments sp WHERE sp.organization_id = s.organization_id
+        AND sp.sale_id = s.id ORDER BY sp.method) AS payment_methods,
       to_char(s.confirmed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
         AS occurred_cursor
       FROM sales s JOIN organizations o ON o.id = s.organization_id
@@ -307,7 +310,7 @@ export class ReportsService {
       items: page.map((row) => ({ id: row.id, branchId: row.branch_id,
         occurredAt: row.occurred_at.toISOString(), status: row.status, total: row.total,
         currencyCode: row.currency_code, actorUserId: row.actor_user_id,
-        cashSessionId: row.cash_session_id })),
+        cashSessionId: row.cash_session_id, paymentMethods: row.payment_methods })),
       nextCursor: rows.rows.length > query.limit && last
         ? encodeCursor({ id: last.id, sortValue: last.occurred_cursor }) : null };
   }

@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({ loadSaleDetail: vi.fn(), loadCheckoutContext: 
   loadSaleHistory: vi.fn().mockResolvedValue({ items: [], nextCursor: null }),
   loadSaleTrends: vi.fn().mockResolvedValue({ currency: 'ARS', points: [] }) }));
 vi.mock('../src/features/sales/sales-api.js', () => mocks);
+const insights = vi.hoisted(() => ({ downloadReportCsv: vi.fn(), loadDashboard: vi.fn() }));
+vi.mock('../src/features/insights/insights-api.js', async original => ({ ...await original<object>(), ...insights }));
 
 const sale = { id: '11111111-1111-4111-8111-111111111111', branchId: 'branch', status: 'CONFIRMED',
   total: '10.00', currency: 'ARS', confirmedAt: '2026-09-27T12:00:00Z', canCancel: true,
@@ -35,6 +37,7 @@ describe('T152B sale lookup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
     await waitFor(() => expect(mocks.loadSaleHistory).toHaveBeenLastCalledWith('org', 'branch',
       expect.objectContaining({ cursor: 'page-2' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
     fireEvent.change(screen.getByLabelText('Estado de venta'), { target: { value: 'CANCELLED' } });
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-09-27' } });
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-09-27' } });
@@ -51,13 +54,17 @@ describe('T152B sale lookup', () => {
       <SaleLookup organizationId="org" branchId="branch" role="OWNER" timezone="America/Argentina/Buenos_Aires"
         branches={[{ id: 'branch', name: 'Principal' }, { id: 'other', name: 'Secundaria' }]} />
     </QueryClientProvider>);
-    expect(await screen.findByText('$ 25,00')).toBeDefined();
+    expect((await screen.findByText('Total vendido')).nextElementSibling?.textContent).toBe('—');
+    await waitFor(() => expect(screen.getByText('Total vendido').nextElementSibling?.textContent).toBe('$ 25,00'));
+    expect(screen.getByText('Ventas realizadas').nextElementSibling?.textContent).toBe('2');
+    expect(screen.getByText('Ticket promedio').nextElementSibling?.textContent).toBe('$ 12,50');
     expect(view.container.querySelectorAll('svg polyline').length).toBe(2);
     expect(mocks.loadSaleTrends).toHaveBeenCalledWith('org',
       expect.objectContaining({ groupBy: 'HOUR' }));
     fireEvent.click(screen.getByRole('button', { name: 'Esta semana' }));
     await waitFor(() => expect(mocks.loadSaleTrends).toHaveBeenLastCalledWith('org',
       expect.objectContaining({ branchId: 'branch' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
     fireEvent.change(screen.getByLabelText('Sucursal'), { target: { value: 'other' } });
     await waitFor(() => expect(mocks.loadSaleHistory).toHaveBeenLastCalledWith('org', 'other',
       expect.objectContaining({ from: expect.any(String), to: expect.any(String) })));
@@ -74,7 +81,7 @@ describe('T152B sale lookup', () => {
     const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <SaleLookup organizationId="org" branchId="branch" role="OWNER" />
     </QueryClientProvider>);
-    await screen.findByText('$ 120,00');
+    await screen.findByText('Máximo: $ 120,00');
     for (const chart of view.container.querySelectorAll('svg:has(polyline)')) {
       expect(chart.querySelectorAll('[data-axis="value"]')).toHaveLength(5);
       expect(chart.querySelectorAll('[data-axis="time"]')).toHaveLength(5);
@@ -102,7 +109,7 @@ describe('T152B sale lookup', () => {
     </QueryClientProvider>);
     await screen.findByText('Máximo: $ 5,00');
     for (const chart of view.container.querySelectorAll('section[aria-label="Dinero vendido"], section[aria-label="Cantidad de ventas"]')) {
-      expect(chart.querySelectorAll('svg circle')).toHaveLength(13);
+      expect(chart.querySelector('svg polyline')?.getAttribute('points')?.split(' ')).toHaveLength(13);
       expect(chart.querySelectorAll('tbody tr')).toHaveLength(13);
       expect(chart.querySelector('svg')?.textContent).toContain('12:00 h');
       expect(chart.textContent).not.toContain('13:00 h');
@@ -138,7 +145,7 @@ describe('T152B sale lookup', () => {
     await waitFor(() => expect(view.container.querySelectorAll('section[aria-label="Dinero vendido"] tbody tr')).toHaveLength(7));
     for (const chart of view.container.querySelectorAll('svg:has(polyline)')) {
       expect(Array.from(chart.querySelectorAll('[data-axis="time"]'), label => label.textContent))
-        .toEqual(['5 oct', '8 oct', '11 oct']);
+        .toEqual(['5 oct', '7 oct', '9 oct', '11 oct']);
     }
   });
   it('rejects reversed dates and resets selection and filters on branch change', async () => {
@@ -150,6 +157,7 @@ describe('T152B sale lookup', () => {
     </QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: `Ver venta ${saleCodeFromId(sale.id)}` }));
     await screen.findByText(/Producto ·/);
+    fireEvent.click(screen.getByRole('button', { name: 'Personalizado' }));
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-09-28' } });
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-09-27' } });
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
@@ -160,7 +168,50 @@ describe('T152B sale lookup', () => {
     await waitFor(() => expect(mocks.loadSaleHistory).toHaveBeenLastCalledWith('org', 'other',
       expect.objectContaining({ cursor: undefined })));
     expect(screen.queryByText(/Producto ·/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
     expect((screen.getByLabelText('Desde') as HTMLInputElement).value).toBeTruthy();
+  });
+  it('shows how each sale was paid, exports the same period and goes straight to the cancellation', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-11T15:30:00Z'));
+    const second = { ...sale, id: '22222222-2222-4222-8222-222222222222', paymentMethods: [] };
+    const third = { ...sale, id: '33333333-3333-4333-8333-333333333333' };
+    mocks.loadSaleHistory.mockResolvedValue({ items: [{ ...sale, paymentMethods: ['CASH', 'TRANSFER'] }, second, third], nextCursor: null });
+    mocks.loadSaleDetail.mockResolvedValue(sale);
+    insights.downloadReportCsv.mockRejectedValueOnce(new Error('Sin conexión para exportar.')).mockResolvedValue(undefined);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <SaleLookup organizationId="org" branchId="branch" role="OWNER" timezone="America/Argentina/Buenos_Aires" />
+    </QueryClientProvider>);
+    const row = async (id: string) => (await screen.findByRole('row', { name: new RegExp(saleCodeFromId(id)) })).textContent;
+    expect(await row(sale.id)).toContain('Efectivo + Transferencia');
+    expect(await row(sale.id)).toContain('09:00');
+    expect(await row(second.id)).toContain('A cuenta');
+    expect(await row(third.id)).toContain('—');
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+    expect(await screen.findByText('Sin conexión para exportar.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+    await waitFor(() => expect(insights.downloadReportCsv).toHaveBeenLastCalledWith('org', 'sales',
+      { branchId: 'branch', from: '2026-10-11', to: '2026-10-12' }));
+    fireEvent.click(screen.getByRole('button', { name: `Más acciones de la venta ${saleCodeFromId(sale.id)}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Anular…' }));
+    const reason = await screen.findByLabelText('Motivo de anulación');
+    expect(document.activeElement).toBe(reason);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar detalle' }));
+    expect(screen.queryByLabelText('Motivo de anulación')).toBeNull();
+  });
+  it('asks the summary for periods longer than the charts allow', async () => {
+    insights.loadDashboard.mockResolvedValue({ role: 'CASHIER', branchIds: [], cashSessions: [], sales: { net: '100.00', count: 3, averageTicket: '33.33' } });
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <SaleLookup organizationId="org" branchId="branch" role="CASHIER" timezone="America/Argentina/Buenos_Aires" />
+    </QueryClientProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Personalizado' }));
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-01-01' } });
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-03-31' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
+    await waitFor(() => expect(screen.getByText('Total vendido').nextElementSibling?.textContent).toBe('$ 100,00'));
+    expect(screen.getByText('Ticket promedio').nextElementSibling?.textContent).toBe('$ 33,33');
+    expect(insights.loadDashboard).toHaveBeenCalledWith('org', { branchId: 'branch',
+      from: '2026-01-01T03:00:00.000Z', to: '2026-04-01T03:00:00.000Z' });
   });
   it('shows an actionable error and allows retrying history', async () => {
     mocks.loadSaleHistory.mockRejectedValueOnce(new Error('offline'));

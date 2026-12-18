@@ -1,7 +1,7 @@
 'use client';
 import { OrganizationTime } from '../../components/organization-time';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiProblemError } from '../../lib/api/client';
@@ -11,6 +11,7 @@ import { ConfirmAction } from '../../components/confirm-action';
 import { formatMoney, paymentMethodLabel } from '../../lib/format';
 import { parseMoneyInput } from '../../lib/money-input';
 import { loadReport } from '../insights/insights-api';
+import { CreateButton, PageHeader, Pill, sectionStyles as ui } from '../../components/section/section';
 import { ExpenseHistory, type ExpenseHistoryLoader } from './expense-history';
 
 const loadExpenseHistory: ExpenseHistoryLoader = (organizationId, filters) => loadReport(organizationId, 'expenses', filters);
@@ -38,6 +39,10 @@ export function ExpenseWorkspace({ organizationId, branchId, role, categories, p
   const [success, setSuccess] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  // A cashier only registers expenses, so the form is the whole screen.
+  const [creating, setCreating] = useState(role === 'CASHIER');
+  const detailRegion = useRef<HTMLElement>(null);
+  useEffect(() => { if (detail?.id) detailRegion.current?.focus(); }, [detail?.id]);
   const parsedAmount = parseMoneyInput(amount);
   const createKey = useRef<string | null>(null), cancelKey = useRef<string | null>(null);
   const selectedSession = sessions.find((session) => session.id === sessionId);
@@ -61,6 +66,7 @@ export function ExpenseWorkspace({ organizationId, branchId, role, categories, p
         amount: parsedAmount ?? amount, method, ...(method === 'CASH' && selectedSession
           ? { cashSessionId: selectedSession.id, deviceId: selectedSession.deviceId } : {}) }, key);
       setSuccess('Gasto registrado.'); createKey.current = null; setRefresh(value => value + 1);
+      if (role !== 'CASHIER') setCreating(false);
       setCategoryId(''); setConcept(''); setAmount(''); setMethod(role === 'CASHIER' ? 'CASH' : ''); setSessionId('');
     } catch (cause) { setError(problem(cause)); }
     finally { setBusy(false); }
@@ -98,12 +104,39 @@ export function ExpenseWorkspace({ organizationId, branchId, role, categories, p
     } catch (cause) { setError(problem(cause)); }
     finally { setBusy(false); }
   }
-  return <section className={styles.page} aria-labelledby="expenses-heading">
-    <header className={styles.heading}><h1 id="expenses-heading">Gastos</h1>
-      <p>{role === 'CASHIER' ? 'Registrá los gastos pagados con el efectivo de tu caja.' : 'Registrá gastos y revisá los de la sucursal.'}</p></header>
+  const detailCard = detail ? <section ref={detailRegion} tabIndex={-1} className={`${ui.card} ${ui.padded}`} aria-label="Detalle de gasto">
+      <div className={ui.cardHeader}><h2>{detail.concept}</h2>
+        <button type="button" className={ui.secondary} onClick={() => setDetail(null)}>Cerrar detalle</button></div>
+      <dl className={ui.definition}>
+        <div><dt>Importe</dt><dd>{formatMoney(detail.amount, detail.currency)}</dd></div>
+        <div><dt>Estado</dt><dd><Pill tone={detail.status === 'CANCELLED' ? 'danger' : 'success'}>{detail.status === 'CANCELLED' ? 'Anulado' : 'Confirmado'}</Pill></dd></div>
+        <div><dt>Medio de pago</dt><dd>{paymentMethodLabel(detail.method)}</dd></div>
+        <div><dt>Registrado</dt><dd><OrganizationTime value={detail.occurredAt} /></dd></div>
+      </dl>
+      {detail.cancellation ? <p role="status"><strong>Anulación:</strong> {detail.cancellation.reason}
+        {' · '}<OrganizationTime value={detail.cancellation.cancelledAt} /></p> : null}
+      {role !== 'CASHIER' && detail.status === 'CONFIRMED' ? <div className={`${styles.page}`}><h3>Anular gasto</h3>
+        <label htmlFor="expense-reason">Motivo de anulación</label><textarea id="expense-reason"
+          maxLength={500} value={reason} onChange={(event) => { setReason(event.target.value); cancelKey.current = null; }} />
+        {cashCancellation ? <><label htmlFor="expense-return-session">Turno para devolver el efectivo</label>
+          <select id="expense-return-session" value={sessionId} onChange={(event) => { setSessionId(event.target.value); cancelKey.current = null; }}>
+            <option value="">Elegí un turno abierto</option>{sessions.map((session) =>
+              <option key={session.id} value={session.id}>{session.registerName}</option>)}</select>
+          {!sessions.length ? <p role="alert">Abrí un turno de caja para devolver el efectivo.</p> : null}</> : null}
+        <ConfirmAction label="Anular gasto" confirmLabel="Sí, anular el gasto" busy={busy} busyLabel="Anulando…"
+          disabled={!canCancel} onConfirm={() => void submitCancel()}>
+          <p>{cashCancellation ? 'El efectivo vuelve a la caja elegida. ' : ''}La anulación queda registrada y no se puede deshacer.</p>
+        </ConfirmAction></div> : null}
+    </section> : null;
+  return <section className={ui.page} aria-labelledby="expenses-heading">
+    <PageHeader id="expenses-heading" title="Gastos" {...(role === 'CASHIER' ? { subtitle: 'Registrá los gastos pagados con el efectivo de tu caja.' } : {})}>
+      {role !== 'CASHIER' ? <CreateButton label="Nuevo gasto" open={creating} controls="expense-create" onClick={() => setCreating(!creating)} /> : null}
+    </PageHeader>
     <ErrorSummary error={error} />
-    <form className={styles.panel} onSubmit={(event) => void submitCreate(event)}>
-      <h2>Registrar gasto</h2><div className={styles.fields}>
+    {success ? <p role="status" className={ui.status}>{success}</p> : null}
+    {creating ? <section id="expense-create" className={`${ui.card} ${ui.padded}`} aria-labelledby="expense-create-heading">
+      <h2 id="expense-create-heading">Registrar un gasto</h2>
+      <form className={styles.page} onSubmit={(event) => void submitCreate(event)}><div className={styles.fields}>
         <div><label htmlFor="expense-category">Categoría de gasto</label><select id="expense-category" value={categoryId}
           onChange={(event) => { setCategoryId(event.target.value); createKey.current = null; }}>
           <option value="">Seleccioná una categoría</option>{categories.map((category) =>
@@ -124,36 +157,14 @@ export function ExpenseWorkspace({ organizationId, branchId, role, categories, p
               <option key={session.id} value={session.id}>{session.registerName}</option>)}</select>
           {!sessions.length ? <p role="alert">Abrí un turno de caja en esta sucursal para pagar en efectivo.</p> : null}</div> : null}
       </div>
-      {success ? <p role="status">{success}</p> : null}
       <button type="submit" disabled={busy || !canCreate}>{busy ? 'Registrando…' : 'Registrar gasto'}</button>
-    </form>
+    </form></section> : null}
     {role !== 'CASHIER' ? <ExpenseHistory organizationId={organizationId} branchId={branchId} load={loadHistory}
-      onOpen={(id) => void open(id)} refresh={refresh} /> : null}
-    <details className={styles.panel} open={role === 'CASHIER' || undefined}><summary>Buscar un gasto por su ID</summary>
-    <form onSubmit={(event) => void search(event)}>
-      <h2>Consultar gasto</h2><label htmlFor="expense-id">ID de gasto</label>
-      <input id="expense-id" value={typedId} onChange={(event) => setTypedId(event.target.value)} />
-      <button type="submit" disabled={busy}>Consultar gasto</button></form></details>
-    {detail ? <section className={styles.panel} aria-label="Detalle de gasto"><h2>{detail.concept}</h2>
-      <p><strong>Estado:</strong> {detail.status === 'CANCELLED' ? 'Anulado' : 'Confirmado'}</p>
-      <p><strong>Concepto:</strong> {detail.concept}</p>
-      <p><strong>Importe:</strong> <span>{formatMoney(detail.amount, detail.currency)}</span></p>
-      <p><strong>Medio de pago:</strong> {paymentMethodLabel(detail.method)}</p>
-      <p><strong>Registrado:</strong> <OrganizationTime value={detail.occurredAt} /></p>
-      {detail.cancellation ? <p role="status"><strong>Anulación:</strong> {detail.cancellation.reason}
-        {' · '}<OrganizationTime value={detail.cancellation.cancelledAt} /></p> : null}
-      {role !== 'CASHIER' && detail.status === 'CONFIRMED' ? <div><h3>Anular gasto</h3>
-        <label htmlFor="expense-reason">Motivo de anulación</label><textarea id="expense-reason"
-          maxLength={500} value={reason} onChange={(event) => { setReason(event.target.value); cancelKey.current = null; }} />
-        {cashCancellation ? <><label htmlFor="expense-return-session">Turno para devolver el efectivo</label>
-          <select id="expense-return-session" value={sessionId} onChange={(event) => { setSessionId(event.target.value); cancelKey.current = null; }}>
-            <option value="">Elegí un turno abierto</option>{sessions.map((session) =>
-              <option key={session.id} value={session.id}>{session.registerName}</option>)}</select>
-          {!sessions.length ? <p role="alert">Abrí un turno de caja para devolver el efectivo.</p> : null}</> : null}
-        <ConfirmAction label="Anular gasto" confirmLabel="Sí, anular el gasto" busy={busy} busyLabel="Anulando…"
-          disabled={!canCancel} onConfirm={() => void submitCancel()}>
-          <p>{cashCancellation ? 'El efectivo vuelve a la caja elegida. ' : ''}La anulación queda registrada y no se puede deshacer.</p>
-        </ConfirmAction></div> : null}
-    </section> : null}
+      onOpen={(id) => void open(id)} refresh={refresh}>{detailCard}</ExpenseHistory> : detailCard}
+    <details className={`${ui.card} ${ui.details}`}><summary>Buscar un gasto por su ID</summary>
+      <form className={`${styles.page} ${ui.detailsBody}`} onSubmit={(event) => void search(event)}>
+        <label htmlFor="expense-id">ID de gasto</label>
+        <input id="expense-id" value={typedId} onChange={(event) => setTypedId(event.target.value)} />
+        <button type="submit" disabled={busy}>Consultar gasto</button></form></details>
   </section>;
 }

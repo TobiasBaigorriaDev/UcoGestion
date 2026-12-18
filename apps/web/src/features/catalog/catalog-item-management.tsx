@@ -1,7 +1,6 @@
 'use client';
 
-import { formatMoney } from '../../lib/format';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -11,11 +10,11 @@ import { ErrorSummary } from '../../components/error-summary';
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
 import { SimilarNameWarning } from './components/similar-name-warning';
 import type { ManagedCategory } from './catalog-category-management';
-import { CatalogSearch, filterCatalogItems } from './components/catalog-search';
-import { CatalogSort, sortCatalogItems, type CatalogOrder } from './components/catalog-sort';
-import { CatalogGrouping, CatalogProductList } from './components/catalog-product-list';
-import { CatalogStockSummary } from './catalog-stock-summary';
-import { CatalogProductStockActions } from './catalog-product-stock-actions';
+import { NavIcon } from '../../components/nav-icons';
+import { CreateButton, PageHeader, RowMenu, sectionStyles as ui } from '../../components/section/section';
+import { CatalogBrowser, CatalogItemDetails, catalogColumns } from './catalog-browser';
+import { CatalogProductStockActions, canChangeStock } from './catalog-product-stock-actions';
+import { CatalogTabs } from './catalog-tabs';
 import type { StockItem } from '../inventory/inventory-api';
 import styles from '../identity/management.module.css';
 import catalogStyles from './catalog-item-management.module.css';
@@ -259,12 +258,7 @@ export function CatalogItemManagement({
   const [error, setError] = useState<ApiProblemError | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [query, setQuery] = useState('');
-  const [order, setOrder] = useState<CatalogOrder>('name-asc');
-  const [grouped, setGrouped] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [creating, setCreating] = useState(false);
-  const visibleItems = sortCatalogItems(filterCatalogItems(items, query), order, !stockFailed && branchName ? stocks : undefined);
   const form = useForm<CreateValues>({
     resolver: zodResolver(createSchema),
     defaultValues: {
@@ -308,18 +302,14 @@ export function CatalogItemManagement({
   }
 
   return (
-    <section className={styles.page} aria-labelledby="items-heading">
-      <header className={styles.heading}>
-        <h1 id="items-heading">Productos</h1>
-        <p>Precios y stock de lo que vendés.</p>
-      </header>
-      <button className={catalogStyles.createAction} type="button" aria-expanded={creating}
-        aria-controls="new-catalog-item" onClick={() => setCreating(value => !value)}>
-        {creating ? 'Cerrar alta' : 'Nuevo producto o servicio'}
-      </button>
-      {creating ? <div id="new-catalog-item">
-        <form className={styles.panel} onSubmit={form.handleSubmit(submit)} noValidate>
-        <h2>Ítem nuevo</h2>
+    <section className={ui.page} aria-labelledby="items-heading">
+      <PageHeader id="items-heading" title="Inventario" subtitle="Gestioná tus productos, precios y existencias.">
+        <CreateButton label="Nuevo producto" open={creating} controls="new-catalog-item" onClick={() => setCreating(value => !value)} />
+      </PageHeader>
+      <CatalogTabs />
+      {creating ? <div id="new-catalog-item" className={`${ui.card} ${ui.padded}`}>
+        <form className={styles.page} onSubmit={form.handleSubmit(submit)} noValidate>
+        <h2>Nuevo producto o servicio</h2>
         <div className={`${styles.fields} ${styles.itemCreateFields}`}>
           <div>
             <label htmlFor="item-new-name">Nombre del ítem nuevo</label>
@@ -384,55 +374,60 @@ export function CatalogItemManagement({
         </form>
       </div> : null}
       <ErrorSummary error={error} />
-      {message ? <p role="status">{message}</p> : null}
+      {message ? <p role="status" className={ui.status}>{message}</p> : null}
 
-      <section className={`${styles.panel} ${catalogStyles.catalogList}`} aria-labelledby="items-list-heading">
-        <h2 id="items-list-heading">Tus productos y servicios</h2>
-        <CatalogSearch query={query} onQueryChange={setQuery} total={items.length} matched={visibleItems.length} />
-        <CatalogSort value={order} onChange={setOrder} />
-        <CatalogGrouping checked={grouped} onChange={setGrouped} />
-        {visibleItems.length === 0 ? (
-          <p>{items.length && query.trim() ? 'No encontramos ítems con esa búsqueda. Probá con otro nombre, SKU o código de barras.' : 'No hay ítems registrados.'}</p>
-        ) : (
-          <CatalogProductList items={visibleItems} categories={categories} grouped={grouped} renderItem={(item) => {
-              const stock = stocks?.find(entry => entry.itemId === item.id);
-              return (
-              <li className={`${styles.row} ${catalogStyles.productRow}`} key={item.id}>
-                <details className={catalogStyles.productDetails} open={expanded[item.id] ?? false}
-                  onToggle={event => { const open = event.currentTarget.open; setExpanded(current => ({ ...current, [item.id]: open })); }}>
-                  <summary className={catalogStyles.productSummary}>
-                    <strong>{item.name}</strong>
-                <span className={catalogStyles.productPrice}>{item.price === null ? 'Sin precio' : formatMoney(item.price)}</span>
-                <CatalogStockSummary item={item} branchName={branchName} stocks={stocks} failed={stockFailed} />
-                  <svg className={catalogStyles.expandIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-                  </summary>
-                  {expanded[item.id] ? <div className={catalogStyles.detailBody}>
-                <span className={catalogStyles.productMeta}>
-                  {item.status === 'ACTIVE' ? 'Activo' : 'Inactivo'} · {item.type === 'PRODUCT' ? 'Producto' : 'Servicio'} · {item.baseUnit === 'UNIT' ? 'Unidad' : 'Fraccionable'} · {item.trackInventory ? 'Con stock' : 'Sin stock'}
-                </span>
-                <span className={catalogStyles.productMeta}>Categoría: {categories.find(category => category.id === item.categoryId)?.name ?? (item.categoryId ? 'No disponible' : 'Sin categoría')}{item.sku ? ` · SKU ${item.sku}` : ''}</span>
-                <ItemEditor
-                  organizationId={organizationId}
-                  item={item}
-                  categories={categories}
-                  onReload={onReload}
-                  onEdit={onEdit}
-                  onPrice={onPrice}
-                  onChangeStatus={onChangeStatus}
-                  onDelete={onDelete}
-                  onChangeStructure={onChangeStructure}
-                />
-                    {item.status === 'ACTIVE' && item.trackInventory && !stockFailed && branchName && stock ?
-                      <CatalogProductStockActions organizationId={organizationId} role="ADMIN" stock={stock} onReload={onReload} /> : null}
-                  </div> : null}
-                </details>
-              </li>
-            ); }} />
-        )}
-      </section>
-
+      <CatalogBrowser label="Tus productos y servicios" items={items} categories={categories} branchName={branchName} stocks={stocks} stockFailed={stockFailed}
+        emptyText="No hay ítems registrados." renderRow={(item, cells) => <ItemRow key={item.id} organizationId={organizationId} item={item} cells={cells}
+          categories={categories} stock={stockFailed || !branchName ? undefined : stocks?.find(entry => entry.itemId === item.id)}
+          onReload={onReload} onEdit={onEdit} onPrice={onPrice} onChangeStatus={onChangeStatus} onDelete={onDelete} onChangeStructure={onChangeStructure} />} />
     </section>
   );
+}
+
+type ItemActions = {
+  organizationId: string;
+  item: ManagedItem;
+  categories: ManagedCategory[];
+  onReload: () => void;
+  onEdit: typeof editCatalogItem;
+  onPrice: typeof setCatalogPrice;
+  onChangeStatus: typeof changeCatalogItemStatus;
+  onDelete: typeof deleteCatalogItem;
+  onChangeStructure: typeof changeCatalogItemStructure;
+};
+
+function ItemRow({ cells, stock, ...actions }: ItemActions & { cells: ReactNode; stock: StockItem | undefined }) {
+  const { organizationId, item, categories, onReload, onChangeStatus } = actions;
+  const [mode, setMode] = useState<'closed' | 'edit' | 'stock' | 'detail'>('closed');
+  const [error, setError] = useState<ApiProblemError | null>(null);
+  const [busy, setBusy] = useState(false);
+  const panelId = `product-panel-${item.id}`;
+  const open = (next: typeof mode) => { setError(null); setMode(next); };
+  async function toggleStatus() {
+    setError(null); setBusy(true);
+    try { await onChangeStatus(organizationId, item.id, item.version, item.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'); onReload(); }
+    catch (cause) { setError(explainCatalogError(cause)); }
+    finally { setBusy(false); }
+  }
+  return <>
+    <tr data-muted={item.status === 'INACTIVE'}>{cells}<td className={ui.actions}><div>
+      <button type="button" className={ui.iconButton} aria-label={`Editar ${item.name}`} aria-expanded={mode === 'edit'} aria-controls={panelId}
+        onClick={() => open(mode === 'edit' ? 'closed' : 'edit')}><NavIcon name="pencil" /></button>
+      <RowMenu label={`Más acciones de ${item.name}`}>
+        {canChangeStock('ADMIN', item, stock) ? <button type="button" onClick={() => open('stock')}><EntityAction label="Cambiar stock" name={`de ${item.name}`} /></button> : null}
+        <button type="button" onClick={() => open('detail')}><EntityAction label="Ver ficha" name={`de ${item.name}`} /></button>
+        <button type="button" disabled={busy} onClick={() => void toggleStatus()}><EntityAction label={item.status === 'ACTIVE' ? 'Desactivar' : 'Activar'} name={item.name} /></button>
+      </RowMenu>
+    </div></td></tr>
+    {mode !== 'closed' || error ? <tr className={ui.expanded}><td colSpan={catalogColumns}><div id={panelId} className={styles.page}>
+      <ErrorSummary error={error} />
+      {mode === 'edit' ? <ItemEditor {...actions} onClose={() => open('closed')} /> : null}
+      {mode === 'detail' ? <CatalogItemDetails item={item} stock={stock}
+        categoryName={categories.find(category => category.id === item.categoryId)?.name ?? (item.categoryId ? 'No disponible' : 'Sin categoría')} /> : null}
+      {mode === 'stock' && stock ? <CatalogProductStockActions organizationId={organizationId} role="ADMIN" stock={stock} onReload={onReload} /> : null}
+      <div className={styles.actions}><button type="button" aria-label={`Cerrar ${item.name}`} onClick={() => open('closed')}>Cerrar</button></div>
+    </div></td></tr> : null}
+  </>;
 }
 
 function ItemEditor({
@@ -445,18 +440,8 @@ function ItemEditor({
   onChangeStatus,
   onDelete,
   onChangeStructure,
-}: {
-  organizationId: string;
-  item: ManagedItem;
-  categories: ManagedCategory[];
-  onReload: () => void;
-  onEdit: typeof editCatalogItem;
-  onPrice: typeof setCatalogPrice;
-  onChangeStatus: typeof changeCatalogItemStatus;
-  onDelete: typeof deleteCatalogItem;
-  onChangeStructure: typeof changeCatalogItemStructure;
-}) {
-  const [editing, setEditing] = useState(false);
+  onClose,
+}: ItemActions & { onClose: () => void }) {
   const [nextStatus, setNextStatus] = useState<'ACTIVE' | 'INACTIVE'>(item.status);
   const [error, setError] = useState<ApiProblemError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -487,8 +472,7 @@ function ItemEditor({
         barcode: values.barcode.trim() || null,
         categoryId: values.categoryId || null,
       });
-
-      setEditing(false);
+      onClose();
       onReload();
     } catch (cause) {
       setError(explainCatalogError(cause));
@@ -502,8 +486,7 @@ function ItemEditor({
     setBusy(true);
     try {
       await onPrice(organizationId, item.id, item.version, values.price);
-
-      setEditing(false);
+      onClose();
       onReload();
     } catch (cause) {
       setError(explainCatalogError(cause));
@@ -534,8 +517,7 @@ function ItemEditor({
         baseUnit: values.baseUnit,
         ...(values.type === 'PRODUCT' ? { trackInventory: values.trackInventory } : { trackInventory: false }),
       });
-
-      setEditing(false);
+      onClose();
       onReload();
     } catch (cause) {
       setError(explainCatalogError(cause));
@@ -549,8 +531,7 @@ function ItemEditor({
     setBusy(true);
     try {
       await onDelete(organizationId, item.id, item.version);
-
-      setEditing(false);
+      onClose();
       onReload();
     } catch (cause) {
       setError(explainCatalogError(cause));
@@ -561,19 +542,11 @@ function ItemEditor({
 
   return (
     <div>
-      <button type="button" aria-expanded={editing} aria-controls={`product-editor-${item.id}`} disabled={busy} onClick={() => {
-        edit.reset({ name: item.name, sku: item.sku ?? '', barcode: item.barcode ?? '', categoryId: item.categoryId ?? '' });
-        price.reset({ price: item.price ?? '' });
-        structure.reset({ type: item.type, baseUnit: item.baseUnit, trackInventory: item.trackInventory });
-        setError(null);
-        setEditing(!editing);
-        setNextStatus(item.status);
-      }}><EntityAction label="Editar" name={item.name} /></button>
-      {editing ? <div id={`product-editor-${item.id}`} className={catalogStyles.editorBody}>
+      <div className={catalogStyles.editorBody}>
       <ErrorSummary error={error} />
       <p>Guardá cada apartado para aplicar sus cambios.</p>
         <form onSubmit={edit.handleSubmit(saveEdit)} noValidate>
-          <h3>Datos del producto</h3>
+          <h2>Datos del producto</h2>
           <p>
             {item.type === 'PRODUCT' ? 'Producto' : 'Servicio'} · {item.baseUnit === 'UNIT' ? 'Unidad' : 'Fraccionable'} · {item.trackInventory ? 'Control de inventario' : 'Sin control de inventario'}
           </p>
@@ -601,7 +574,7 @@ function ItemEditor({
           <button type="submit" disabled={busy}><EntityAction label="Guardar cambios" name={`de ${item.name}`} /></button>
         </form>
         <form onSubmit={price.handleSubmit(savePrice)} noValidate>
-          <h3>Precio de venta</h3>
+          <h2>Precio de venta</h2>
           <label htmlFor={`price-${item.id}`}>Precio nuevo de {item.name}</label>
           <input
             id={`price-${item.id}`}
@@ -613,7 +586,7 @@ function ItemEditor({
           <button type="submit" disabled={busy}><EntityAction label="Guardar precio" name={`de ${item.name}`} /></button>
         </form>
         <form onSubmit={structure.handleSubmit(saveStructure)} noValidate>
-          <h3>Estructura de {item.name}</h3>
+          <h2>Estructura de {item.name}</h2>
           <div className={styles.fields}>
             <div>
               <label htmlFor={`structure-type-${item.id}`}>Tipo estructural de {item.name}</label>
@@ -643,7 +616,7 @@ function ItemEditor({
           <button type="submit" disabled={busy}><EntityAction label="Guardar estructura" name={`de ${item.name}`} /></button>
         </form>
       <form onSubmit={event => { event.preventDefault(); void toggleStatus(); }}>
-        <h3>Disponibilidad</h3>
+        <h2>Disponibilidad</h2>
         <label htmlFor={`edit-status-${item.id}`}>Estado de {item.name}</label>
         <select id={`edit-status-${item.id}`} value={nextStatus} disabled={busy} onChange={event => setNextStatus(event.target.value === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE')}>
           <option value="ACTIVE">Activo</option>
@@ -660,13 +633,13 @@ function ItemEditor({
             <button type="button" onClick={() => void confirmDelete()} disabled={busy}>
               <EntityAction label="Confirmar eliminación" name={`de ${item.name}`} />
             </button>
-            <button type="button" onClick={() => setEditing(false)} disabled={busy}>
+            <button type="button" onClick={onClose} disabled={busy}>
               Cancelar
             </button>
           </div>
         </div>
       </details>
-      </div> : null}
+      </div>
     </div>
   );
 }

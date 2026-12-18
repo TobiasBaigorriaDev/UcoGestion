@@ -144,6 +144,17 @@ describe('read-only report datasets', () => {
     await container?.stop();
   });
 
+  it('lists how each sale was paid without repeating a method', async () => {
+    for (const [method, amount] of [['TRANSFER', 40], ['CASH', 30], ['CASH', 30]] as const) {
+      await ownerPool.query(`INSERT INTO sale_payments (id,organization_id,sale_id,method,applied_amount,
+        received_amount,change_amount,currency_code) VALUES ($1,$2,$3,$4,$5,$6,0,'ARS')`,
+      [randomUUID(), organizationId, saleId, method, amount, method === 'CASH' ? amount : null]);
+    }
+    const { items } = await reports.list(context(), 'sales', { limit: 25 });
+    expect(items.find((item) => item.id === saleId)?.paymentMethods).toEqual(['CASH', 'TRANSFER']);
+    expect(items.find((item) => item.id === cancelledSaleId)?.paymentMethods).toEqual([]);
+  });
+
   it('keeps cancelled sales visible, excludes them from net, and uses tenant-local dates', async () => {
     const all = await reports.list(context(), 'sales', { limit: 25 });
     expect(all.items).toEqual(expect.arrayContaining([

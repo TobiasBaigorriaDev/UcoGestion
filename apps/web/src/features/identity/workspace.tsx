@@ -16,6 +16,7 @@ import { loadUserManagement, UserManagement } from './user-management';
 import { BranchManagement, loadBranches } from './branch-management';
 import { CatalogReadView, loadCatalog } from '../catalog/catalog-read';
 import { CatalogInventoryNavigation, isCatalogInventoryPage } from '../catalog/catalog-inventory-navigation';
+import { CatalogTabsFallback, CatalogTabsProvider } from '../catalog/catalog-tabs';
 import { CatalogCategoryManagement, loadManagedCategories } from '../catalog/catalog-category-management';
 import { ExpenseCategoryManagement, loadExpenseCategories } from '../expenses/expense-category-management';
 import { CatalogItemManagement, loadManagedItems } from '../catalog/catalog-item-management';
@@ -190,7 +191,9 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
   const catalogBranchName = branches.data?.branches.find((branch) => branch.id === activeBranchId)?.name;
   if (requiresTimezone && settings.error) return <main><ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error : new ApiProblemError({status:0,code:'SETTINGS_LOAD_FAILED',message:'No pudimos cargar la zona horaria de la organización.'})} /><button type="button" onClick={() => void settings.refetch()}>Reintentar</button></main>;
   if (requiresTimezone && !settings.data) return <main><p role="status">Cargando zona horaria…</p></main>;
-  return <OrganizationTimezone.Provider value={settings.data?.timezone ?? 'UTC'}><AppShell organizations={organizations.map((item) => ({ id: item.organizationId, name: item.organizationName, branches: item.organizationId === activeId ? branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? [] : [] }))}
+  const catalogTabs = current && isCatalogInventoryPage(page)
+    ? <CatalogInventoryNavigation role={current.role} page={page} singleBranch={simple} /> : null;
+  return <OrganizationTimezone.Provider value={settings.data?.timezone ?? 'UTC'}><CatalogTabsProvider tabs={catalogTabs}><AppShell organizations={organizations.map((item) => ({ id: item.organizationId, name: item.organizationName, branches: item.organizationId === activeId ? branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? [] : [] }))}
     activeOrganizationId={activeId} activeBranchId={activeBranchId} onOrganizationChange={(id) => void changeOrganization(id)} onBranchChange={setActiveBranchId}
     navigation={navigation.groups} primaryNavigation={navigation.primary}
     compactNavigation={page === 'pos'} currentPath={workspaceCurrentPath(page, { simple })}>
@@ -201,8 +204,7 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
           : new ApiProblemError({ status: 0, code: 'STOCK_LOAD_FAILED', message: 'No pudimos cargar el stock de la sucursal.' })} />
         <button type="button" onClick={() => void catalogStocks.refetch()}>Reintentar stock</button>
       </> : null}
-      {current && isCatalogInventoryPage(page)
-        ? <CatalogInventoryNavigation role={current.role} page={page} singleBranch={simple} /> : null}
+      <CatalogTabsFallback />
       {page === 'offline' ? !activeBranchId || !current ? <p>Seleccioná una sucursal para preparar el POS offline.</p>
         : <OfflineWorkspace key={`${activeId}:${activeBranchId}`} organizationId={activeId} branchId={activeBranchId} role={current.role} />
       : page === 'reports' && current ? settings.error
@@ -350,5 +352,5 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
           role={current.role} timezone={settings.data.timezone} currency={settings.data.currency} branches={branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? []} />
           : <p role="status">Cargando zona horaria…</p>
         : <section><h1>{current?.organizationName}</h1><p>Organización activa.</p></section>}
-    </AppShell></OrganizationTimezone.Provider>;
+    </AppShell></CatalogTabsProvider></OrganizationTimezone.Provider>;
 }

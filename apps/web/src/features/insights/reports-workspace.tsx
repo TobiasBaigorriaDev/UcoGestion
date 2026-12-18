@@ -1,50 +1,64 @@
 'use client';
 
-import { formatMoney } from '../../lib/format';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { saleCodeFromId, sumMoney } from '@uconext/shared';
 
 import { ErrorSummary } from '../../components/error-summary';
+import { NavIcon } from '../../components/nav-icons';
+import { DonutChart } from '../../components/section/donut-chart';
+import { Choices, FilterSelect, Metrics, PageHeader, Pill, sectionStyles as ui, type Tone } from '../../components/section/section';
 import { ApiProblemError } from '../../lib/api/client';
+import { formatMoney, paymentMethodLabel } from '../../lib/format';
 import { formatStockQuantity } from '../../lib/format-stock-quantity';
-import { downloadReportCsv, loadReport, loadReportExport, queueReportExport,
-  type ReportDataset, type ReportFilters, type ReportPage } from './insights-api';
-import type { ReportExport } from './insights-api';
-import styles from './insights.module.css';
-import reportStyles from './reports-workspace.module.css';
+import { averageMoney } from '../../lib/money-average';
 import { dashboardPeriodRange, dashboardRangeLabel, type DashboardPreset } from './dashboard-presentation';
+import { downloadReportCsv, loadDashboard, loadReport, loadReportExport, queueReportExport, startOfDayInTimezone,
+  type DashboardData, type DashboardFilters, type ReportDataset, type ReportExport, type ReportFilters, type ReportPage } from './insights-api';
 import { buildReportTrends, loadReportChartRows, reportChartRange, reportRangeFilters } from './report-trends';
+import reportStyles from './reports-workspace.module.css';
 import { TrendChart } from './trend-chart';
 
 type Role = 'OWNER' | 'ADMIN' | 'CASHIER' | 'EMPLOYEE';
-const labels: Record<ReportDataset, string> = { sales: 'Ventas', inventory: 'Inventario actual',
-  'inventory-movements': 'Movimientos de inventario', cash: 'Caja', purchases: 'Compras', expenses: 'Gastos' };
-const fields: Record<ReportDataset, readonly string[]> = {
-  sales: ['branchId', 'occurredAt', 'status', 'total', 'currencyCode'],
-  inventory: ['branchId', 'name', 'quantity', 'minimum', 'lowStock'],
-  'inventory-movements': ['branchId', 'occurredAt', 'itemName', 'delta', 'effectKind'],
-  cash: ['branchId', 'openedAt', 'status', 'expectedCash', 'difference'],
-  purchases: ['branchId', 'occurredAt', 'status', 'total', 'currencyCode'],
-  expenses: ['branchId', 'occurredAt', 'status', 'amount', 'currencyCode'],
+type Period = DashboardPreset | 'custom' | 'all';
+type Row = ReportPage['items'][number];
+const labels: Record<ReportDataset, string> = { sales: 'Ventas', expenses: 'Gastos', purchases: 'Compras', cash: 'Caja',
+  inventory: 'Inventario actual', 'inventory-movements': 'Movimientos de inventario' };
+const periods: readonly { value: Period; label: string }[] = [{ value: 'day', label: 'Hoy' }, { value: 'week', label: 'Esta semana' },
+  { value: 'month', label: 'Este mes' }, { value: 'custom', label: 'Personalizado' }, { value: 'all', label: 'Todo el historial' }];
+/** Headline figures of the datasets that add up to an amount. */
+const figures: Partial<Record<ReportDataset, readonly [total: string, count: string, average: string]>> = {
+  sales: ['Total vendido', 'Operaciones vigentes', 'Ticket promedio'],
+  expenses: ['Total gastado', 'Gastos vigentes', 'Gasto promedio'],
+  purchases: ['Total comprado', 'Compras vigentes', 'Compra promedio'],
 };
-const columnLabels: Record<string, string> = { branchId: 'Sucursal', occurredAt: 'Fecha', status: 'Estado',
-  total: 'Total', currencyCode: 'Moneda', name: 'Ítem', quantity: 'Cantidad', minimum: 'Mínimo',
-  lowStock: 'Stock bajo', itemId: 'ID de ítem', itemName: 'Ítem', delta: 'Cambio',
-  effectKind: 'Efecto', openedAt: 'Apertura', expectedCash: 'Efectivo esperado',
-  difference: 'Diferencia', amount: 'Importe' };
+type Column = { field: string; label: string; number?: boolean };
+const when: Column = { field: 'occurredAt', label: 'Fecha y hora' };
+const state: Column = { field: 'status', label: 'Estado' };
+const columns: Record<ReportDataset, readonly Column[]> = {
+  sales: [when, { field: 'reference', label: 'Referencia' }, { field: 'paymentMethods', label: 'Medio de pago' }, state, { field: 'total', label: 'Importe', number: true }],
+  expenses: [when, { field: 'concept', label: 'Concepto' }, { field: 'categoryName', label: 'Categoría' }, { field: 'method', label: 'Medio de pago' }, state,
+    { field: 'amount', label: 'Importe', number: true }],
+  purchases: [when, state, { field: 'total', label: 'Importe', number: true }],
+  cash: [{ field: 'openedAt', label: 'Apertura' }, state, { field: 'expectedCash', label: 'Efectivo esperado', number: true },
+    { field: 'difference', label: 'Diferencia', number: true }],
+  inventory: [{ field: 'name', label: 'Ítem' }, { field: 'quantity', label: 'Cantidad', number: true }, { field: 'minimum', label: 'Mínimo', number: true },
+    { field: 'lowStock', label: 'Stock bajo' }],
+  'inventory-movements': [when, { field: 'itemName', label: 'Ítem' }, { field: 'effectKind', label: 'Efecto' }, { field: 'delta', label: 'Cambio', number: true }],
+};
 const statuses: Partial<Record<ReportDataset, readonly string[]>> = {
   sales: ['CONFIRMED', 'CANCELLED'], cash: ['OPEN', 'CLOSING', 'CONFLICTED', 'CLOSED',
     'CLOSED_CONFLICT_RESOLVED', 'CLOSED_WITH_UNRECOVERED_DEVICE'],
   purchases: ['PENDING_PAYMENT', 'PAID', 'CANCELLED'], expenses: ['CONFIRMED', 'CANCELLED'],
 };
-const statusLabels: Record<string, string> = { CONFIRMED: 'Confirmada', CANCELLED: 'Anulada',
+const statusLabels: Record<string, string> = { CONFIRMED: 'Vigente', CANCELLED: 'Anulada',
   PENDING_PAYMENT: 'Pendiente de pago', PAID: 'Pagada', OPEN: 'Abierta', CLOSING: 'En cierre',
   CONFLICTED: 'En conflicto', CLOSED: 'Cerrada', CLOSED_CONFLICT_RESOLVED: 'Cerrada tras conciliación',
   CLOSED_WITH_UNRECOVERED_DEVICE: 'Cerrada con dispositivo irrecuperable' };
 function allowedDatasets(role: Role): ReportDataset[] {
   if (role === 'CASHIER') return ['sales', 'cash'];
   if (role === 'EMPLOYEE') return ['inventory', 'inventory-movements'];
-  return ['sales', 'inventory', 'inventory-movements', 'cash', 'purchases', 'expenses'];
+  return ['sales', 'expenses', 'purchases', 'cash', 'inventory', 'inventory-movements'];
 }
 function display(value: unknown): string {
   if (value === true) return 'Sí';
@@ -61,22 +75,46 @@ function inventoryEffect(value: unknown): { label: string; direction?: 'increase
     default: return { label: '—' };
   }
 }
-function displayField(field: string, value: unknown, timezone: string): string {
-  if (typeof value === 'string' && (field === 'occurredAt' || field === 'openedAt')) {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString('es-AR', { timeZone: timezone });
+function statusTone(status: unknown): Tone {
+  if (status === 'CANCELLED' || status === 'CONFLICTED') return 'danger';
+  if (status === 'PENDING_PAYMENT' || status === 'CLOSING') return 'warning';
+  return status === 'CONFIRMED' || status === 'PAID' || status === 'OPEN' ? 'success' : 'neutral';
+}
+function paymentMethods(item: Row): string {
+  if (!Array.isArray(item.paymentMethods)) return '—';
+  const methods = item.paymentMethods.filter(method => typeof method === 'string');
+  if (methods.length) return methods.map(paymentMethodLabel).join(' + ');
+  return item.total === '0.00' ? 'Sin cobro' : 'A cuenta';
+}
+function renderField(field: string, item: Row, timezone: string): ReactNode {
+  const value = item[field];
+  switch (field) {
+    case 'reference': try { return saleCodeFromId(item.id); } catch { return item.id; }
+    case 'paymentMethods': return paymentMethods(item);
+    case 'method': return typeof value === 'string' ? paymentMethodLabel(value) : '—';
+    case 'status': return <Pill tone={statusTone(value)}>{typeof value === 'string' ? statusLabels[value] ?? value : '—'}</Pill>;
+    case 'effectKind': return <span className={reportStyles.effect} data-direction={inventoryEffect(value).direction}>{inventoryEffect(value).label}</span>;
+    case 'quantity': case 'minimum': case 'delta': return typeof value === 'string' ? formatStockQuantity(value) : '—';
+    case 'total': case 'amount': case 'expectedCash': case 'difference':
+      return typeof value === 'string' ? formatMoney(value, String(item.currencyCode ?? 'ARS')) : '—';
+    case 'occurredAt': case 'openedAt': {
+      const date = new Date(typeof value === 'string' ? value : '');
+      return Number.isNaN(date.getTime()) ? display(value) : date.toLocaleString('es-AR', { timeZone: timezone,
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    }
+    default: return display(value);
   }
-  if (field === 'status' && typeof value === 'string') return statusLabels[value] ?? value;
-  return display(value);
 }
 
 export function ReportsWorkspace({ organizationId, role, branches, timezone, load = loadReport,
-  queueExport = queueReportExport, loadExport = loadReportExport, downloadCsv = downloadReportCsv, now }: {
+  queueExport = queueReportExport, loadExport = loadReportExport, downloadCsv = downloadReportCsv,
+  loadSummary = loadDashboard, now }: {
   organizationId: string; role: Role; branches: readonly { id: string; name: string }[]; timezone: string;
   load?: (organizationId: string, dataset: ReportDataset, filters: ReportFilters) => Promise<ReportPage>;
   queueExport?: (organizationId: string, dataset: ReportDataset, filters: Omit<ReportFilters, 'cursor'>, key: string) => Promise<ReportExport>;
   loadExport?: (organizationId: string, id: string) => Promise<ReportExport>;
   downloadCsv?: (organizationId: string, dataset: ReportDataset, filters: Omit<ReportFilters, 'cursor'>) => Promise<void>;
+  loadSummary?: (organizationId: string, filters: DashboardFilters) => Promise<DashboardData>;
   now?: Date;
 }) {
   const datasets = allowedDatasets(role);
@@ -89,8 +127,9 @@ export function ReportsWorkspace({ organizationId, role, branches, timezone, loa
     document.addEventListener('visibilitychange', update);
     return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', update); };
   }, [now]);
-  const initialRange = dashboardPeriodRange('day', timezone, clock);
-  const [period, setPeriod] = useState<DashboardPreset | 'custom' | 'all'>('day');
+  const initialRange = dashboardPeriodRange('month', timezone, clock);
+  const [period, setPeriod] = useState<Period>('month');
+  const [measure, setMeasure] = useState<'amount' | 'count'>('amount');
   const [draft, setDraft] = useState({ branchId: '', from: initialRange.from, to: initialRange.through, status: '', lowStock: '' });
   const [filters, setFilters] = useState<ReportFilters>(() => datasets[0] === 'inventory' ? {} : reportRangeFilters(initialRange));
   const [exportId, setExportId] = useState<string | null>(null);
@@ -112,11 +151,34 @@ export function ReportsWorkspace({ organizationId, role, branches, timezone, loa
   const chart = useQuery({ queryKey: ['report-chart', organizationId, dataset, filters],
     enabled: dataset !== 'inventory' && !!range,
     queryFn: async ({ signal }) => {
-      const rows = await loadReportChartRows(load, organizationId, dataset, filters, signal);
+      const rows = await loadReportChartRows(load, organizationId, dataset, { ...filters, limit: '100' }, signal);
       if (range) buildReportTrends(rows, dataset, range, timezone, clock);
       return rows;
     }, retry: false });
   const trends = chart.data && !chart.error && range ? buildReportTrends(chart.data, dataset, range, timezone, clock) : null;
+  const manager = role === 'OWNER' || role === 'ADMIN';
+  // The summary knows how sales were paid, and their figures when the period is too long to chart.
+  const summary = useQuery({ queryKey: ['report-summary', organizationId, filters.branchId, filters.from, filters.to],
+    enabled: dataset === 'sales' && (manager || !range), retry: false,
+    queryFn: () => loadSummary(organizationId, { ...(filters.branchId ? { branchId: filters.branchId } : {}),
+      ...(filters.from ? { from: startOfDayInTimezone(filters.from, timezone) } : {}),
+      ...(filters.to ? { to: startOfDayInTimezone(filters.to, timezone) } : {}) }) });
+  const monetary = figures[dataset];
+  const net = query.data?.pages[0]?.net;
+  const currency = String(items[0]?.currencyCode ?? 'ARS');
+  const totals = !monetary ? [] : trends ? trends.amounts.map(series => ({ currency: series.currency, amount: sumMoney(series.values) }))
+    : net !== undefined ? [{ currency, amount: net }] : [];
+  const salesSummary = dataset === 'sales' && summary.data && summary.data.role !== 'EMPLOYEE' ? summary.data : null;
+  const count = trends ? trends.counts.reduce((sum, value) => sum + Number(value), 0)
+    : range || !salesSummary ? null : filters.status === 'CANCELLED' ? 0 : salesSummary.sales.count;
+  const single = totals.length === 1 ? totals[0] : undefined;
+  const average = single && count ? averageMoney(single.amount, count) : null;
+  const methods = salesSummary && 'paymentMethods' in salesSummary && filters.status !== 'CANCELLED'
+    ? salesSummary.paymentMethods.map(method => ({ id: method.method, label: paymentMethodLabel(method.method), amount: method.total })) : [];
+  const categorySlices = dataset === 'expenses' && trends && single ? trends.categories.filter(category => category.currency === single.currency)
+    .map(category => ({ id: category.id, label: category.name, amount: sumMoney(category.values) })) : [];
+  const slices = (dataset === 'sales' ? methods : categorySlices).filter(slice => /[1-9]/.test(slice.amount) && !slice.amount.startsWith('-'));
+  const visibleColumns: readonly Column[] = branches.length > 1 ? [...columns[dataset].slice(0, 1), { field: 'branchId', label: 'Sucursal' }, ...columns[dataset].slice(1)] : columns[dataset];
   const appliedLabel = dataset === 'inventory' ? 'Estado actual' : range ? dashboardRangeLabel(range) : filters.from && filters.to
     ? dashboardRangeLabel({ from: filters.from, through: new Date(Date.parse(filters.to) - 86_400_000).toISOString().slice(0, 10) }) : 'Todo el historial';
   function applyDraft(next: typeof draft, choice = period) {
@@ -160,72 +222,91 @@ export function ReportsWorkspace({ organizationId, role, branches, timezone, loa
     } catch (error) { setExportError(error instanceof ApiProblemError ? error.message : 'No pudimos iniciar la exportación PDF. Intentá nuevamente.'); }
     finally { setBusy(null); }
   }
-  return <div className={styles.workspace}>
-    <header className={styles.heading}><h1>Reportes</h1><p>Explorá la evolución de tu negocio y descargá los datos que necesitás.</p></header>
-    <form className={reportStyles.filters} onSubmit={submit}>
+  const apply = (patch: Partial<typeof draft>) => {
+    const next = { ...draft, ...patch };
+    setDraft(next);
+    if (!invalidPeriod) applyDraft(next);
+  };
+  const showAmounts = !!monetary && measure === 'amount';
+  return <div className={ui.page}>
+    <PageHeader title="Reportes" subtitle="Explorá la evolución de tu negocio y descargá los datos que necesitás.">
+      <button className={ui.secondary} type="button" disabled={busy !== null || invalidPeriod} onClick={() => void pdf()}>
+        <NavIcon name="file" className={ui.buttonIcon} />{busy === 'pdf' ? 'Solicitando…' : 'Generar PDF'}</button>
+      <button className={ui.primary} type="button" disabled={busy !== null || invalidPeriod} onClick={() => void csv()}>
+        <NavIcon name="download" className={ui.buttonIcon} />{busy === 'csv' ? 'Descargando…' : 'Exportar CSV'}</button>
+    </PageHeader>
+    {exportError && <p role="alert">{exportError}</p>}
+    {exportId && <div aria-live="polite" className={`${ui.status} ${reportStyles.export}`}><p>Exportación PDF: {exportStatus.data?.status ?? 'Consultando estado…'}</p>
+      {exportStatus.error && <><p role="alert">No pudimos consultar la exportación.</p><button type="button" className={ui.secondary} onClick={() => void exportStatus.refetch()}>Reintentar consulta</button></>}
+      {exportStatus.data?.errorCode && <p role="alert">La exportación falló ({exportStatus.data.errorCode}). Revisá los filtros e intentá nuevamente.</p>}
+      {exportStatus.data?.status === 'EXPIRED' && <p>El archivo venció. Generá otra exportación.</p>}
+      {exportStatus.data?.url && <a href={exportStatus.data.url} target="_blank" rel="noopener noreferrer">Descargar PDF listo</a>}
+    </div>}
+    <div className={reportStyles.bar}>
+      <Choices variant="tabs" label="Tipo de reporte" value={dataset} options={datasets.map(value => ({ value, label: labels[value] }))} onChange={switchDataset} />
       <div className={reportStyles.controls}>
-      <div className={styles.field}><label htmlFor="report-dataset">Tipo de reporte</label><select id="report-dataset" value={dataset} onChange={(event) => switchDataset(event.target.value as ReportDataset)}>{datasets.map((value) => <option key={value} value={value}>{labels[value]}</option>)}</select></div>
-      {branches.length > 1 && <div className={styles.field}><label htmlFor="report-branch">Sucursal</label><select id="report-branch" value={draft.branchId} onChange={(event) => setDraft({ ...draft, branchId: event.target.value })}><option value="">Todas las autorizadas</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>}
-      {statuses[dataset] && <div className={styles.field}><label htmlFor="report-status">Estado</label><select id="report-status" value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}><option value="">Todos</option>{statuses[dataset]?.map((value) => <option key={value} value={value}>{statusLabels[value] ?? value}</option>)}</select></div>}
-      {dataset === 'inventory' && <div className={styles.field}><label htmlFor="report-low-stock">Stock bajo</label><select id="report-low-stock" value={draft.lowStock} onChange={(event) => setDraft({ ...draft, lowStock: event.target.value })}><option value="">Todos</option><option value="true">Solo stock bajo</option><option value="false">Sin stock bajo</option></select></div>}
+        {branches.length > 1 && <FilterSelect id="report-branch" label="Sucursal" value={draft.branchId} onChange={branchId => apply({ branchId })}
+          options={[{ value: '', label: 'Todas las sucursales' }, ...branches.map(branch => ({ value: branch.id, label: branch.name }))]} />}
+        {statuses[dataset] && <FilterSelect id="report-status" label="Estado" value={draft.status} onChange={status => apply({ status })}
+          options={[{ value: '', label: 'Todos los estados' }, ...(statuses[dataset] ?? []).map(value => ({ value, label: statusLabels[value] ?? value }))]} />}
+        {dataset === 'inventory' ? <FilterSelect id="report-low-stock" label="Stock bajo" value={draft.lowStock} onChange={lowStock => apply({ lowStock })}
+          options={[{ value: '', label: 'Todo el stock' }, { value: 'true', label: 'Solo stock bajo' }, { value: 'false', label: 'Sin stock bajo' }]} />
+          : <FilterSelect id="report-period" label="Período del reporte" value={period} options={periods}
+            onChange={value => { const choice = periods.find(item => item.value === value); if (choice) choosePeriod(choice.value); }} />}
       </div>
-      {dataset !== 'inventory' && <div className={reportStyles.period} role="group" aria-label="Período del reporte">
-        {([{ key: 'day', label: 'Hoy' }, { key: 'week', label: 'Esta semana' }, { key: 'month', label: 'Este mes' },
-          { key: 'custom', label: 'Personalizado' }, { key: 'all', label: 'Todo el historial' }] as const).map(item =>
-          <button key={item.key} type="button" aria-pressed={period === item.key} onClick={() => choosePeriod(item.key)}>{item.label}</button>)}
-      </div>}
-      <div className={reportStyles.controls}>
-      {dataset !== 'inventory' && period === 'custom' && <><div className={styles.field}><label htmlFor="report-from">Desde</label><input id="report-from" type="date" required value={draft.from} aria-invalid={invalidPeriod} aria-describedby={invalidPeriod ? 'report-period-error' : undefined} onChange={(event) => setDraft({ ...draft, from: event.target.value })} /></div>
-      <div className={styles.field}><label htmlFor="report-to">Hasta</label><input id="report-to" type="date" required value={draft.to} aria-invalid={invalidPeriod} aria-describedby={invalidPeriod ? 'report-period-error' : undefined} onChange={(event) => setDraft({ ...draft, to: event.target.value })} /></div></>}
-      <button className={styles.button} type="submit" disabled={invalidPeriod}>Aplicar filtros</button>
-      <p className={reportStyles.note}>{dataset === 'inventory' ? 'El inventario refleja el stock actual; no un período histórico.' : 'Las fechas incluyen el día completo.'}</p>
-      </div>
-    </form>
+    </div>
+    {dataset !== 'inventory' && period === 'custom' && <form className={`${ui.card} ${ui.filters}`} onSubmit={submit}>
+      <div className={ui.field}><label htmlFor="report-from">Desde</label><input id="report-from" type="date" required value={draft.from} aria-invalid={invalidPeriod} aria-describedby={invalidPeriod ? 'report-period-error' : undefined} onChange={(event) => setDraft({ ...draft, from: event.target.value })} /></div>
+      <div className={ui.field}><label htmlFor="report-to">Hasta</label><input id="report-to" type="date" required value={draft.to} aria-invalid={invalidPeriod} aria-describedby={invalidPeriod ? 'report-period-error' : undefined} onChange={(event) => setDraft({ ...draft, to: event.target.value })} /></div>
+      <button className={ui.primary} type="submit" disabled={invalidPeriod}>Aplicar filtros</button>
+    </form>}
     {invalidPeriod && <p id="report-period-error" role="alert">Elegí ambas fechas. Hasta debe ser igual o posterior a Desde.</p>}
-    {dataset !== 'inventory' && <section className={styles.section} aria-labelledby="report-trends-heading">
-      <div className={reportStyles.resultHeader}><h2 id="report-trends-heading">Evolución de {labels[dataset].toLocaleLowerCase('es')}</h2><p>{appliedLabel}</p></div>
-      <p className={reportStyles.note}>Cantidad de registros{['sales', 'purchases', 'expenses'].includes(dataset) ? ' e importe neto, sin operaciones anuladas' : ''} {range?.from === range?.through ? 'por hora' : 'por día'}. Los períodos en curso llegan hasta el presente.</p>
-      {!range && <p>Los gráficos admiten hasta 31 días. Elegí un período más corto para ver la evolución; el reporte y las exportaciones siguen disponibles.</p>}
-      {range && chart.isPending && <p role="status">Cargando gráficos…</p>}
-      {range && chart.error && <><p role="alert">{chart.error instanceof Error ? chart.error.message : 'No pudimos cargar los gráficos.'}</p><button className={reportStyles.secondary} type="button" onClick={() => void chart.refetch()}>Reintentar gráficos</button></>}
-      {trends && (trends.labels.length ? <>
-        {!chart.data?.length ? <p className={reportStyles.empty}>Sin operaciones para este período.</p> : <div className={reportStyles.charts}>
-          {trends.amounts.map(series => <TrendChart key={series.currency} headingLevel={3}
+    <p className={ui.note}>{dataset === 'inventory' ? 'El inventario refleja el stock actual; no un período histórico.' : appliedLabel}{monetary ? ' · Los totales excluyen anulaciones' : ''}</p>
+    {monetary && <Metrics label={`Resumen de ${labels[dataset].toLocaleLowerCase('es')}`} items={[
+      { label: monetary[0], icon: 'card', value: totals.length ? totals.map(total => formatMoney(total.amount, total.currency)).join(' · ') : trends ? formatMoney('0.00', currency) : '—' },
+      { label: monetary[1], icon: 'receipt', value: count ?? '—' },
+      { label: monetary[2], icon: 'chart', value: single && average ? formatMoney(average, single.currency) : '—' }]} />}
+    {dataset !== 'inventory' && <div className={ui.split}>
+      <section className={`${ui.card} ${ui.padded}`} aria-labelledby="report-trends-heading">
+        <div className={ui.cardHeader}><h2 id="report-trends-heading">Evolución de {labels[dataset].toLocaleLowerCase('es')}</h2>
+          {monetary ? <Choices variant="segment" label="Medida del gráfico" value={measure} options={[{ value: 'amount', label: 'Importe' }, { value: 'count', label: 'Cantidad' }]} onChange={setMeasure} /> : null}</div>
+        {!range && <p className={ui.note}>Los gráficos admiten hasta 31 días. Elegí un período más corto para ver la evolución; el reporte y las exportaciones siguen disponibles.</p>}
+        {range && chart.isPending && <p role="status">Cargando gráficos…</p>}
+        {range && chart.error && <><p role="alert">{chart.error instanceof Error ? chart.error.message : 'No pudimos cargar los gráficos.'}</p><button className={ui.secondary} type="button" onClick={() => void chart.refetch()}>Reintentar gráficos</button></>}
+        {trends && (!trends.labels.length ? <p className={ui.note}>El período seleccionado todavía no empezó.</p>
+          : !chart.data?.length || showAmounts && !trends.amounts.length ? <p className={reportStyles.empty}>Sin operaciones para este período.</p>
+          : showAmounts ? trends.amounts.map(series => <TrendChart key={series.currency} headingLevel={3} hideHeading={trends.amounts.length === 1}
             title={dataset === 'expenses' ? `Gastos por categoría · ${series.currency}` : `Importe neto · ${series.currency}`} currency={series.currency}
-            labels={trends.labels} values={series.values} display={series.values.map(value => `${formatMoney(value, series.currency)}`)}
+            labels={trends.labels} values={series.values} display={series.values.map(value => formatMoney(value, series.currency))}
             {...(dataset === 'expenses' ? { series: trends.categories.filter(category => category.currency === series.currency).map(category => ({
               id: category.id, name: category.name, values: category.values,
-              display: category.values.map(value => `${formatMoney(value, series.currency)}`),
-            })) } : {})} />)}
-          <TrendChart headingLevel={3} title={dataset === 'cash' ? 'Sesiones de caja' : dataset === 'inventory-movements' ? 'Movimientos de inventario' : 'Operaciones no anuladas'}
-            labels={trends.labels} values={trends.counts} display={trends.counts} />
-        </div>}</> : <p>El período seleccionado todavía no empezó.</p>)}
-    </section>}
+              display: category.values.map(value => formatMoney(value, series.currency)),
+            })) } : {})} />)
+          : <TrendChart headingLevel={3} hideHeading title={dataset === 'cash' ? 'Sesiones de caja' : dataset === 'inventory-movements' ? 'Movimientos de inventario' : 'Operaciones no anuladas'}
+            labels={trends.labels} values={trends.counts} display={trends.counts} />)}
+      </section>
+      {slices.length ? <section className={`${ui.card} ${ui.padded} ${reportStyles.share}`} aria-labelledby="report-share-heading">
+        <h2 id="report-share-heading">{dataset === 'sales' ? 'Medios de pago' : 'Por categoría'}</h2>
+        <DonutChart label={dataset === 'sales' ? 'Importe por medio de pago' : 'Importe por categoría'} slices={slices} currency={single?.currency ?? currency}
+          caption={['100%', dataset === 'sales' ? 'de lo cobrado' : 'del importe']} />
+      </section> : dataset === 'sales' && manager && summary.error ? <section className={`${ui.card} ${ui.padded} ${reportStyles.share}`} aria-labelledby="report-share-heading">
+        <h2 id="report-share-heading">Medios de pago</h2><p className={ui.note}>No pudimos cargar los medios de pago.</p>
+        <button className={ui.secondary} type="button" onClick={() => void summary.refetch()}>Reintentar medios de pago</button>
+      </section> : null}
+    </div>}
     {query.isPending && <p role="status">Cargando reporte…</p>}
-    {query.error && <><ErrorSummary error={query.error instanceof ApiProblemError ? query.error : new ApiProblemError({ status: 0, code: 'REPORT_LOAD_FAILED', message: 'No pudimos cargar el reporte. Intentá nuevamente.' })} /><button type="button" className={styles.button} onClick={() => void query.refetch()}>Reintentar</button></>}
-    {query.data && !query.error && <section className={styles.section}>
-      <div className={reportStyles.resultHeader}><h2>{labels[dataset]}</h2><p>{appliedLabel} · {items.length} registros cargados</p></div>
-      {query.data.pages[0]?.net !== undefined && <p>Importe neto: <strong>{formatMoney(query.data.pages[0].net, String(items[0]?.currencyCode ?? 'ARS'))}</strong>. Las operaciones anuladas permanecen visibles con su estado.</p>}
-      {items.length ? <div className={styles.tableWrap}><table className={`${styles.table} ${reportStyles.table}`}><caption>Registros del reporte con los filtros aplicados</caption><thead><tr>{fields[dataset].map((field) => <th scope="col" key={field}>{columnLabels[field]}</th>)}</tr></thead><tbody>{items.map((item) => <tr key={`${item.branchId}:${item.id}`}>{fields[dataset].map((field) => <td key={field} data-label={columnLabels[field]}>{field === 'branchId' ? branches.find((branch) => branch.id === item.branchId)?.name ?? item.branchId
-        : field === 'status' ? <span className={reportStyles.status} data-cancelled={item.status === 'CANCELLED'}>{displayField(field, item[field], timezone)}</span>
-        : field === 'effectKind' ? <span className={reportStyles.effect} data-direction={inventoryEffect(item[field]).direction}>{inventoryEffect(item[field]).label}</span>
-        : ['quantity', 'minimum', 'delta'].includes(field) && typeof item[field] === 'string'
-          ? formatStockQuantity(item[field])
-        : (field === 'total' || field === 'amount' || field === 'expectedCash' || field === 'difference') && typeof item[field] === 'string' ? formatMoney(item[field], String(item.currencyCode ?? 'ARS'))
-        : displayField(field, item[field], timezone)}</td>)}</tr>)}</tbody></table></div> : <p>Sin registros para los filtros elegidos.</p>}
-      {query.hasNextPage && <button type="button" className={styles.button} disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>{query.isFetchingNextPage ? 'Cargando…' : 'Cargar más registros'}</button>}
+    {query.error && <><ErrorSummary error={query.error instanceof ApiProblemError ? query.error : new ApiProblemError({ status: 0, code: 'REPORT_LOAD_FAILED', message: 'No pudimos cargar el reporte. Intentá nuevamente.' })} /><div><button type="button" className={ui.secondary} onClick={() => void query.refetch()}>Reintentar</button></div></>}
+    {query.data && !query.error && <section className={ui.tableCard} aria-labelledby="report-rows-heading">
+      <div className={ui.cardHeader}><h2 id="report-rows-heading">Detalle de {labels[dataset].toLocaleLowerCase('es')}</h2>
+        <p>{query.hasNextPage ? chart.data && !chart.error ? `${items.length} de ${chart.data.length} registros` : `${items.length} registros cargados`
+          : `${items.length} ${items.length === 1 ? 'registro' : 'registros'}`}</p></div>
+      {items.length ? <table className={ui.table}><caption>Registros del reporte con los filtros aplicados</caption>
+        <thead><tr>{visibleColumns.map(column => <th scope="col" key={column.field} className={column.number ? ui.number : undefined}>{column.label}</th>)}</tr></thead>
+        <tbody>{items.map(item => <tr key={`${item.branchId}:${item.id}`} data-muted={item.status === 'CANCELLED'}>{visibleColumns.map(column =>
+          <td key={column.field} data-label={column.label} className={column.number ? `${ui.number} ${ui.strong}` : undefined}>{column.field === 'branchId'
+            ? branches.find(branch => branch.id === item.branchId)?.name ?? item.branchId : renderField(column.field, item, timezone)}</td>)}</tr>)}</tbody></table>
+        : <div className={ui.empty}><p>Sin registros para los filtros elegidos.</p></div>}
+      {query.hasNextPage && <div className={ui.footer}><button type="button" className={ui.link} disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>{query.isFetchingNextPage ? 'Cargando…' : 'Cargar más registros'}</button></div>}
     </section>}
-    <section className={styles.section}><div className={reportStyles.export}><div><h2>Exportar datos filtrados</h2><p>{appliedLabel}. Se exportan todos los registros autorizados del período.</p></div><div className={styles.actions}>
-      <button className={reportStyles.secondary} type="button" disabled={busy !== null || invalidPeriod} onClick={() => void csv()}>{busy === 'csv' ? 'Descargando…' : 'Descargar CSV'}</button>
-      <button className={reportStyles.secondary} type="button" disabled={busy !== null || invalidPeriod} onClick={() => void pdf()}>{busy === 'pdf' ? 'Solicitando…' : 'Generar PDF'}</button>
-    </div></div>
-      {exportError && <p role="alert">{exportError}</p>}
-      {exportId && <div aria-live="polite"><p>Exportación PDF: {exportStatus.data?.status ?? 'Consultando estado…'}</p>
-        {exportStatus.error && <><p role="alert">No pudimos consultar la exportación.</p><button type="button" className={styles.button} onClick={() => void exportStatus.refetch()}>Reintentar consulta</button></>}
-        {exportStatus.data?.errorCode && <p role="alert">La exportación falló ({exportStatus.data.errorCode}). Revisá los filtros e intentá nuevamente.</p>}
-        {exportStatus.data?.status === 'EXPIRED' && <p>El archivo venció. Generá otra exportación.</p>}
-        {exportStatus.data?.url && <a className={styles.link} href={exportStatus.data.url} target="_blank" rel="noopener noreferrer">Descargar PDF listo</a>}
-      </div>}
-    </section>
   </div>;
 }

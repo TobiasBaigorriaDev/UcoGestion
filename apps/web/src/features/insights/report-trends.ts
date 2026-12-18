@@ -11,6 +11,13 @@ export function reportRangeFilters(range: DashboardRange): Pick<ReportFilters, '
   return { from: range.from, to: end.toISOString().slice(0, 10) };
 }
 
+/** Reports read `to` as exclusive, while people mean the whole last day. Either end can stay open. */
+export function openRangeFilters({ from, to }: { from: string; to: string }): Pick<ReportFilters, 'from' | 'to'> {
+  if (from && to) return reportRangeFilters({ from, through: to });
+  const end = to ? reportRangeFilters({ from: to, through: to }).to : undefined;
+  return { ...(from ? { from } : {}), ...(end ? { to: end } : {}) };
+}
+
 export function reportChartRange(filters: ReportFilters): DashboardRange | null {
   if (!filters.from || !filters.to) return null;
   const length = (Date.parse(filters.to) - Date.parse(filters.from)) / 86_400_000;

@@ -24,7 +24,8 @@ const detailSchema = z.object({ id: z.string(), branchId: z.string(), status: z.
   payments: z.array(z.object({ method: z.string(), amount: z.string(), change: z.string() })) });
 export type SaleDetail = z.infer<typeof detailSchema>;
 const historySchema = z.object({ items: z.array(detailSchema.pick({ id: true, status: true,
-  total: true, currency: true, confirmedAt: true }).extend({ branchId: z.string().optional() })),
+  total: true, currency: true, confirmedAt: true }).extend({ branchId: z.string().optional(),
+    paymentMethods: z.array(z.string()).optional() })),
   nextCursor: z.string().nullable() });
 export type SaleHistoryFilters = { from?: string; to?: string; status?: 'CONFIRMED' | 'CANCELLED' };
 const trendsSchema = z.object({ currency: z.string(), points: z.array(z.object({

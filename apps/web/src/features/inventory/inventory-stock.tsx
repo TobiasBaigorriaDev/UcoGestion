@@ -7,6 +7,7 @@ import { ApiProblemError } from '../../lib/api/client';
 import { formatStockQuantity } from '../../lib/format-stock-quantity';
 import type { StockItem } from './inventory-api';
 import { saveStockThreshold } from './inventory-api';
+import { CatalogTabs } from '../catalog/catalog-tabs';
 import styles from '../identity/management.module.css';
 import { EntityAction } from '../../components/entity-action';
 
@@ -53,6 +54,7 @@ export function InventoryStock({ compact = false, organizationId, role, branches
   return <section className={styles.page} aria-label={compact ? "Mínimo de stock" : undefined} aria-labelledby={compact ? undefined : "inventory-heading"}>
     {!compact ? <><header className={styles.heading}><h1 id="inventory-heading">Stock por sucursal</h1>
       <p>Consultá existencias, mínimos y productos que necesitan reposición.</p></header>
+    <CatalogTabs />
     <div className={styles.panel}><label htmlFor="stock-branch">Sucursal</label>
       <select id="stock-branch" value={branchId} onChange={(event) => onBranchChange(event.target.value)}>
         {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
