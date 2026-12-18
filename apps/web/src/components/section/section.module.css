@@ -45,6 +45,7 @@
   .metricStrip, .metricCards { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .metricStrip > div + div { margin-top: 0; padding-top: .25rem; border-top: 0; border-left: 1px solid var(--color-divider); }
   .metricCards { gap: 1rem; }
+  .metricCards dd { font-size: clamp(1.25rem, 2.4vw, 1.625rem); }
 }
 
 /* Toolbar and filters */
@@ -90,11 +91,13 @@
 .table td, .table tbody th { padding: .8125rem 1.25rem; border-bottom: 1px solid var(--color-divider); font-weight: inherit; vertical-align: middle; overflow-wrap: anywhere; }
 .table tbody:last-child tr:last-child > * { border-bottom: 0; }
 .table tbody tr:not(.expanded):hover { background: color-mix(in srgb, var(--color-primary-soft) 35%, transparent); }
+.table tbody tr[data-selected='true'] { background: color-mix(in srgb, var(--color-primary-soft) 55%, transparent); }
 .table .number { text-align: right; }
 .table td.number { white-space: nowrap; overflow-wrap: normal; }
 .actions > div { display: flex; gap: .375rem; align-items: center; justify-content: flex-end; }
 .table tr[data-muted='true'] > * { color: var(--color-text-secondary); }
 .table .expanded > td { padding: 1.25rem; background: color-mix(in srgb, var(--color-background) 60%, var(--color-surface)); }
+.table .expanded form, .table .expanded > td > div { max-width: none; margin-inline: 0; }
 .strong, .table .strong { font-weight: 700; }
 .positive { color: var(--color-primary); }
 .negative { color: var(--color-danger-text); }
@@ -109,6 +112,13 @@
 .table .link:hover { color: var(--color-primary); }
 .link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; }
 .link:disabled { color: var(--color-text-muted); cursor: not-allowed; }
+@container (min-width: 43.01rem) and (max-width: 56rem) {
+  .table thead th, .table td, .table tbody th { padding-inline: .75rem; }
+  .table tr > :first-child { padding-left: 1.25rem; }
+  .table tr > :last-child { padding-right: 1.25rem; }
+  .table tbody th { min-width: 8.5rem; }
+}
+.noWrap { white-space: nowrap; }
 @container (max-width: 43rem) {
   .table, .table tbody, .table tr, .table td, .table tbody th { display: block; }
   .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

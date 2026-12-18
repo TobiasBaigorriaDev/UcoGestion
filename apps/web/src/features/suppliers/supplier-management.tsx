@@ -9,6 +9,8 @@ import { ErrorSummary } from '../../components/error-summary';
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
 import styles from '../identity/management.module.css';
 import { EntityAction } from '../../components/entity-action';
+import { NavIcon } from '../../components/nav-icons';
+import { Choices, CreateButton, InitialsAvatar, Metrics, PageHeader, Pill, RowMenu, SearchField, sectionStyles as ui } from '../../components/section/section';
 
 export interface ManagedSupplier {
   readonly id: string;
@@ -167,6 +169,18 @@ export function explainSupplierError(cause: unknown): ApiProblemError {
   return new ApiProblemError({ status: 0, code: 'REQUEST_FAILED', message: 'No pudimos completar la operación. Intentá nuevamente.' });
 }
 
+const normalize = (text: string) => text.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+
+function supplierInput(values: FormValues) {
+  return {
+    name: values.name.trim(),
+    taxId: values.taxId.trim() || null,
+    contact: values.contact.trim() || null,
+    address: values.address.trim() || null,
+    notes: values.notes.trim() || null,
+  };
+}
+
 export function SupplierManagement({
   organizationId,
   role,
@@ -186,12 +200,13 @@ export function SupplierManagement({
   onChangeStatus?: typeof changeSupplierStatus;
   onDelete?: typeof deleteSupplier;
 }) {
+  const canManage = role === 'OWNER' || role === 'ADMIN';
   const [error, setError] = useState<ApiProblemError | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [filterText, setFilterText] = useState('');
-
-  const canManage = role === 'OWNER' || role === 'ADMIN';
+  const [creating, setCreating] = useState(canManage && suppliers.length === 0);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<ManagedSupplier['status'] | null>('ACTIVE');
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -203,14 +218,9 @@ export function SupplierManagement({
     setMessage('');
     setBusy(true);
     try {
-      await onCreate(organizationId, {
-        name: values.name.trim(),
-        taxId: values.taxId.trim() || null,
-        contact: values.contact.trim() || null,
-        address: values.address.trim() || null,
-        notes: values.notes.trim() || null,
-      });
+      await onCreate(organizationId, supplierInput(values));
       form.reset();
+      setCreating(false);
       setMessage('Proveedor creado con éxito.');
       onReload();
     } catch (cause) {
@@ -220,32 +230,27 @@ export function SupplierManagement({
     }
   }
 
-  const filteredSuppliers = suppliers.filter((s) =>
-    s.name.toLowerCase().includes(filterText.toLowerCase()) ||
-    (s.taxId && s.taxId.toLowerCase().includes(filterText.toLowerCase())),
-  );
+  const count = (status: ManagedSupplier['status']) => suppliers.filter(supplier => supplier.status === status).length;
+  const needle = normalize(query);
+  const visible = suppliers.filter(supplier => (!filter || supplier.status === filter)
+    && [supplier.name, supplier.taxId, supplier.contact].some(value => value !== null && normalize(value).includes(needle)));
 
   return (
-    <section className={styles.page} aria-labelledby="suppliers-heading">
-      <header className={styles.heading}>
-        <h1 id="suppliers-heading">Proveedores</h1>
-        <p>A quién le comprás mercadería y cómo contactarlo.</p>
-      </header>
+    <section className={ui.page} aria-labelledby="suppliers-heading">
+      <PageHeader id="suppliers-heading" title="Proveedores" subtitle="A quién le comprás mercadería y cómo contactarlo.">
+        {canManage ? <CreateButton label="Nuevo proveedor" open={creating} controls="supplier-create"
+          onClick={() => setCreating(!creating)} /> : null}
+      </PageHeader>
       <ErrorSummary error={error} />
-      {message ? <p role="status">{message}</p> : null}
+      {message ? <p role="status" className={ui.status}>{message}</p> : null}
 
-      {canManage ? (
-        <details className={`${styles.panel} ${styles.createPanel}`} open={suppliers.length === 0 || undefined}>
-        <summary>Nuevo proveedor</summary>
-        <form onSubmit={form.handleSubmit(submitCreate)} noValidate>
+      {creating ? <section id="supplier-create" className={`${ui.card} ${ui.padded}`} aria-labelledby="supplier-create-heading">
+        <h2 id="supplier-create-heading">Datos del proveedor nuevo</h2>
+        <form className={styles.page} onSubmit={form.handleSubmit(submitCreate)} noValidate>
           <div className={styles.fields}>
             <div>
               <label htmlFor="supplier-new-name">Nombre del proveedor nuevo</label>
-              <input
-                id="supplier-new-name"
-                aria-invalid={!!form.formState.errors.name}
-                {...form.register('name')}
-              />
+              <input id="supplier-new-name" aria-invalid={!!form.formState.errors.name} {...form.register('name')} />
               {form.formState.errors.name ? <p role="alert">{form.formState.errors.name.message}</p> : null}
             </div>
             <div>
@@ -266,58 +271,41 @@ export function SupplierManagement({
             </div>
           </div>
           <button type="submit" disabled={busy}>{busy ? 'Creando…' : 'Crear proveedor'}</button>
-        </form></details>
-      ) : null}
+        </form>
+      </section> : null}
 
-      <section className={styles.panel} aria-labelledby="suppliers-list-heading">
-        <h2 id="suppliers-list-heading">Listado de proveedores</h2>
-        <div className={styles.fields}>
-          <div>
-            <label htmlFor="supplier-filter">Buscar proveedores</label>
-            <input
-              id="supplier-filter"
-              type="search"
-              placeholder="Filtrar por nombre o identificación…"
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-            />
-          </div>
+      <Metrics strip label="Resumen de proveedores" items={[
+        { label: 'Proveedores activos', tone: 'primary', value: count('ACTIVE') },
+        { label: 'Proveedores inactivos', value: count('INACTIVE') }]} />
+
+      <section className={ui.tableCard} aria-label="Listado de proveedores">
+        <div className={ui.toolbar}>
+          <SearchField id="supplier-filter" label="Buscar proveedores" placeholder="Buscar por nombre, CUIT o contacto"
+            value={query} onChange={setQuery} />
+          <span className={ui.spacer} />
+          <Choices label="Filtrar proveedores" value={filter} onChange={setFilter} options={[
+            { value: 'ACTIVE', label: 'Activos' }, { value: 'INACTIVE', label: 'Inactivos' }]} />
         </div>
-
-        {filteredSuppliers.length === 0 ? (
-          <p>No se encontraron proveedores.</p>
-        ) : (
-          <ul className={styles.rows}>
-            {filteredSuppliers.map((supplier) => (
-              <li className={styles.row} key={supplier.id}>
-                <div>
-                  <strong>{supplier.name}</strong>
-                  <span>
-                    {supplier.status === 'ACTIVE' ? 'Activo' : 'Inactivo'}
-                    {supplier.taxId ? ` · CUIT: ${supplier.taxId}` : ''}
-                    {supplier.contact ? ` · Contacto: ${supplier.contact}` : ''}
-                  </span>
-                  {supplier.address ? <span>Dirección: {supplier.address}</span> : null}
-                </div>
-                <SupplierItemEditor
-                  organizationId={organizationId}
-                  supplier={supplier}
-                  canManage={canManage}
-                  onReload={onReload}
-                  onEdit={onEdit}
-                  onChangeStatus={onChangeStatus}
-                  onDelete={onDelete}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        {visible.length === 0 ? <div className={ui.empty}>
+          <p>{suppliers.length === 0 ? 'Todavía no cargaste proveedores.' : 'No se encontraron proveedores con estos filtros.'}</p>
+          {suppliers.length > 0 && (query || filter) ? <button type="button" className={ui.secondary}
+            onClick={() => { setQuery(''); setFilter(null); }}>Ver todos los proveedores</button> : null}
+        </div> : <table className={ui.table}>
+          <caption>Proveedores</caption>
+          <thead><tr>
+            <th scope="col">Proveedor</th><th scope="col">CUIT</th><th scope="col">Contacto</th><th scope="col">Dirección</th>
+            {canManage ? <th scope="col"><span className={ui.hidden}>Acciones</span></th> : null}
+          </tr></thead>
+          <tbody>{visible.map(supplier => <SupplierRow key={supplier.id} organizationId={organizationId} supplier={supplier}
+            canManage={canManage} onReload={onReload} onEdit={onEdit} onChangeStatus={onChangeStatus} onDelete={onDelete} />)}</tbody>
+        </table>}
+        <div className={ui.footer}><p role="status">{visible.length} {visible.length === 1 ? 'proveedor' : 'proveedores'}</p></div>
       </section>
     </section>
   );
 }
 
-function SupplierItemEditor({
+function SupplierRow({
   organizationId,
   supplier,
   canManage,
@@ -337,8 +325,66 @@ function SupplierItemEditor({
   const [mode, setMode] = useState<'closed' | 'edit' | 'delete'>('closed');
   const [error, setError] = useState<ApiProblemError | null>(null);
   const [busy, setBusy] = useState(false);
+  const regionId = `supplier-panel-${supplier.id}`;
 
-  const editForm = useForm<FormValues>({
+  async function run(operation: () => Promise<unknown>) {
+    setError(null);
+    setBusy(true);
+    try {
+      await operation();
+      setMode('closed');
+      onReload();
+    } catch (cause) {
+      setError(explainSupplierError(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const open = (next: typeof mode) => { setError(null); setMode(next); };
+
+  return <>
+    <tr data-muted={supplier.status === 'INACTIVE'}>
+      <th scope="row"><span className={ui.identity}><InitialsAvatar name={supplier.name} /><span>
+        <strong>{supplier.name}</strong>{supplier.status === 'INACTIVE' ? <> <Pill>Inactivo</Pill></> : null}
+      </span></span></th>
+      <td data-label="CUIT" className={ui.noWrap}>{supplier.taxId ?? '—'}</td>
+      <td data-label="Contacto">{supplier.contact ?? '—'}</td>
+      <td data-label="Dirección">{supplier.address ?? '—'}</td>
+      {canManage ? <td className={ui.actions}><div>
+        <button type="button" className={ui.iconButton} aria-label={`Editar ${supplier.name}`} aria-expanded={mode === 'edit'}
+          aria-controls={regionId} onClick={() => open(mode === 'edit' ? 'closed' : 'edit')}><NavIcon name="pencil" /></button>
+        <RowMenu label={`Más acciones de ${supplier.name}`}>
+          <button type="button" disabled={busy} onClick={() => void run(() => onChangeStatus(organizationId, supplier.id, supplier.version,
+            supplier.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'))}>
+            <EntityAction label={supplier.status === 'ACTIVE' ? 'Desactivar' : 'Activar'} name={supplier.name} /></button>
+          <button type="button" data-danger="true" onClick={() => open('delete')}><EntityAction label="Eliminar" name={supplier.name} /></button>
+        </RowMenu>
+      </div></td> : null}
+    </tr>
+    {mode !== 'closed' || error ? <tr className={ui.expanded}><td colSpan={canManage ? 5 : 4}>
+      <div id={regionId} className={styles.page}>
+        <ErrorSummary error={error} />
+        {mode === 'edit' ? <SupplierEditForm supplier={supplier} busy={busy} onCancel={() => open('closed')}
+          onSave={values => run(() => onEdit(organizationId, supplier.id, supplier.version, supplierInput(values)))} /> : null}
+        {mode === 'delete' ? <div role="region" aria-label={`Confirmar eliminación de ${supplier.name}`}>
+          <p>¿Confirmás eliminar definitivamente {supplier.name}?</p>
+          <p>Solo se puede eliminar si no posee historial de compras o recepción previo. En caso contrario, se debe desactivar.</p>
+          <div className={styles.actions}>
+            <button type="button" onClick={() => void run(() => onDelete(organizationId, supplier.id, supplier.version))} disabled={busy}>
+              <EntityAction label="Confirmar eliminación" name={`de ${supplier.name}`} />
+            </button>
+            <button type="button" onClick={() => open('closed')} disabled={busy}>Cancelar</button>
+          </div>
+        </div> : null}
+      </div>
+    </td></tr> : null}
+  </>;
+}
+
+function SupplierEditForm({ supplier, busy, onSave, onCancel }: {
+  supplier: ManagedSupplier; busy: boolean; onSave: (values: FormValues) => Promise<void>; onCancel: () => void;
+}) {
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: supplier.name,
@@ -348,119 +394,33 @@ function SupplierItemEditor({
       notes: supplier.notes ?? '',
     },
   });
-
-  async function saveEdit(values: FormValues) {
-    setError(null);
-    setBusy(true);
-    try {
-      await onEdit(organizationId, supplier.id, supplier.version, {
-        name: values.name.trim(),
-        taxId: values.taxId.trim() || null,
-        contact: values.contact.trim() || null,
-        address: values.address.trim() || null,
-        notes: values.notes.trim() || null,
-      });
-      setMode('closed');
-      onReload();
-    } catch (cause) {
-      setError(explainSupplierError(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function toggleStatus() {
-    setError(null);
-    setBusy(true);
-    const nextStatus = supplier.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    try {
-      await onChangeStatus(organizationId, supplier.id, supplier.version, nextStatus);
-      onReload();
-    } catch (cause) {
-      setError(explainSupplierError(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function confirmDelete() {
-    setError(null);
-    setBusy(true);
-    try {
-      await onDelete(organizationId, supplier.id, supplier.version);
-      setMode('closed');
-      onReload();
-    } catch (cause) {
-      setError(explainSupplierError(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div>
-      <ErrorSummary error={error} />
-      {canManage ? (
-        <div className={styles.actions}>
-          <button type="button" onClick={() => setMode(mode === 'edit' ? 'closed' : 'edit')}>
-            <EntityAction label="Editar" name={supplier.name} />
-          </button>
-          <button type="button" onClick={() => void toggleStatus()} disabled={busy}>
-            <EntityAction label={supplier.status === 'ACTIVE' ? 'Desactivar' : 'Activar'} name={supplier.name} />
-          </button>
-          <button type="button" onClick={() => setMode(mode === 'delete' ? 'closed' : 'delete')}>
-            <EntityAction label="Eliminar" name={supplier.name} />
-          </button>
-        </div>
-      ) : null}
-
-      {mode === 'edit' ? (
-        <form onSubmit={editForm.handleSubmit(saveEdit)} noValidate>
-          <div className={styles.fields}>
-            <div>
-              <label htmlFor={`supplier-edit-name-${supplier.id}`}>Nombre de {supplier.name}</label>
-              <input
-                id={`supplier-edit-name-${supplier.id}`}
-                aria-invalid={!!editForm.formState.errors.name}
-                {...editForm.register('name')}
-              />
-              {editForm.formState.errors.name ? <p role="alert">Ingresá un nombre válido.</p> : null}
-            </div>
-            <div>
-              <label htmlFor={`supplier-edit-taxid-${supplier.id}`}>CUIT/Identificación tributaria</label>
-              <input id={`supplier-edit-taxid-${supplier.id}`} {...editForm.register('taxId')} />
-            </div>
-            <div>
-              <label htmlFor={`supplier-edit-contact-${supplier.id}`}>Contacto</label>
-              <input id={`supplier-edit-contact-${supplier.id}`} {...editForm.register('contact')} />
-            </div>
-            <div>
-              <label htmlFor={`supplier-edit-address-${supplier.id}`}>Dirección</label>
-              <input id={`supplier-edit-address-${supplier.id}`} {...editForm.register('address')} />
-            </div>
-            <div>
-              <label htmlFor={`supplier-edit-notes-${supplier.id}`}>Notas internas</label>
-              <input id={`supplier-edit-notes-${supplier.id}`} {...editForm.register('notes')} />
-            </div>
-          </div>
-          <button type="submit" disabled={busy}><EntityAction label="Guardar cambios" name={`de ${supplier.name}`} /></button>
-        </form>
-      ) : null}
-
-      {mode === 'delete' ? (
-        <div role="region" aria-label={`Confirmar eliminación de ${supplier.name}`}>
-          <p>¿Confirmás eliminar definitivamente {supplier.name}?</p>
-          <p>Solo se puede eliminar si no posee historial de compras o recepción previo. En caso contrario, se debe desactivar.</p>
-          <div className={styles.actions}>
-            <button type="button" onClick={() => void confirmDelete()} disabled={busy}>
-              <EntityAction label="Confirmar eliminación" name={`de ${supplier.name}`} />
-            </button>
-            <button type="button" onClick={() => setMode('closed')} disabled={busy}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      ) : null}
+  return <form className={styles.page} onSubmit={form.handleSubmit(onSave)} noValidate>
+    <div className={styles.fields}>
+      <div>
+        <label htmlFor={`supplier-edit-name-${supplier.id}`}>Nombre de {supplier.name}</label>
+        <input id={`supplier-edit-name-${supplier.id}`} aria-invalid={!!form.formState.errors.name} {...form.register('name')} />
+        {form.formState.errors.name ? <p role="alert">Ingresá un nombre válido.</p> : null}
+      </div>
+      <div>
+        <label htmlFor={`supplier-edit-taxid-${supplier.id}`}>CUIT/Identificación tributaria</label>
+        <input id={`supplier-edit-taxid-${supplier.id}`} {...form.register('taxId')} />
+      </div>
+      <div>
+        <label htmlFor={`supplier-edit-contact-${supplier.id}`}>Contacto</label>
+        <input id={`supplier-edit-contact-${supplier.id}`} {...form.register('contact')} />
+      </div>
+      <div>
+        <label htmlFor={`supplier-edit-address-${supplier.id}`}>Dirección</label>
+        <input id={`supplier-edit-address-${supplier.id}`} {...form.register('address')} />
+      </div>
+      <div>
+        <label htmlFor={`supplier-edit-notes-${supplier.id}`}>Notas internas</label>
+        <input id={`supplier-edit-notes-${supplier.id}`} {...form.register('notes')} />
+      </div>
     </div>
-  );
+    <div className={styles.actions}>
+      <button type="submit" disabled={busy}><EntityAction label="Guardar cambios" name={`de ${supplier.name}`} /></button>
+      <button type="button" disabled={busy} onClick={onCancel}>Cancelar</button>
+    </div>
+  </form>;
 }

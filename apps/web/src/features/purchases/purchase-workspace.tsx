@@ -10,10 +10,9 @@ import { loadCatalog } from '../catalog/catalog-read';
 import { loadSuppliers } from '../suppliers/supplier-management';
 import { loadCheckoutContext } from '../sales/sales-api';
 import { PurchaseCreation } from './purchase-creation';
-import { PurchaseHistory } from './purchase-history';
+import { PurchaseHistory, type PurchaseSelection } from './purchase-history';
 import { PurchaseLookup } from './purchase-lookup';
-import styles from '../sales/pos.module.css';
-import workspaceStyles from './purchase-workspace.module.css';
+import { CreateButton, PageHeader, sectionStyles as ui } from '../../components/section/section';
 
 const client = new ApiClient();
 const supplierSchema = z.object({ id: z.string(), name: z.string(), status: z.string() });
@@ -30,7 +29,10 @@ export function PurchaseWorkspace({ organizationId, branchId, role, timezone, br
   timezone: string; branches: readonly { id: string; name: string }[];
 }) {
   const queryClient = useQueryClient();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const employee = role === 'EMPLOYEE';
+  const [selection, setSelection] = useState<PurchaseSelection | null>(null);
+  const [creating, setCreating] = useState(employee);
+  const [message, setMessage] = useState('');
   const refreshHistory = () => {
     void queryClient.invalidateQueries({ queryKey: ['purchase-history', organizationId] });
     void queryClient.invalidateQueries({ queryKey: ['purchase-trends', organizationId] });
@@ -43,23 +45,40 @@ export function PurchaseWorkspace({ organizationId, branchId, role, timezone, br
   const checkout = useQuery({ queryKey: ['purchase-checkout', organizationId, branchId],
     queryFn: () => loadCheckoutContext(organizationId, branchId), enabled: role !== 'EMPLOYEE' });
   const failure = catalog.error ?? suppliers.error ?? checkout.error;
-  return <div className={styles.page}><header><h1>Compras</h1>
-    <p>{role === 'EMPLOYEE' ? 'Registrá mercadería recibida o consultá tus recepciones.'
-      : 'Registrá la mercadería que compraste y revisá compras anteriores.'}</p></header>
+  const context = !failure && catalog.data && suppliers.data && (employee || checkout.data)
+    ? { suppliers: suppliers.data, items: catalog.data.items } : null;
+  const paymentMethods = checkout.data?.paymentMethods ?? [], sessions = checkout.data?.sessions ?? [];
+  return <div className={ui.page}>
+    <PageHeader title="Compras" subtitle={employee ? 'Registrá mercadería recibida o consultá tus recepciones.'
+      : 'Registrá la mercadería que compraste y revisá compras anteriores.'}>
+      {employee ? null : <CreateButton label="Nueva compra" open={creating} controls="purchase-create"
+        onClick={() => { setMessage(''); setCreating(!creating); }} />}
+    </PageHeader>
     {failure ? <><ErrorSummary error={failure instanceof ApiProblemError ? failure
       : new ApiProblemError({ status: 0, code: 'PURCHASE_CONTEXT_FAILED',
         message: 'No pudimos cargar los datos de compra. Intentá nuevamente.' })} />
-      <button type="button" onClick={() => { void catalog.refetch(); void suppliers.refetch(); void checkout.refetch(); }}>Reintentar</button></>
-      : !catalog.data || !suppliers.data || role !== 'EMPLOYEE' && !checkout.data
-        ? <p role="status">Cargando datos de compra…</p> : <div className={workspaceStyles.operations}><PurchaseCreation organizationId={organizationId} branchId={branchId} role={role}
-    suppliers={suppliers.data.filter((supplier) => supplier.status === 'ACTIVE')}
-    items={catalog.data.items.filter((item) => item.type === 'PRODUCT' && item.status === 'ACTIVE')}
-    paymentMethods={checkout.data?.paymentMethods ?? []} sessions={checkout.data?.sessions ?? []}
-    onConfirmed={refreshHistory} />
-    <PurchaseLookup organizationId={organizationId} branchId={branchId} role={role}
-      selectedId={selectedId} onChanged={refreshHistory}
-      paymentMethods={checkout.data?.paymentMethods ?? []} sessions={checkout.data?.sessions ?? []} /></div>}
-    {role !== 'EMPLOYEE' ? <PurchaseHistory organizationId={organizationId} branchId={branchId}
-      branches={branches} timezone={timezone} onSelect={setSelectedId} /> : null}
+      <div><button type="button" className={ui.secondary}
+        onClick={() => { void catalog.refetch(); void suppliers.refetch(); void checkout.refetch(); }}>Reintentar</button></div></>
+      : !context ? <p role="status">Cargando datos de compra…</p> : null}
+    {message ? <p role="status" className={ui.status}>{message}</p> : null}
+    {/* Hidden, not removed: closing the form keeps a half-written purchase. */}
+    <div id="purchase-create" hidden={!creating}>{context ? <PurchaseCreation organizationId={organizationId} branchId={branchId} role={role}
+      suppliers={context.suppliers.filter((supplier) => supplier.status === 'ACTIVE')}
+      items={context.items.filter((item) => item.type === 'PRODUCT' && item.status === 'ACTIVE')}
+      paymentMethods={paymentMethods} sessions={sessions}
+      onConfirmed={(purchase) => {
+        refreshHistory();
+        if (employee) return;
+        setCreating(false);
+        setMessage(purchase.status === 'PAID' ? 'Compra registrada y pagada.' : 'Compra registrada. Queda pendiente de pago.');
+      }} /> : null}</div>
+    <PurchaseLookup organizationId={organizationId} branchId={branchId} role={role} ready={!!context}
+      selection={selection} onChanged={refreshHistory} paymentMethods={paymentMethods} sessions={sessions}>
+      {(search, detail) => employee ? <>{search}{detail}</> : <>
+        <PurchaseHistory organizationId={organizationId} branchId={branchId} branches={branches} timezone={timezone}
+          onSelect={(next) => { setMessage(''); setSelection(next); }}>{detail}</PurchaseHistory>
+        {search}
+      </>}
+    </PurchaseLookup>
   </div>;
 }

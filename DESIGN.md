@@ -149,10 +149,13 @@ Separadores `#E0E6E2` delimitan filas y navegación sin competir con los datos. 
 - «Preparar o abrir POS sin conexión» es una acción secundaria al pie.
 
 **Turno de caja.**
-- Bajo el título está «Ver turnos»: Abiertos o en cierre, Cerrados y Con diferencias para revisar.
+- Bajo el título hay tres pestañas: «Abiertos», «Cerrados» y «Con diferencias».
 - Le sigue el resumen del turno: caja, estado en una píldora (Abierto, Cerrando, Con conflicto, Cerrado), «Efectivo esperado en la caja» en 2rem Bosque, apertura e inicial.
 - Un equipo no habilitado muestra un aviso cálido con «Habilitar este equipo» para OWNER/ADMIN. A CASHIER le indica que se lo pida al dueño o a un administrador.
-- «Abrir turno» y «Ingresar o retirar efectivo» aceptan importes argentinos.
+- El turno abierto ofrece «Ingresar o retirar efectivo» y «Cerrar la caja»; cada botón despliega su panel debajo. Un turno en cierre, en conflicto o cerrado muestra su panel sin pedirlo.
+- «Abrir turno» aparece solo cuando no hay turnos abiertos. Si hay alguno y queda otra caja libre, está en «Abrir otro turno».
+- Con más de un turno hay una tabla con apertura, estado y esperado, y además contado y diferencia en los cerrados. Elegir una fila cambia el detalle de arriba.
+- Los importes aceptan el formato argentino.
 - El cierre es una lista numerada de cuatro pasos (pendiente, actual en Bosque, hecho con tilde SVG): Empezar el cierre, Revisar ventas pendientes, Contar el efectivo y Confirmar el cierre. Muestra «En la caja debería haber $ …» y, mientras se escribe, «Faltan $ …», «Sobran $ …» o «El efectivo coincide». «Cancelar el cierre» devuelve la caja a abierta.
 - «Caja cerrada» resume Esperado, Contado y Diferencia.
 
@@ -161,7 +164,7 @@ Separadores `#E0E6E2` delimitan filas y navegación sin competir con los datos. 
 - La búsqueda por ID queda plegada en «Buscar un gasto por su ID»; para CASHIER está abierta.
 - Auditoría: tabla Fecha, «Qué pasó» (acción traducida), Persona (correo o «Otra persona») y Sucursal. Los filtros son listas: «Qué pasó» y «Persona». «Mostrar también tareas automáticas del sistema» está apagado por defecto.
 
-**Secciones de gestión (D11).** Clientes, Gastos, Reportes, Ventas e Inventario usan los componentes de `apps/web/src/components/section`:
+**Secciones de gestión (D11).** Clientes, Gastos, Reportes, Ventas, Inventario, Proveedores, Compras y Turno de caja usan los componentes de `apps/web/src/components/section`:
 - El título y una acción primaria abren la pantalla. Las demás acciones del encabezado son secundarias.
 - Los indicadores van en tarjetas blancas, con el icono en un cuadrado Primary Soft, o en una sola tira con divisores.
 - La tarjeta principal lleva búsqueda, hasta dos filtros a la vista y el resto en «Filtros». El total de registros queda al pie o junto al título.

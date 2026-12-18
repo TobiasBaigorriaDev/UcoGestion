@@ -560,3 +560,8 @@ Evidencia 2026-12-18: pruebas nuevas en rojo antes de implementar; suite web 392
 - [x] D11-T05: Ventas con indicadores, búsqueda por código, filtros y exportación.
 - [x] D11-T06: Inventario con tabla, filtros de stock y acciones por fila.
 - [x] D11-T07: Reportes con pestañas, indicadores, un gráfico con dos medidas y distribución.
+- [x] D11-T08: Proveedores con resumen, búsqueda, filtros y acciones por fila.
+- [x] D11-T09: Compras con historial primero, indicadores, filtro de pendientes y carga a pedido.
+- [x] D11-T10: Turno de caja con pestañas, acciones a pedido y tabla de turnos.
+- [ ] D11-T11: Ajustes, Usuarios, Sucursales, Cajas registradoras, Categorías de gasto, Medios de pago, Auditoría y Vender sin internet.
+- [ ] D11-T12: Ajustes de stock, Transferencias, Stock, Categorías e Inicio.

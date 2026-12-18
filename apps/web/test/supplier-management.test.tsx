@@ -56,9 +56,15 @@ it('allows OWNER/ADMIN to create, edit, toggle status and delete supplier with a
   // Accessible landmarks and structure
   expect(screen.getByRole('heading', { name: 'Proveedores' })).toBeTruthy();
   expect(screen.getByText('Distribuidora Cuyo', { selector: 'strong' })).toBeTruthy();
+  expect(screen.getByText('Proveedores activos').nextElementSibling?.textContent).toBe('1');
+  expect(screen.queryByText('Empaques del Valle')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Inactivos' }));
   expect(screen.getByText('Empaques del Valle', { selector: 'strong' })).toBeTruthy();
+  expect(screen.queryByText('Distribuidora Cuyo')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Activos' }));
 
   // Create
+  await userEvent.click(screen.getByRole('button', { name: 'Nuevo proveedor' }));
   await userEvent.type(screen.getByRole('textbox', { name: 'Nombre del proveedor nuevo' }), 'Nuevo Proveedor');
   await userEvent.type(screen.getByRole('textbox', { name: 'CUIT/Identificación tributaria opcional' }), '30-55555555-5');
   await userEvent.click(screen.getByRole('button', { name: 'Crear proveedor' }));
@@ -72,10 +78,12 @@ it('allows OWNER/ADMIN to create, edit, toggle status and delete supplier with a
   expect(edit).toHaveBeenCalledWith('org', supplierA.id, 1, expect.objectContaining({ name: 'Distribuidora Cuyo S.A.' }));
 
   // Toggle status
+  await userEvent.click(screen.getByRole('button', { name: 'Más acciones de Distribuidora Cuyo' }));
   await userEvent.click(screen.getByRole('button', { name: 'Desactivar Distribuidora Cuyo' }));
   expect(changeStatus).toHaveBeenCalledWith('org', supplierA.id, 1, 'INACTIVE');
 
   // Delete flow with confirmation
+  await userEvent.click(screen.getByRole('button', { name: 'Más acciones de Distribuidora Cuyo' }));
   await userEvent.click(screen.getByRole('button', { name: 'Eliminar Distribuidora Cuyo' }));
   expect(screen.getByText('¿Confirmás eliminar definitivamente Distribuidora Cuyo?')).toBeTruthy();
   await userEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación de Distribuidora Cuyo' }));
@@ -94,7 +102,9 @@ it('renders read-only view for CASHIER and EMPLOYEE without administrative mutat
     />,
   );
 
+  expect(screen.queryByRole('button', { name: 'Nuevo proveedor' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Crear proveedor' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Más acciones de Distribuidora Cuyo' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Editar Distribuidora Cuyo' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Desactivar Distribuidora Cuyo' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Eliminar Distribuidora Cuyo' })).toBeNull();
@@ -117,7 +127,20 @@ it('displays clear D01 message when deletion is blocked by history', async () =>
     />,
   );
 
+  await userEvent.click(screen.getByRole('button', { name: 'Más acciones de Distribuidora Cuyo' }));
   await userEvent.click(screen.getByRole('button', { name: 'Eliminar Distribuidora Cuyo' }));
   await userEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación de Distribuidora Cuyo' }));
   expect(await screen.findByText(/referencias históricas y solo puede desactivarse/i)).toBeTruthy();
 }, 15000);
+
+it('finds a supplier by contact without accents and offers a way back from an empty result', async () => {
+  render(<SupplierManagement organizationId="org" role="OWNER" suppliers={[supplierA, supplierB]} onReload={vi.fn()} />);
+  const search = screen.getByRole('searchbox', { name: 'Buscar proveedores' });
+  await userEvent.type(search, 'gomez');
+  expect(screen.getByText('Distribuidora Cuyo')).toBeTruthy();
+  await userEvent.type(search, 'zzz');
+  expect(screen.getByText('No se encontraron proveedores con estos filtros.')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Ver todos los proveedores' }));
+  expect(screen.getByText('Distribuidora Cuyo')).toBeTruthy();
+  expect(screen.getByText('Empaques del Valle')).toBeTruthy();
+});

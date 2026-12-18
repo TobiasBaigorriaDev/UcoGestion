@@ -41,7 +41,7 @@ it('T173A confirms a zero-total OWNER purchase as PAID without payment', async (
   await userEvent.selectOptions(screen.getByLabelText('Estado al confirmar'), 'PAID');
   await userEvent.click(screen.getByRole('button', { name: 'Confirmar compra' }));
   expect(confirm).toHaveBeenCalledWith('org', expect.any(Object), 'PAID', null, expect.any(String));
-  expect(onConfirmed).toHaveBeenCalledOnce();
+  expect(onConfirmed).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status: 'PAID' }));
 });
 
 it('T173A requires a session for cash and keeps lines after a payment error', async () => {
@@ -71,4 +71,17 @@ it('adds and removes product lines with short, labelled controls', async () => {
   expect(screen.getAllByLabelText('Producto')).toHaveLength(2);
   await userEvent.click(screen.getByRole('button', { name: 'Quitar producto 2' }));
   expect(screen.getAllByLabelText('Producto')).toHaveLength(1);
+});
+
+it('reads amounts and quantities as they are written in Argentina', async () => {
+  const confirm = vi.fn().mockResolvedValue({ id: 'purchase', status: 'PENDING_PAYMENT', total: '3751.25', currency: 'ARS' });
+  render(<PurchaseCreation {...props} items={[{ id: 'item', name: 'Queso', baseUnit: 'FRACTIONAL' }]} role="OWNER" onConfirm={confirm} />);
+  await userEvent.selectOptions(screen.getByLabelText('Proveedor'), 'supplier');
+  await userEvent.selectOptions(screen.getByLabelText('Producto'), 'item');
+  await userEvent.type(screen.getByLabelText('Cantidad'), '2,5');
+  await userEvent.type(screen.getByLabelText('Costo unitario'), '1.500,50');
+  expect(screen.getByText('$ 3.751,25')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar compra' }));
+  expect(confirm).toHaveBeenCalledWith('org', expect.objectContaining({ lines: [{ itemId: 'item', quantity: '2.5', unitCost: '1500.50' }] }),
+    'PENDING_PAYMENT', null, expect.any(String));
 });

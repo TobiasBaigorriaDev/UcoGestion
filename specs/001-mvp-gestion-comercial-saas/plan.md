@@ -1255,3 +1255,12 @@ Alcance: presentación. No cambia RF, permisos, migraciones, idempotencia ni ope
 - **Inventario [RF-38]:** productos, precios y stock en una tabla, con filtros por categoría, stock y estado. Editar está en la fila; cambiar stock, ver la ficha y activar o desactivar, en el menú. Las pestañas de la sección quedan bajo el título.
 - **Reportes:** pestañas por tipo, filtros de aplicación inmediata, indicadores, un gráfico de importe o cantidad y la distribución por medio de pago (OWNER y ADMIN) o categoría. Se conservan los seis reportes, CSV y PDF. El período inicial pasa de Hoy a Este mes, como en la referencia.
 - **Marca:** la interfaz muestra «UcoGestión». Los identificadores técnicos y criptográficos no cambian.
+
+### 29.1 D11 — Extensión al resto de las pestañas, bloque 1 (solicitud explícita 2026-12-18)
+
+Alcance: presentación de Proveedores, Compras y Turno de caja. Sin cambios en la API, la base de datos, los permisos ni la operación offline.
+
+- **Proveedores:** resumen de activos e inactivos, búsqueda por nombre, CUIT o contacto, filtro por estado, edición en la fila y el resto en «•••».
+- **Compras [RF-100–RF-109]:** el historial abre la pantalla y la carga está en «Nueva compra», que conserva lo escrito al cerrarse. Los indicadores salen de `/purchases/trends`, por lo que cubren hasta 31 días. «Pendientes de pago» es un filtro a la vista. El período inicial pasa de Hoy a Este mes. EMPLOYEE conserva solo la recepción y la consulta por ID.
+- **Cantidad y costo de compra:** aceptan `2,5` y `1.500,50`. La web los convierte al decimal canónico con `parseMoneyInput`, igual que en Caja; la API recibe lo mismo que antes.
+- **Turno de caja [RF-91–RF-99]:** pestañas, botones que despliegan movimiento y cierre, y tabla cuando hay varios turnos. Comandos, idempotencia, cierre en cuatro pasos, conflictos y cierre excepcional no cambian.
