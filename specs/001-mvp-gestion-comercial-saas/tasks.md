@@ -526,3 +526,26 @@ Solo cambia la presentación. Los comandos, las claves de reintento, los locks, 
 - [x] T236AN [plan §7.1, §15]: la API sobrevive a la pérdida de conexiones PostgreSQL, comparte un pool acotado entre módulos y se apaga ordenadamente ante SIGTERM. [Evidencia](production-hardening-2026-12-18-evidence.md).
 - [x] T236AO [plan §7.4, §8.2]: límite de login por dirección real detrás del proxy de confianza; `RATE_LIMIT_PEPPER` y `METRICS_TOKEN` obligatorios en producción; métricas con credencial técnica; secretos separados por proceso.
 - [x] T236AP: dependencias con vulnerabilidades conocidas actualizadas (Next, sharp, Nest, Drizzle, Zod y transitivas).
+
+## D09 — Modo simple — solicitud explícita 2026-12-18
+
+Plan §27. Solo presentación; los contratos y permisos se conservan.
+
+- [x] D09-T01: Menú corto con una sola sucursal y secciones secundarias dentro de Ajustes [RF-152–RF-154].
+- [x] D09-T02: Ocultar sucursal, Transferencias y filtro de Reportes cuando no hay alternativas [RF-152–RF-154].
+- [x] D09-T03: «Caja principal» automática al abrir el primer turno, con reintento seguro [RF-30, RF-91–RF-94].
+- [x] D09-T04: Primeros pasos en Inicio hasta la primera venta [RF-142–RF-145].
+
+Evidencia 2026-12-18: suite web 377/377, typecheck y lint web, build web y gate crítico de Chromium 6/6. Con `UI_SINGLE_BRANCH=true`, el gate revisa el modo simple en 1440/1024/768/390 (menú, axe, foco y desborde) en Inicio, Ajustes, Productos, Transferencias, Reportes y Cajas registradoras. La suite API no se ejecutó: no hay cambios en `apps/api`. Falta la prueba de punta a punta contra la API real.
+
+## D10 — Inicio minimalista — solicitud explícita 2026-12-18
+
+Plan §28. Solo presentación; los contratos y permisos se conservan.
+
+- [x] D10-T01: Ventas con gráfico de barras por hora o por día, una barra destacada, flechas de teclado y tabla de valores [RF-142].
+- [x] D10-T02: Comparación con el período anterior a la misma altura [RF-142].
+- [x] D10-T03: Cuatro números, más vendidos y productos para reponer; medios de pago, compras y cajas en «Ver más detalles» [RF-142, RF-143].
+- [x] D10-T04: Vistas de CASHIER y EMPLOYEE sin totales del negocio [RF-144, RF-145].
+- [x] D10-T05: `dashboard-periods` actualizado e incorporado a la suite nightly.
+
+Evidencia 2026-12-18: pruebas nuevas en rojo antes de implementar; suite web 392/392, typecheck y lint web, build web. Chromium: `dashboard-periods` (1440/1024/768/390, axe, desborde, teclado, vacío, error y roles) y gate crítico 6/6. La suite API no se ejecutó: no hay cambios en `apps/api`. No se probó contra la API real, ni `dashboard-periods` en Firefox y WebKit.

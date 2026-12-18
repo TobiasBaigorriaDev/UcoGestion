@@ -16,8 +16,11 @@ export function isCatalogInventoryPage(page: string): page is CatalogInventoryPa
   return page === 'inventory' || page === 'catalog-items' || destinations.some(destination => destination.page === page);
 }
 
-export function CatalogInventoryNavigation({ role, page }: { role: Role; page: CatalogInventoryPage }) {
+export function CatalogInventoryNavigation({ role, page, singleBranch = false }: {
+  role: Role; page: CatalogInventoryPage; singleBranch?: boolean;
+}) {
   const visible = destinations.filter(destination => {
+    if (singleBranch && destination.page === 'inventory-transfers' && page !== 'inventory-transfers') return false;
     if (role === 'CASHIER' && (destination.page === 'inventory-adjustments'
       || destination.page === 'inventory-transfers')) return false;
     if (role !== 'OWNER' && role !== 'ADMIN' && destination.page === 'catalog-categories') return false;

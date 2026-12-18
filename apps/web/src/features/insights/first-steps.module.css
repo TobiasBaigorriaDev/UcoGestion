@@ -1,0 +1,8 @@
+.panel { margin-bottom: 1.25rem; padding: 1.25rem; border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-surface); }
+.panel h2 { margin: 0 0 .5rem; font-size: var(--text-title); font-weight: 700; }
+.panel ol { margin: 0; padding-left: 1.5rem; }
+.panel li { padding-left: .25rem; line-height: 2.75rem; }
+.panel li[data-done='true'] { color: var(--color-text-secondary); }
+.panel li strong { margin-left: .5rem; color: var(--color-primary); font-size: var(--text-label); }
+.panel a { display: inline-block; color: var(--color-primary); font-weight: 700; text-underline-offset: .2em; }
+.panel a:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }

@@ -8,7 +8,7 @@ const seriesColors = ['#166534', '#1d4ed8', '#b45309', '#be123c', '#7e22ce', '#0
   '#4338ca', '#a16207', '#9d174d', '#0f766e', '#6d28d9', '#9a3412'];
 const seriesPatterns = ['none', '10 5', '3 5', '14 4 3 4'];
 
-function chartStep(maximum: bigint, minimum: bigint): bigint {
+export function chartStep(maximum: bigint, minimum: bigint): bigint {
   const target = (maximum + 3n) / 4n;
   let magnitude = minimum;
   while (magnitude * 10n < target) magnitude *= 10n;
@@ -18,7 +18,7 @@ function chartStep(maximum: bigint, minimum: bigint): bigint {
   return magnitude * 10n;
 }
 
-function formatMoneyTick(cents: bigint): string {
+export function formatMoneyTick(cents: bigint): string {
   if (cents === 0n) return '0';
   if (cents >= 100_000n) return new Intl.NumberFormat('es-AR', {
     notation: 'compact', maximumFractionDigits: 1,

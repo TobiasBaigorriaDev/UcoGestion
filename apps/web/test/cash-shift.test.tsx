@@ -29,7 +29,7 @@ describe('D08 cash shift', () => {
     const submit = vi.fn().mockResolvedValue({ id: session });
     render(<CashOperations organizationId={org} branchId={branch} role="CASHIER" data={idle} localDeviceId={device}
       onCommand={submit} onReload={vi.fn()} />);
-    await userEvent.type(screen.getByRole('textbox', { name: 'Efectivo inicial' }), '1.500,50');
+    await userEvent.type(screen.getByRole('textbox', { name: '¿Con cuánto efectivo empezás?' }), '1.500,50');
     await userEvent.click(screen.getByRole('button', { name: 'Abrir turno' }));
     await waitFor(() => expect(submit).toHaveBeenCalledWith('open',
       { branchId: branch, cashRegisterId: register, deviceId: device, openingCash: '1500.50' }, expect.any(String)));

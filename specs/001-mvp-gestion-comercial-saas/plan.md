@@ -1216,3 +1216,27 @@ Verificación:
   - los eventos `outbox.*` y `configuration.*` se ocultan por defecto con «Mostrar también eventos automáticos»;
   - no cambia el endpoint `/audit` ni sus permisos.
 - **Formato:** `formatMoney` y `paymentMethodLabel` en compras, historiales, gastos y reportes.
+
+## 27. D09 — Modo simple para el primer cliente (solicitud explícita 2026-12-18)
+
+Alcance: presentación. No cambia RF, contratos API, permisos, migraciones, idempotencia ni operación offline.
+
+- **Cuándo aplica:** con una sola sucursal activa. Se calcula con la lectura existente de sucursales; no hay un ajuste nuevo que guardar. Al activar una segunda sucursal vuelve el menú completo.
+- **Menú:** siete entradas diarias y un grupo «Más». Usuarios, Medios de pago, Categorías de gasto, Vender sin internet, Sucursales, Cajas registradoras y Auditoría pasan a Ajustes. Ninguna ruta se elimina y la visibilidad por rol no cambia.
+- **Sucursal:** con una sola, no se muestran su nombre en el encabezado, la pestaña Transferencias ni el filtro de sucursal de Reportes.
+- **Caja única [RF-30, RF-91–RF-94]:** si la sucursal no tiene cajas activas, OWNER o ADMIN crea «Caja principal» al abrir el primer turno. Son dos comandos existentes: alta de caja y apertura. Si la apertura falla, la caja queda creada y el reintento la reutiliza. CASHIER recibe la indicación de pedirlo. El selector de caja aparece solo si hay varias disponibles.
+- **Primeros pasos:** OWNER y ADMIN ven producto, caja y primera venta hasta que la sucursal tenga una venta.
+
+Pendiente de decisión: habilitar el equipo sin PIN. Toca RF-116, RF-127 y RF-230, y requiere aprobación.
+
+## 28. D10 — Inicio minimalista (solicitud explícita 2026-12-18)
+
+Alcance: presentación. No cambia RF, contratos API, permisos ni migraciones.
+
+- **Vista principal [RF-142, RF-143]:** ventas con gráfico de barras, cantidad de ventas, venta promedio, gastos, ventas menos gastos, más vendidos (cinco) y productos para reponer (cinco, con enlace a Productos).
+- **Detalle plegado [RF-142]:** «Ver más detalles» conserva medios de pago, compras y resumen de cajas. No se retira información exigida.
+- **Resultado operativo [RF-143]:** se llama «Ventas menos gastos» y aclara que no es la ganancia.
+- **Gráfico:** usa `/sales/trends`, ya existente: por hora cuando el período es un día y por día hasta 31 días. En períodos más largos se muestran los números sin gráfico.
+- **Comparación:** segunda lectura de `/dashboard` para el período anterior, cortada en el mismo tiempo transcurrido. Sin una base positiva no se muestra porcentaje. Si falla la comparación o el gráfico, los números siguen visibles.
+- **Período inicial:** la semana para OWNER y ADMIN, el día para CASHIER.
+- **Roles [RF-144, RF-145]:** CASHIER ve sus ventas y sus turnos; EMPLOYEE no consulta ventas.

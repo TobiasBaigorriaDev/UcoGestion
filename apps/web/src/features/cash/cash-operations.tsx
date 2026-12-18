@@ -1,7 +1,7 @@
 'use client';
 import { OrganizationTime } from '../../components/organization-time';
 
-import { useEffect,useState, type ReactNode } from 'react';
+import { useEffect,useRef,useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Money, validateNonNegativeMoney, validatePositiveMoney } from '@uconext/shared';
@@ -9,13 +9,14 @@ import { z } from 'zod';
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiProblemError } from '../../lib/api/client';
 import { CashCommandRetry, cashCommand,cashRejectionIsDefinitive, type CashSession, type CashWorkspaceData } from './cash-api';
+import { ensureMainRegister } from './cash-register-management';
 import styles from '../identity/management.module.css';
 import cashStyles from './cash.module.css';
 import { formatMoney } from '../../lib/format';
 import { moneyInputHint, parseMoneyInput } from '../../lib/money-input';
 
 export type { CashWorkspaceData } from './cash-api';
-const openingSchema=z.object({cashRegisterId:z.uuid('Seleccioná una caja disponible.'),
+const openingSchema=z.object({cashRegisterId:z.union([z.uuid(),z.literal('')],'Seleccioná una caja disponible.'),
   openingCash:z.string().refine(v=>{const amount=parseMoneyInput(v);return amount!==null && validateNonNegativeMoney(amount)!==undefined;},'Ingresá un importe válido, por ejemplo 0, 1500 o 1.500,50.')});
 const movementSchema=z.object({path:z.enum(['manual-deposits','manual-withdrawals']),
   amount:z.string().refine(v=>{const amount=parseMoneyInput(v);return amount!==null && validatePositiveMoney(amount)!==undefined;},'Ingresá un importe mayor que cero, por ejemplo 2500 o 2.500,50.'),
@@ -29,10 +30,13 @@ export function cashError(cause:unknown):ApiProblemError {
 }
 
 export function CashOperations({organizationId,branchId,role,data,localDeviceId,onReload,
-  onCommand=(path,body,key)=>cashCommand(organizationId,path,body,key),sessionActions,viewSelector}: {
+  onCommand=(path,body,key)=>cashCommand(organizationId,path,body,key),sessionActions,viewSelector,
+  createRegister=()=>ensureMainRegister(organizationId,branchId)}: {
   organizationId:string;branchId:string;role:'OWNER'|'ADMIN'|'CASHIER'|'EMPLOYEE';data:CashWorkspaceData;
   localDeviceId?:string|undefined;onReload:()=>void;onCommand?:(path:string,body:unknown,key:string)=>Promise<unknown>;
   sessionActions?:(session:CashSession)=>ReactNode;
+  /** Creates the single register when the shop has none (D09). */
+  createRegister?:()=>Promise<string>;
   /** Filter of which shifts to list, rendered under the page title. */
   viewSelector?:ReactNode;
 }) {
@@ -41,6 +45,9 @@ export function CashOperations({organizationId,branchId,role,data,localDeviceId,
   const session=data.sessions.find(row=>row.id===selected) ?? data.sessions[0];
   const device=data.devices.find(row=>row.id===localDeviceId && row.status==='ACTIVE');
   const available=data.registers.filter(row=>row.available);
+  const canEnableDevice=role==='OWNER' || role==='ADMIN';
+  const firstRegister=data.registers.length===0 && data.sessions.length===0;
+  const createdRegister=useRef<string|null>(null);
   const opening=useForm<z.infer<typeof openingSchema>>({resolver:zodResolver(openingSchema),
     defaultValues:{cashRegisterId:available[0]?.id ?? '',openingCash:''}});
   const movement=useForm<z.infer<typeof movementSchema>>({resolver:zodResolver(movementSchema),
@@ -59,8 +66,19 @@ export function CashOperations({organizationId,branchId,role,data,localDeviceId,
       setError(cashError(cause));
     } finally {setBusy(false);}
   }
+  async function open(values:z.infer<typeof openingSchema>) {
+    if (!device) return;
+    let cashRegisterId=values.cashRegisterId || available[0]?.id || createdRegister.current;
+    if (!cashRegisterId) {
+      setBusy(true);setError(null);setMessage('');
+      try {cashRegisterId=createdRegister.current=await createRegister();}
+      catch (cause) {setError(cashError(cause));setBusy(false);return;}
+    }
+    await execute('open',{branchId,cashRegisterId,deviceId:device.id,
+      openingCash:Money.from(parseMoneyInput(values.openingCash) ?? values.openingCash).toString()},
+    'Turno abierto. Ya podés vender.',()=>opening.reset());
+  }
   if (role==='EMPLOYEE') return <p role="status">Tu rol no opera la caja.</p>;
-  const canEnableDevice = role === 'OWNER' || role === 'ADMIN';
   const statusName = (status: CashSession['status']) => shiftStatusName(status);
   return <section className={styles.page} aria-labelledby="cash-sessions-heading">
     <header className={styles.heading}><h1 id="cash-sessions-heading">Turno de caja</h1>
@@ -81,14 +99,13 @@ export function CashOperations({organizationId,branchId,role,data,localDeviceId,
         <a className={cashStyles.primaryLink} href="/workspace/offline">Habilitar este equipo</a></>
         : <p>Pedile al dueño o a un administrador que habilite este equipo para la caja. Después vas a poder abrir tu turno desde acá.</p>}
     </section>:null}
-    {device && available.length ? <form className={styles.panel} noValidate onSubmit={opening.handleSubmit(values=>execute('open',
-      {branchId,cashRegisterId:values.cashRegisterId,deviceId:device.id,openingCash:Money.from(parseMoneyInput(values.openingCash) ?? values.openingCash).toString()},
-      'Turno abierto. Ya podés vender desde el Mostrador.',()=>opening.reset()))}>
+    {device && firstRegister && !canEnableDevice ? <p className={cashStyles.empty}>Pedile al dueño o a un administrador que abra la caja por primera vez.</p>:null}
+    {device && (available.length || firstRegister && canEnableDevice) ? <form className={styles.panel} noValidate onSubmit={opening.handleSubmit(open)}>
       <h2>Abrir turno</h2><div className={styles.fields}>
-        <div><label htmlFor="cash-opening-register">Caja</label><select id="cash-opening-register" {...opening.register('cashRegisterId')}>
+        {available.length>1 ? <div><label htmlFor="cash-opening-register">Caja</label><select id="cash-opening-register" {...opening.register('cashRegisterId')}>
           {available.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select>
-          {opening.formState.errors.cashRegisterId ? <p role="alert">{opening.formState.errors.cashRegisterId.message}</p>:null}</div>
-        <div><label htmlFor="cash-opening-amount">Efectivo inicial</label><input id="cash-opening-amount" inputMode="decimal"
+          {opening.formState.errors.cashRegisterId ? <p role="alert">{opening.formState.errors.cashRegisterId.message}</p>:null}</div>:null}
+        <div><label htmlFor="cash-opening-amount">¿Con cuánto efectivo empezás?</label><input id="cash-opening-amount" inputMode="decimal"
           aria-invalid={!!opening.formState.errors.openingCash} aria-describedby="cash-opening-error" {...opening.register('openingCash')}/>
           <p id="cash-opening-error">{opening.formState.errors.openingCash?.message ?? 'Lo que hay en la caja ahora. Podés empezar con 0.'}</p></div>
       </div><p className={cashStyles.note}>Este equipo queda asociado al turno hasta que lo cierres.</p>
