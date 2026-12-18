@@ -136,8 +136,10 @@ Separadores `#D9DDD1` delimitan filas y navegación sin competir con los datos. 
 **Inicio.** Arranca con el estado de caja: «Caja abierta: …» en Primary Soft, o «No hay una caja abierta» con el enlace «Abrir turno de caja». Sigue «¿Qué querés hacer?», con Vender como acción principal y accesos por rol. Después vienen el período y las métricas. El selector de sucursal del resumen aparece solo si hay más de una.
 
 **Mostrador.**
-- La búsqueda agrega el primer resultado con Enter. Los botones de producto muestran nombre y precio.
-- El carrito va antes que la grilla de productos.
+- En el mostrador con internet de escritorio, el menú se pliega. Venta actual queda a la izquierda y los productos a la derecha. En teléfono, los productos preceden al carrito en pantalla y el total y la acción quedan sobre la navegación.
+- F2 enfoca la búsqueda. Enter prioriza un código de barras exacto y en su ausencia agrega el primer resultado. Escanear exige coincidencia exacta. Buscar recorre todas las categorías.
+- La grilla muestra nombre, precio y cantidad agregada. Las ilustraciones locales son genéricas. Si falta una, se usa el ícono de la categoría o un paquete.
+- Cobrar o F10 muestra los medios de pago en lugar de la grilla cuando hay caja y cotización válidas. Esc vuelve sin perder el carrito. Editar los productos reinicia los pagos. Solo Confirmar venta envía la operación. Si el resultado es incierto, se conserva la operación para reintentar.
 - Hay botones +/− para unidades enteras y agregar otra vez suma una unidad. Las unidades fraccionables se escriben.
 - El cobro muestra la caja como texto si hay una sola y el total en 2rem.
 - «¿Cómo paga?» ofrece un botón por medio de pago que cubre todo el total. «Agregar pago» divide el pago.

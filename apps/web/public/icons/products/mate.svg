@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="82" viewBox="0 0 94 82">
+<ellipse cx="47" cy="75" rx="23" ry="3" fill="#162619" opacity=".08"/>
+<g transform="rotate(-5 47 40)">
+<path fill="#1c8057" d="M25 6h44l-2 7 4 56-2 6H25l-2-6 4-56z"/>
+<path fill="#fff" opacity=".16" d="M25 6h44v6H25zM30 12h5l-3 57h-6z"/>
+<path fill="#000" opacity=".12" d="M61 12h6l4 57h-7zM24 69h46v6H24z"/>
+<path fill="#fff8e5" d="M25 28q21-10 43-3l2 22q-22-7-46 3z"/>
+<text x="47" y="39" text-anchor="middle" font-family="Arial" font-weight="900" font-size="8.5" fill="#1c8057">YERBA</text>
+<path d="M37 56q9-6 20-3" fill="none" stroke="#ffcb48" stroke-width="3"/>
+</g>
+</svg>

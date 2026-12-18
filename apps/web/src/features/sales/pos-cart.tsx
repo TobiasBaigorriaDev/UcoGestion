@@ -2,6 +2,8 @@
 
 import { useState, type KeyboardEvent } from 'react';
 
+import type { SaleQuote } from './sales-api';
+import { formatSaleQuantity } from '../../lib/format-stock-quantity';
 import { BarcodeCapture } from '../catalog/components/barcode-capture';
 import type { CatalogReadData } from '../catalog/catalog-read';
 import { formatMoney } from '../../lib/format';
@@ -28,10 +30,7 @@ function stepUnits(value: string, delta: 1n | -1n): string {
   return next < 1n ? value : next.toString();
 }
 
-export function PosCart({ items, onLinesChange }: {
-  items: readonly Item[];
-  onLinesChange?: (lines: readonly CartLine[]) => void;
-}) {
+export function useCart(items: readonly Item[], onLinesChange?: (lines: readonly CartLine[]) => void) {
   const [query, setQuery] = useState('');
   const [lines, setLines] = useState<CartLine[]>([]);
   const [error, setError] = useState('');
@@ -39,14 +38,13 @@ export function PosCart({ items, onLinesChange }: {
   const term = query.trim().toLocaleLowerCase();
   const matches = available.filter((item) => term !== '' && (item.name.toLocaleLowerCase().includes(term) ||
     item.sku?.toLocaleLowerCase().includes(term) || item.barcode?.toLocaleLowerCase().includes(term)));
-  const quick = [...available].sort((left, right) => left.name.localeCompare(right.name, 'es')).slice(0, QUICK_PRODUCTS);
+  const validCart = (cart: readonly CartLine[]) => cart.every(line => {
+    const item = available.find(candidate => candidate.id === line.itemId);
+    return item && !quantityError(line.quantity, item.baseUnit);
+  });
   const publish = (next: CartLine[]) => {
     setLines(next);
-    const valid = next.every((line) => {
-      const item = available.find((candidate) => candidate.id === line.itemId);
-      return item && !quantityError(line.quantity, item.baseUnit);
-    });
-    onLinesChange?.(valid ? next : []);
+    onLinesChange?.(validCart(next) ? next : []);
   };
   const add = (item: Item) => {
     const current = lines.find((line) => line.itemId === item.id);
@@ -66,7 +64,7 @@ export function PosCart({ items, onLinesChange }: {
   const addFirstMatch = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    const first = matches[0];
+    const first = matches.find(item => item.barcode?.toLocaleLowerCase() === term) ?? matches[0];
     if (first) add(first);
     else if (term) setError('No hay productos disponibles para esa búsqueda.');
   };
@@ -75,6 +73,54 @@ export function PosCart({ items, onLinesChange }: {
     if (item) add(item);
     else setError('No encontramos un producto disponible con ese código. Revisá el código o buscá por nombre.');
   };
+  return { items, available, query, setQuery, term, matches, lines, valid: validCart(lines),
+    error, setError, add, addFirstMatch, scan, publish };
+}
+
+export type Cart = ReturnType<typeof useCart>;
+
+export function CartLines({ cart, quote, reviewing = false }: {
+  cart: Cart; quote?: SaleQuote['quote'] | undefined; reviewing?: boolean;
+}) {
+  const { items, lines, setError, publish } = cart;
+  return lines.length ? <ul className={styles.cart} aria-label="Carrito">{lines.map((line) => {
+      const item = items.find((candidate) => candidate.id === line.itemId);
+      const priced = quote?.lines.find(entry => entry.itemId === line.itemId);
+      if (!item) return <li key={line.itemId}><span role="alert">Producto no disponible</span>
+        <button type="button" onClick={() => publish(lines.filter(entry => entry !== line))}>Quitar</button></li>;
+      const invalid = quantityError(line.quantity, item.baseUnit);
+      const update = (quantity: string) => { setError(''); publish(lines.map((entry) => entry.itemId === item.id
+        ? { ...entry, quantity } : entry)); };
+      return <li key={line.itemId}>
+        <div className={styles.lineItem}><strong>{item.name}</strong>
+          <span>{reviewing ? `${formatSaleQuantity(line.quantity)} × ` : ''}
+            {priced ? formatMoney(priced.unitPrice, quote?.currency) : item.price ? formatMoney(item.price) : ''}
+            {item.baseUnit === 'FRACTIONAL' ? ' por unidad de medida' : ' c/u'}</span></div>
+        {priced ? <strong className={styles.lineAmount}>{formatMoney(priced.lineTotal, quote?.currency)}</strong> : null}
+        {!reviewing ? <><div className={styles.quantity}>
+          <label htmlFor={`quantity-${item.id}`} className={styles.quantityLabel}>Cantidad de {item.name}</label>
+          {item.baseUnit === 'UNIT' ? <button type="button" className={styles.stepper} aria-label={`Restar una unidad de ${item.name}`}
+            disabled={line.quantity === '1'} onClick={() => update(stepUnits(line.quantity, -1n))}>−</button> : null}
+          <input id={`quantity-${item.id}`} inputMode={item.baseUnit === 'UNIT' ? 'numeric' : 'decimal'} value={line.quantity}
+            aria-invalid={invalid !== null} aria-describedby={invalid ? `quantity-error-${item.id}` : undefined}
+            onChange={(event) => update(event.target.value)} />
+          {item.baseUnit === 'UNIT' ? <button type="button" className={styles.stepper} aria-label={`Sumar una unidad de ${item.name}`}
+            onClick={() => update(stepUnits(line.quantity, 1n))}>+</button> : null}
+          {invalid ? <p id={`quantity-error-${item.id}`} role="alert" className={styles.error}>{invalid}</p> : null}
+        </div>
+        <button type="button" className={styles.remove} onClick={() => publish(lines.filter((entry) => entry.itemId !== item.id))}
+          aria-label={`Quitar ${item.name}`}>Quitar</button></> : null}
+      </li>;
+    })}</ul> : <p className={styles.empty}>El carrito está vacío. Tocá un producto, buscalo o escaneá su código.</p>;
+}
+
+export function PosCart({ items, onLinesChange }: {
+  items: readonly Item[];
+  onLinesChange?: (lines: readonly CartLine[]) => void;
+}) {
+  const cart = useCart(items, onLinesChange);
+  const { query, setQuery, term, matches, lines, error, add, addFirstMatch, scan } = cart;
+  const quick = [...cart.available].sort((left, right) => left.name.localeCompare(right.name, 'es')).slice(0, QUICK_PRODUCTS);
   const productButton = (item: Item) => <button type="button" className={styles.productButton} onClick={() => add(item)}
     aria-label={`Agregar ${item.name}`}>
     <span className={styles.productName}>{item.name}</span>
@@ -94,30 +140,7 @@ export function PosCart({ items, onLinesChange }: {
       {matches.length ? matches.map((item) => <li key={item.id}>{productButton(item)}</li>)
         : <li className={styles.empty}>No hay productos disponibles para esa búsqueda.</li>}
     </ul> : null}
-    {lines.length ? <ul className={styles.cart} aria-label="Carrito">{lines.map((line) => {
-      const item = items.find((candidate) => candidate.id === line.itemId);
-      if (!item) return null;
-      const invalid = quantityError(line.quantity, item.baseUnit);
-      const update = (quantity: string) => { setError(''); publish(lines.map((entry) => entry.itemId === item.id
-        ? { ...entry, quantity } : entry)); };
-      return <li key={line.itemId}>
-        <div className={styles.lineItem}><strong>{item.name}</strong>
-          <span>{item.price ? formatMoney(item.price) : ''}{item.baseUnit === 'FRACTIONAL' ? ' por unidad de medida' : ' c/u'}</span></div>
-        <div className={styles.quantity}>
-          <label htmlFor={`quantity-${item.id}`} className={styles.quantityLabel}>Cantidad de {item.name}</label>
-          {item.baseUnit === 'UNIT' ? <button type="button" className={styles.stepper} aria-label={`Restar una unidad de ${item.name}`}
-            disabled={line.quantity === '1'} onClick={() => update(stepUnits(line.quantity, -1n))}>−</button> : null}
-          <input id={`quantity-${item.id}`} inputMode={item.baseUnit === 'UNIT' ? 'numeric' : 'decimal'} value={line.quantity}
-            aria-invalid={invalid !== null} aria-describedby={invalid ? `quantity-error-${item.id}` : undefined}
-            onChange={(event) => update(event.target.value)} />
-          {item.baseUnit === 'UNIT' ? <button type="button" className={styles.stepper} aria-label={`Sumar una unidad de ${item.name}`}
-            onClick={() => update(stepUnits(line.quantity, 1n))}>+</button> : null}
-          {invalid ? <p id={`quantity-error-${item.id}`} role="alert" className={styles.error}>{invalid}</p> : null}
-        </div>
-        <button type="button" className={styles.remove} onClick={() => publish(lines.filter((entry) => entry.itemId !== item.id))}
-          aria-label={`Quitar ${item.name}`}>Quitar</button>
-      </li>;
-    })}</ul> : <p className={styles.empty}>El carrito está vacío. Tocá un producto, buscalo o escaneá su código.</p>}
+    <CartLines cart={cart} />
     <p role="status" className={styles.status}>{lines.length} {lines.length === 1 ? 'ítem' : 'ítems'} en el carrito.</p>
     {!term && quick.length ? <ul className={styles.productGrid} aria-label="Productos">
       {quick.map((item) => <li key={item.id}>{productButton(item)}</li>)}

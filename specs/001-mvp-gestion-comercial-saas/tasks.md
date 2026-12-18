@@ -477,6 +477,7 @@ Plan §26. Solo presentación; los contratos y permisos se conservan.
 - [x] D08-T01: Navegación agrupada por tarea con iconos, barra inferior móvil y contexto simplificado cuando hay una sola organización o sucursal [RF-152–RF-154].
 - [x] D08-T02: Inicio con accesos rápidos por rol y estado de caja del resumen autorizado [RF-142–RF-145].
 - [x] D08-T03: Mostrador:
+  - Opción A (2026-12-18) para venta online. Menú plegado, venta actual y grilla por categorías, F2/Enter para buscar y agregar, F10 para abrir el cobro y Esc para volver. Confirmación explícita y conservación del intento ante respuesta incierta [RF-38, RF-72–RF-83, RF-152–RF-154, RF-346–RF-347];
   - Enter agrega y hay accesos a productos;
   - botones +/− para unidades enteras;
   - total fijo y cobro en un toque;

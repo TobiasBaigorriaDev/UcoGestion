@@ -189,7 +189,7 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
   return <OrganizationTimezone.Provider value={settings.data?.timezone ?? 'UTC'}><AppShell organizations={organizations.map((item) => ({ id: item.organizationId, name: item.organizationName, branches: item.organizationId === activeId ? branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? [] : [] }))}
     activeOrganizationId={activeId} activeBranchId={activeBranchId} onOrganizationChange={(id) => void changeOrganization(id)} onBranchChange={setActiveBranchId}
     navigation={navigation.groups} primaryNavigation={navigation.primary}
-    currentPath={workspaceCurrentPath(page)}>
+    compactNavigation={page === 'pos'} currentPath={workspaceCurrentPath(page)}>
       {switchError ? <ErrorSummary error={switchError} /> : null}
       {branches.error ? <><ErrorSummary error={branches.error instanceof ApiProblemError ? branches.error : new ApiProblemError({ status: 0, code: 'LOAD_FAILED', message: 'No pudimos cargar las sucursales.' })} /><button type="button" onClick={() => void branches.refetch()}>Reintentar sucursales</button></> : null}
       {(page === 'catalog' || page === 'catalog-items') && catalogStocks.error ? <>
@@ -243,7 +243,7 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
         : catalog.error && !(catalog.data && catalog.error instanceof ApiProblemError && catalog.error.status === 0)
           ? <><ErrorSummary error={catalog.error instanceof ApiProblemError ? catalog.error : new ApiProblemError({ status: 0, code: 'LOAD_FAILED', message: 'No pudimos cargar el catálogo.' })} /><button type="button" onClick={() => void catalog.refetch()}>Reintentar</button></>
           : catalog.data && current ? <PosConnectionBoundary key={`${activeId}:${activeBranchId}`} offlinePos={<OfflineWorkspace organizationId={activeId} branchId={activeBranchId} role={current.role} />}>
-            <PosOnline organizationId={activeId} branchId={activeBranchId} role={current.role} items={catalog.data.items} />
+            <PosOnline organizationId={activeId} branchId={activeBranchId} role={current.role} items={catalog.data.items} categories={catalog.data.categories} />
           </PosConnectionBoundary>
             : <p role="status">Cargando productos…</p>
       : page === 'catalog-items' || (page === 'catalog' && catalogManager) ? current?.role !== 'OWNER' && current?.role !== 'ADMIN'

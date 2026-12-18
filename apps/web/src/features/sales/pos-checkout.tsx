@@ -1,6 +1,6 @@
 'use client';
 
-import { formatStockQuantity } from '../../lib/format-stock-quantity';
+import { formatSaleQuantity } from '../../lib/format-stock-quantity';
 
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,9 @@ import { subtractMoney } from '@uconext/shared';
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiProblemError } from '../../lib/api/client';
 import type { CatalogReadData } from '../catalog/catalog-read';
-import type { CartLine } from './pos-cart';
+import { Counter } from './counter';
+import { NavIcon } from '../../components/nav-icons';
+import type { Cart, CartLine } from './pos-cart';
 import { accountPaymentBalance, normalizePayments, paymentBalance, type PosPayment } from './pos-payment-rules';
 import { formatMoney, paymentMethodLabel } from '../../lib/format';
 import { loadCustomers } from '../customers/customer-management';
@@ -18,8 +20,9 @@ import { confirmSale, loadCheckoutContext, quoteSale, type SaleConfirmation,
   type SaleDiscount } from './sales-api';
 import styles from './pos.module.css';
 
-export function PosCheckout({ organizationId, branchId, role, lines, items = [], onConfirmed }: {
+export function PosCheckout({ organizationId, branchId, role, lines, items = [], cart, categories = [], onConfirmed }: {
   organizationId: string; branchId: string; role: 'OWNER' | 'ADMIN' | 'CASHIER' | 'EMPLOYEE';
+  cart?: Cart; categories?: CatalogReadData['categories'];
   lines: readonly CartLine[]; items?: CatalogReadData['items'];
   onConfirmed: (sale: SaleConfirmation) => void;
 }) {
@@ -27,6 +30,7 @@ export function PosCheckout({ organizationId, branchId, role, lines, items = [],
   const [discountValue, setDiscountValue] = useState('');
   const [sessionId, setSessionId] = useState('');
   const [payments, setPayments] = useState<PosPayment[]>([]);
+  const [quickPayment, setQuickPayment] = useState(false);
   const [customerId, setCustomerId] = useState('');
   const [onAccount, setOnAccount] = useState(false);
   const queryClient = useQueryClient();
@@ -57,11 +61,15 @@ export function PosCheckout({ organizationId, branchId, role, lines, items = [],
     ?? context.data?.sessions[0];
   const resetAttempt = () => { operation.current = null; setRecovering(false); setPriceChange(null); setAccepted(false); setError(null); };
   useEffect(() => { resetAttempt(); }, [lines, discountKind, discountValue, organizationId, branchId]);
+  const cartLines = cart?.lines;
+  useEffect(() => {
+    if (cartLines) { setPayments([]); setQuickPayment(false); }
+  }, [cartLines]);
   const updatePayments = (next: PosPayment[]) => {
     setPayments(next); operation.current = null; setRecovering(false); setAccepted(false); setError(null);
   };
   async function submit() {
-    if (!quote.data || !selected || !balance?.valid || !creditReady || (priceChange && !accepted)) return;
+    if (busy || !quote.data || !selected || !balance?.valid || !creditReady || (priceChange && !accepted)) return;
     setBusy(true); setError(null);
     const current = operation.current ?? { key: crypto.randomUUID(), input: { branchId, cashSessionId: selected.id,
       deviceId: selected.deviceId, clientOperationId: crypto.randomUUID(), lines,
@@ -93,9 +101,13 @@ export function PosCheckout({ organizationId, branchId, role, lines, items = [],
   const methods = context.data?.paymentMethods ?? [];
   const sessions = context.data?.sessions ?? [];
   const optionsOpen = !!customerId || onAccount || !!discountValue.trim();
-  const payAll = (method: string) => { if (total) updatePayments([{ method, appliedAmount: total }]); };
-  return <section className={`${styles.panel} ${styles.checkout}`} aria-labelledby="pos-checkout-heading">
-    <h2 id="pos-checkout-heading">Cobro</h2>
+  const payAll = (method: string) => {
+    if (!total) return;
+    setQuickPayment(!!cart);
+    updatePayments([{ method, appliedAmount: total }]);
+  };
+  const simple = quickPayment && !onAccount && !priceChange && payments.length === 1 && payments[0]?.appliedAmount === total;
+  const register = <>
     {context.error ? <ErrorSummary error={context.error instanceof ApiProblemError ? context.error : new ApiProblemError({ status: 0, code: 'CONTEXT_FAILED', message: 'No pudimos cargar las cajas disponibles.' })} /> : null}
     {sessions.length > 1 ? <div className={styles.field}><label htmlFor="checkout-session">Caja</label><select id="checkout-session"
       value={selected?.id ?? ''} onChange={(event) => { setSessionId(event.target.value); resetAttempt(); }}>
@@ -103,15 +115,19 @@ export function PosCheckout({ organizationId, branchId, role, lines, items = [],
     </select></div> : selected ? <p className={styles.register}>Caja: <strong>{selected.registerName}</strong></p> : null}
     {context.data && !sessions.length ? <p role="alert" className={styles.warning}>No hay una caja abierta. Abrí un turno antes de vender.{' '}
       <a href="/workspace/cash-sessions">Abrir turno de caja</a></p> : null}
-    {!lines.length ? <p className={styles.empty}>Agregá productos al carrito para cobrar.</p> : null}
+  </>;
+  const totals = <>
+    {!cart && !lines.length ? <p className={styles.empty}>Agregá productos al carrito para cobrar.</p> : null}
     {quote.isPending && lines.length ? <p role="status">Calculando el total…</p> : null}
     {quote.error ? <ErrorSummary error={quote.error instanceof ApiProblemError ? quote.error : new ApiProblemError({ status: 0, code: 'QUOTE_FAILED', message: 'No pudimos calcular el total. Reintentá.' })} /> : null}
+    {cart && !quote.data && !lines.length ? <p className={styles.grandTotal}><span>Total</span>
+      <strong>{cart.lines.length ? '—' : money('0.00')}</strong></p> : null}
     {quote.data ? <div className={styles.totals} aria-live="polite">
       <p className={styles.grandTotal}><span>Total</span><strong data-total>{money(quote.data.quote.total)}</strong></p>
       <details className={styles.breakdown}><summary>Ver detalle</summary>
         <ul className={styles.quoteLines} aria-label="Importes por ítem">
           {quote.data.quote.lines.map((line, index) => <li key={`${line.itemId}:${index}`}>
-            <span>{items.find((item) => item.id === line.itemId)?.name ?? 'Ítem'} · {formatStockQuantity(line.quantity)} × {money(line.unitPrice)}</span>
+            <span>{items.find((item) => item.id === line.itemId)?.name ?? 'Ítem'} · {formatSaleQuantity(line.quantity)} × {money(line.unitPrice)}</span>
             <strong>{money(line.lineTotal)}</strong>
           </li>)}
         </ul>
@@ -119,35 +135,8 @@ export function PosCheckout({ organizationId, branchId, role, lines, items = [],
         <p>Descuento <strong>{money(quote.data.quote.discount)}</strong></p>
       </details>
     </div> : null}
-    {total && total !== '0.00' ? <div className={styles.payments}>
-      <h3>¿Cómo paga?</h3>
-      <div className={styles.methodButtons} role="group" aria-label="Cobrar el total con un medio">
-        {methods.map((method) => <button key={method} type="button" aria-label={`Cobrar todo con ${paymentMethodLabel(method)}`}
-          aria-pressed={payments.length === 1 && payments[0]?.method === method} onClick={() => payAll(method)}>
-          {paymentMethodLabel(method)}</button>)}
-      </div>
-      {payments.map((payment, index) => <div key={index} className={styles.paymentRow}>
-        <div><label htmlFor={`method-${index}`}>Medio de pago {index + 1}</label><select id={`method-${index}`}
-          value={payment.method} onChange={(event) => updatePayments(payments.map((entry, position) =>
-            position === index ? { method: event.target.value, appliedAmount: entry.appliedAmount } : entry))}>
-          {methods.map((method) => <option key={method} value={method}>{paymentMethodLabel(method)}</option>)}
-        </select></div>
-        <div><label htmlFor={`applied-${index}`}>Importe aplicado {index + 1}</label><input id={`applied-${index}`}
-          inputMode="decimal" value={payment.appliedAmount} onChange={(event) => updatePayments(payments.map((entry, position) =>
-            position === index ? { ...entry, appliedAmount: event.target.value } : entry))} /></div>
-        {payment.method === 'CASH' ? <div><label htmlFor={`received-${index}`}>Efectivo recibido {index + 1}</label>
-          <input id={`received-${index}`} inputMode="decimal" value={payment.receivedAmount ?? ''} placeholder="Ej.: 5.000"
-            onChange={(event) => updatePayments(payments.map((entry, position) => position === index
-              ? { ...entry, receivedAmount: event.target.value || undefined } : entry))} /></div> : null}
-        <button type="button" className={styles.remove} onClick={() => updatePayments(payments.filter((_, position) => position !== index))}
-          aria-label={`Quitar pago ${index + 1}`}>Quitar</button>
-      </div>)}
-      <button type="button" className={styles.secondary} disabled={!methods.length} onClick={() => updatePayments([...payments,
-        { method: methods[0] ?? 'CASH', appliedAmount: payments.length ? '0.00' : total }])}>
-        Agregar pago</button>
-      <p aria-live="polite" className={styles.change}>Vuelto: {money(balance?.change ?? '0.00')}</p>
-      {balance && !balance.valid && payments.length ? <p role="alert" className={styles.error}>{balance.reason}</p> : null}
-    </div> : total === '0.00' ? <p>Venta sin cargo: se confirma sin pagos.</p> : null}
+  </>;
+  const options = <>
     {role !== 'EMPLOYEE' ? <details className={styles.options} open={optionsOpen || undefined}>
       <summary>Cliente, fiado o descuento</summary>
       {role === 'OWNER' || role === 'ADMIN' ? <div className={styles.inlineFields}>
@@ -177,6 +166,53 @@ export function PosCheckout({ organizationId, branchId, role, lines, items = [],
           {exceedsLimit && !recovering ? <p role="alert">La compra supera el crédito disponible. Cobrá una parte o pedí que modifiquen el tope.</p> : null}
         </div> : null}</> : null}
     </details> : null}
+  </>;
+  const paymentPanel = <section className={`${styles.panel} ${styles.checkout}`} aria-labelledby="pos-checkout-heading">
+    <h2 id="pos-checkout-heading">{cart && total !== '0.00' ? '¿Cómo paga?' : 'Cobro'}</h2>
+    {!cart ? <>{register}{totals}</> : null}
+    <div inert={busy || recovering}>
+    {total && total !== '0.00' ? <div className={styles.payments}>
+      {!cart ? <h3>¿Cómo paga?</h3> : null}
+      <div className={styles.methodButtons} role="group" aria-label="Cobrar el total con un medio">
+        {methods.map((method) => <button key={method} type="button" aria-label={`Cobrar todo con ${paymentMethodLabel(method)}`}
+          aria-pressed={payments.length === 1 && payments[0]?.method === method} onClick={() => payAll(method)}>
+          <NavIcon name={method === 'CASH' ? 'banknote' : method === 'QR' ? 'grid' : method === 'TRANSFER' ? 'wallet' : 'card'} />
+          {paymentMethodLabel(method)}</button>)}
+      </div>
+      {simple && payments[0]?.method === 'CASH' ? <div className={styles.cashTender}>
+        <div><label htmlFor="cash-tender">Efectivo recibido</label>
+          <input id="cash-tender" inputMode="decimal" value={payments[0].receivedAmount ?? ''} placeholder={money(total)}
+            onChange={event => updatePayments([{ method: 'CASH', appliedAmount: total, receivedAmount: event.target.value || undefined }])} />
+        </div>
+        <p aria-live="polite" className={styles.change}>Vuelto: {money(balance?.change ?? '0.00')}</p>
+      </div> : null}
+      {!simple ? payments.map((payment, index) => <div key={index} className={styles.paymentRow}>
+        <div><label htmlFor={`method-${index}`}>Medio de pago {index + 1}</label><select id={`method-${index}`}
+          value={payment.method} onChange={(event) => updatePayments(payments.map((entry, position) =>
+            position === index ? { method: event.target.value, appliedAmount: entry.appliedAmount } : entry))}>
+          {methods.map((method) => <option key={method} value={method}>{paymentMethodLabel(method)}</option>)}
+        </select></div>
+        <div><label htmlFor={`applied-${index}`}>Importe aplicado {index + 1}</label><input id={`applied-${index}`}
+          inputMode="decimal" value={payment.appliedAmount} onChange={(event) => updatePayments(payments.map((entry, position) =>
+            position === index ? { ...entry, appliedAmount: event.target.value } : entry))} /></div>
+        {payment.method === 'CASH' ? <div><label htmlFor={`received-${index}`}>Efectivo recibido {index + 1}</label>
+          <input id={`received-${index}`} inputMode="decimal" value={payment.receivedAmount ?? ''} placeholder="Ej.: 5.000"
+            onChange={(event) => updatePayments(payments.map((entry, position) => position === index
+              ? { ...entry, receivedAmount: event.target.value || undefined } : entry))} /></div> : null}
+        <button type="button" className={styles.remove} onClick={() => updatePayments(payments.filter((_, position) => position !== index))}
+          aria-label={`Quitar pago ${index + 1}`}>Quitar</button>
+      </div>) : null}
+      <button type="button" className={styles.secondary} disabled={!methods.length} onClick={() => {
+        setQuickPayment(false);
+        updatePayments([...payments, { method: methods[0] ?? 'CASH', appliedAmount: payments.length ? '0.00' : total }]);
+      }}>
+        Agregar pago</button>
+      {!simple && payments.some(payment => payment.method === 'CASH') ?
+        <p aria-live="polite" className={styles.change}>Vuelto: {money(balance?.change ?? '0.00')}</p> : null}
+      {balance && !balance.valid && payments.length ? <p role="alert" className={styles.error}>{balance.reason}</p> : null}
+    </div> : total === '0.00' ? <p>Venta sin cargo: se confirma sin pagos.</p> : null}
+    {!cart ? options : null}
+    </div>
     {error ? <ErrorSummary error={error} /> : null}
     {recovering ? <p>Reintentá para recuperar el resultado de esta venta. Se conservaron los datos originales.</p> : null}
     {priceChange ? <div className={styles.priceChange} role="group" aria-label="Precio actualizado">
@@ -190,4 +226,8 @@ export function PosCheckout({ organizationId, branchId, role, lines, items = [],
         {busy ? 'Confirmando…' : 'Confirmar venta'}</button>
     </div>
   </section>;
+  if (!cart) return paymentPanel;
+  return <Counter cart={cart} categories={categories} quote={quote.data?.quote} register={register} options={options}
+    totals={totals} canPay={!!selected && !!quote.data && !quote.error && cart.valid && lines.length > 0}
+    locked={busy || recovering}>{paymentPanel}</Counter>;
 }

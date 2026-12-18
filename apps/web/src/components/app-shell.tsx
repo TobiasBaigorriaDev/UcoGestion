@@ -25,6 +25,7 @@ export type AppShellProps = Readonly<{
   /** Up to three daily destinations for the mobile bar; the rest stays behind "Más". */
   primaryNavigation?: readonly NavigationItem[];
   currentPath: string;
+  compactNavigation?: boolean;
   children: ReactNode;
 }>;
 
@@ -39,6 +40,7 @@ export function AppShell({
   navigation,
   primaryNavigation = [],
   currentPath,
+  compactNavigation = false,
   children,
 }: AppShellProps) {
   const organizationLabelId = useId();
@@ -46,6 +48,7 @@ export function AppShell({
   const navigationId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const desktopMenu = useRef<HTMLButtonElement>(null);
   const activeNavigationRef = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     activeNavigationRef.current?.scrollIntoView?.({ block: 'nearest' });
@@ -56,7 +59,7 @@ export function AppShell({
     const close = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setMenuOpen(false);
-      moreButtonRef.current?.focus();
+      (desktopMenu.current?.offsetWidth ? desktopMenu : moreButtonRef).current?.focus();
     };
     document.addEventListener('keydown', close);
     return () => document.removeEventListener('keydown', close);
@@ -75,12 +78,16 @@ export function AppShell({
   };
 
   return (
-    <div className={styles.shell} data-menu-open={menuOpen}>
+    <div className={styles.shell} data-menu-open={menuOpen} data-compact={compactNavigation}>
       <a className={styles.skipLink} href="#contenido-principal">Ir al contenido principal</a>
       <header className={styles.header}>
+        {compactNavigation ? <button ref={desktopMenu} className={styles.desktopMenu} type="button"
+          aria-controls={navigationId} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          <NavIcon name={menuOpen ? 'close' : 'grid'} className={styles.icon} />Menú</button> : null}
         <a className={styles.brand} href="/workspace" aria-label="UcoNext, inicio">
           <span className={styles.brandMark} aria-hidden="true">U</span><span className={styles.brandName}>UcoNext</span>
         </a>
+        {compactNavigation ? <span className={styles.counterTitle}>Mostrador</span> : null}
         <div className={styles.context} role="group" aria-label="Contexto de trabajo">
           {organizations.length > 1 ? <div className={styles.contextField}>
             <label htmlFor={organizationLabelId}>Organización activa</label>
@@ -117,7 +124,7 @@ export function AppShell({
           </div>;
         })}
       </nav>
-      <main className={styles.main} id="contenido-principal" tabIndex={-1}>{children}</main>
+      <main className={styles.main} id="contenido-principal" tabIndex={-1} inert={compactNavigation && menuOpen}>{children}</main>
       <nav className={styles.bottomBar} aria-label="Accesos principales">
         {primaryNavigation.slice(0, 3).map((item) => link(item, styles.bottomLink))}
         <button ref={moreButtonRef} type="button" className={styles.bottomLink} aria-expanded={menuOpen}
