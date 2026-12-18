@@ -50,14 +50,14 @@ describe('AppShell (D08 grouped navigation)', () => {
     expect(document.activeElement).toBe(more);
   });
 
-  it('shows the business and branch as text when there is nothing to choose', () => {
+  it('shows only the business when there is a single branch', () => {
     render(<AppShell organizations={single} activeOrganizationId="org-a" activeBranchId="branch-a"
       onOrganizationChange={vi.fn()} onBranchChange={vi.fn()} navigation={groups} currentPath="/workspace">
       <h1>Inicio</h1></AppShell>);
     expect(screen.queryByRole('combobox')).toBeNull();
     const context = screen.getByRole('group', { name: 'Contexto de trabajo' });
     expect(within(context).getByText('Almacén Don Pedro')).toBeDefined();
-    expect(within(context).getByText('Local principal')).toBeDefined();
+    expect(within(context).queryByText('Local principal')).toBeNull();
   });
 
   it('lets keyboard users switch organization and branch when there are alternatives', async () => {

@@ -1216,3 +1216,15 @@ Verificación:
   - los eventos `outbox.*` y `configuration.*` se ocultan por defecto con «Mostrar también eventos automáticos»;
   - no cambia el endpoint `/audit` ni sus permisos.
 - **Formato:** `formatMoney` y `paymentMethodLabel` en compras, historiales, gastos y reportes.
+
+## 27. D09 — Modo simple para el primer cliente (solicitud explícita 2026-12-18)
+
+Alcance: presentación. No cambia RF, contratos API, permisos, migraciones, idempotencia ni operación offline.
+
+- **Cuándo aplica:** con una sola sucursal activa. Se calcula con la lectura existente de sucursales; no hay un ajuste nuevo que guardar. Al activar una segunda sucursal vuelve el menú completo.
+- **Menú:** siete entradas diarias y un grupo «Más». Usuarios, Medios de pago, Categorías de gasto, Vender sin internet, Sucursales, Cajas registradoras y Auditoría pasan a Ajustes. Ninguna ruta se elimina y la visibilidad por rol no cambia.
+- **Sucursal:** con una sola, no se muestran su nombre en el encabezado, la pestaña Transferencias ni el filtro de sucursal de Reportes.
+- **Caja única [RF-30, RF-91–RF-94]:** si la sucursal no tiene cajas activas, OWNER o ADMIN crea «Caja principal» al abrir el primer turno. Son dos comandos existentes: alta de caja y apertura. Si la apertura falla, la caja queda creada y el reintento la reutiliza. CASHIER recibe la indicación de pedirlo. El selector de caja aparece solo si hay varias disponibles.
+- **Primeros pasos:** OWNER y ADMIN ven producto, caja y primera venta hasta que la sucursal tenga una venta.
+
+Pendiente de decisión: habilitar el equipo sin PIN. Toca RF-116, RF-127 y RF-230, y requiere aprobación.

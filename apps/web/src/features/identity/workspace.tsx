@@ -41,6 +41,8 @@ import { OnlineOnlyBoundary } from '../../offline/online-only-boundary';
 import { OfflineWorkspace } from '../offline/offline-workspace';
 import { PosConnectionBoundary } from '../../offline/pos-connection-boundary';
 import { workspaceCurrentPath, workspaceNavigation } from './workspace-navigation';
+import { SettingsLinks } from './settings-links';
+import { FirstSteps } from '../insights/first-steps';
 
 type WorkspacePage =
   | 'home'
@@ -182,14 +184,16 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
   if (!activeId) return <main><OrganizationSelector organizations={memberships.data ?? []} onSuccess={() => undefined} /></main>;
   const organizations = memberships.data ?? [];
   const current = organizations.find((item) => item.organizationId === activeId);
-  const navigation = workspaceNavigation(current?.role);
+  // One active branch means a small shop. While branches load, start with the short menu.
+  const simple = (branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').length ?? 1) <= 1;
+  const navigation = workspaceNavigation(current?.role, { simple });
   const catalogBranchName = branches.data?.branches.find((branch) => branch.id === activeBranchId)?.name;
   if (requiresTimezone && settings.error) return <main><ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error : new ApiProblemError({status:0,code:'SETTINGS_LOAD_FAILED',message:'No pudimos cargar la zona horaria de la organización.'})} /><button type="button" onClick={() => void settings.refetch()}>Reintentar</button></main>;
   if (requiresTimezone && !settings.data) return <main><p role="status">Cargando zona horaria…</p></main>;
   return <OrganizationTimezone.Provider value={settings.data?.timezone ?? 'UTC'}><AppShell organizations={organizations.map((item) => ({ id: item.organizationId, name: item.organizationName, branches: item.organizationId === activeId ? branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? [] : [] }))}
     activeOrganizationId={activeId} activeBranchId={activeBranchId} onOrganizationChange={(id) => void changeOrganization(id)} onBranchChange={setActiveBranchId}
     navigation={navigation.groups} primaryNavigation={navigation.primary}
-    currentPath={workspaceCurrentPath(page)}>
+    currentPath={workspaceCurrentPath(page, { simple })}>
       {switchError ? <ErrorSummary error={switchError} /> : null}
       {branches.error ? <><ErrorSummary error={branches.error instanceof ApiProblemError ? branches.error : new ApiProblemError({ status: 0, code: 'LOAD_FAILED', message: 'No pudimos cargar las sucursales.' })} /><button type="button" onClick={() => void branches.refetch()}>Reintentar sucursales</button></> : null}
       {(page === 'catalog' || page === 'catalog-items') && catalogStocks.error ? <>
@@ -198,7 +202,7 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
         <button type="button" onClick={() => void catalogStocks.refetch()}>Reintentar stock</button>
       </> : null}
       {current && isCatalogInventoryPage(page)
-        ? <CatalogInventoryNavigation role={current.role} page={page} /> : null}
+        ? <CatalogInventoryNavigation role={current.role} page={page} singleBranch={simple} /> : null}
       {page === 'offline' ? !activeBranchId || !current ? <p>Seleccioná una sucursal para preparar el POS offline.</p>
         : <OfflineWorkspace key={`${activeId}:${activeBranchId}`} organizationId={activeId} branchId={activeBranchId} role={current.role} />
       : page === 'reports' && current ? settings.error
@@ -335,12 +339,14 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
       : page === 'settings' ? settings.error
         ? <><ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error : new ApiProblemError({ status: 0, code: 'LOAD_FAILED', message: 'No pudimos cargar la configuración.' })} /><button type="button" onClick={() => void settings.refetch()}>Reintentar</button></>
         : settings.data && current
-          ? <OrganizationSettings key={activeId} organizationId={activeId} role={current.role} initial={settings.data} />
+          ? <>{simple ? <SettingsLinks role={current.role} /> : null}
+            <OrganizationSettings key={activeId} organizationId={activeId} role={current.role} initial={settings.data} /></>
           : <p role="status">Cargando configuración…</p>
         : page === 'home' && current ? settings.error
           ? <><ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error : new ApiProblemError({ status: 0, code: 'SETTINGS_LOAD_FAILED', message: 'No pudimos cargar la zona horaria de la organización.' })} /><button type="button" onClick={() => void settings.refetch()}>Reintentar</button></>
           : settings.data ? <DashboardWorkspace key={activeId} organizationId={activeId}
-          actions={<HomeActions organizationId={activeId} branchId={activeBranchId} role={current.role} />}
+          actions={<><FirstSteps organizationId={activeId} branchId={activeBranchId} role={current.role} />
+            <HomeActions organizationId={activeId} branchId={activeBranchId} role={current.role} /></>}
           role={current.role} timezone={settings.data.timezone} currency={settings.data.currency} branches={branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? []} />
           : <p role="status">Cargando zona horaria…</p>
         : <section><h1>{current?.organizationName}</h1><p>Organización activa.</p></section>}

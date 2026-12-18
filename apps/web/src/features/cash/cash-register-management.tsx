@@ -74,6 +74,20 @@ export async function createCashRegister(
   return result;
 }
 
+export const mainRegisterName = 'Caja principal';
+
+/** First shift of a shop without registers. The unique name makes a lost response safe to retry. */
+export async function ensureMainRegister(organizationId: string, branchId: string): Promise<string> {
+  try { return (await createCashRegister(organizationId, branchId, mainRegisterName)).id; }
+  catch (cause) {
+    if (!(cause instanceof ApiProblemError) || cause.code !== 'CASH_REGISTER_NAME_CONFLICT') throw cause;
+    const existing = (await loadCashRegisters(organizationId, branchId))
+      .find(register => register.status === 'ACTIVE' && register.name === mainRegisterName);
+    if (!existing) throw cause;
+    return existing.id;
+  }
+}
+
 export async function renameCashRegister(
   organizationId: string,
   branchId: string,

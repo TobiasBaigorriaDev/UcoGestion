@@ -520,3 +520,14 @@ Solo cambia la presentación. Los comandos, las claves de reintento, los locks, 
 - [x] D08-T16: Acciones de fila cortas con el nombre oculto para lectores de pantalla (`EntityAction`) en clientes, proveedores, categorías, cajas, productos, sucursales, usuarios, mínimos y ajustes. «Ver fiado» reemplaza «Cuenta corriente» [RF-152–RF-154].
 - [x] D08-T17: Idioma del negocio en Datos del negocio, Sucursales, Productos, Compras y venta sin internet («Mostrador sin conexión», «PIN sin conexión», «el dueño o un administrador», «(venta suelta)»). Aviso de stock negativo. Encabezado sin cortar la sucursal, sidebar más compacta, alta plegada con `+`, «Elegir icono» y «Revisar desactivación» secundarios, Nueva compra antes del historial [RF-152–RF-154].
 - [x] D08-T18 (fase 6, 2026-11-18): Compras y Transferencias con líneas sin `fieldset` visible y «Agregar otro producto» secundario; Historial de ajustes compacto con fecha, unidad, píldora y filtro; Usuarios en filas con «Editar»; Medios de pago con switch; selects amigables para zona horaria y moneda (conservan un valor guardado fuera de la lista); píldoras de estado en listados de Ajustes. Usuarios distingue «Pausar acceso» (reversible) de «Revocar acceso» (definitivo) [RF-152–RF-154].
+
+## D09 — Modo simple — solicitud explícita 2026-12-18
+
+Plan §27. Solo presentación; los contratos y permisos se conservan.
+
+- [x] D09-T01: Menú corto con una sola sucursal y secciones secundarias dentro de Ajustes [RF-152–RF-154].
+- [x] D09-T02: Ocultar sucursal, Transferencias y filtro de Reportes cuando no hay alternativas [RF-152–RF-154].
+- [x] D09-T03: «Caja principal» automática al abrir el primer turno, con reintento seguro [RF-30, RF-91–RF-94].
+- [x] D09-T04: Primeros pasos en Inicio hasta la primera venta [RF-142–RF-145].
+
+Evidencia 2026-12-18: suite web 377/377, typecheck y lint web, build web y gate crítico de Chromium 6/6. Con `UI_SINGLE_BRANCH=true`, el gate revisa el modo simple en 1440/1024/768/390 (menú, axe, foco y desborde) en Inicio, Ajustes, Productos, Transferencias, Reportes y Cajas registradoras. La suite API no se ejecutó: no hay cambios en `apps/api`. Falta la prueba de punta a punta contra la API real.

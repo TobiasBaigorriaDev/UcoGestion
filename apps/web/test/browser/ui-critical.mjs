@@ -9,11 +9,13 @@ async page => {
     ?? /* __UI_VERIFY_ROUTES__ */ null;
   const verifyCards = new URL(page.url()).searchParams.has('verifyCards')
     || /* __UI_VERIFY_CARDS__ */ false;
+  // D09: a business with one branch gets the short menu.
+  const singleBranch = /* __UI_SINGLE_BRANCH__ */ false;
   const check = (value, message) => { if (!value) throw new Error(message); };
   const org = '11111111-1111-4111-8111-111111111111', branch = '22222222-2222-4222-8222-222222222222';
   const item = '33333333-3333-4333-8333-333333333333';
   const branches = [{ id: branch, name: 'Centro', status: 'ACTIVE', version: 1 },
-    { id: '44444444-4444-4444-8444-444444444444', name: 'Norte', status: 'ACTIVE', version: 1 }];
+    { id: '44444444-4444-4444-8444-444444444444', name: 'Norte', status: 'ACTIVE', version: 1 }].slice(0, singleBranch ? 1 : 2);
   const catalog = { items: [{ id: item, name: 'Manzanas', type: 'PRODUCT', status: 'ACTIVE', baseUnit: 'UNIT',
     price: '125.00', priceVersion: 1, sku: 'MAN', barcode: null, trackInventory: true, version: 1 }], categories: [] };
   const stocks = [{ branchId: branch, itemId: item, itemName: 'Manzanas', baseUnit: 'UNIT', quantity: '2.000', threshold: '3.000', lowStock: true }];
@@ -118,6 +120,11 @@ async page => {
     }
     for (const width of [1440, 1024, 768, 390]) {
       await page.setViewportSize({ width, height: 1000 }); results.push(await scan(route, width, 'loaded'));
+      if (singleBranch && route.startsWith('/workspace')) {
+        const menu = await page.getByRole('navigation', { name: 'Navegación principal', includeHidden: true }).getByRole('link', { includeHidden: true }).allInnerTexts();
+        check(menu.length === 11 && !menu.includes('Sucursales') && menu.includes('Ajustes'), `Simple menu differs on ${route}: ${menu}`);
+        await page.screenshot({ path: `output/playwright/captures/d09-${route.split('/').at(-1)}-${width}.png`, fullPage: true });
+      }
       if (verifyCards) {
         if (route === '/workspace') {
           for (const label of ['Ventas netas', 'Cantidad de ventas', 'Ticket promedio', 'Gastos netos', 'Compras netas', 'Resultado operativo'])

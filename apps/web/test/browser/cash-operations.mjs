@@ -36,7 +36,7 @@ async page=>{
   check(await page.evaluate(()=>document.documentElement.scrollWidth<=390),'Opening mobile overflow');
   await page.screenshot({path:'.impeccable/review/cash-opening-mobile.png',fullPage:true});
   await page.setViewportSize({width:1440,height:1000});
-  await page.getByRole('textbox',{name:'Efectivo inicial'}).fill('5.00');
+  await page.getByRole('textbox',{name:'¿Con cuánto efectivo empezás?'}).fill('5.00');
   await page.getByRole('button',{name:'Abrir turno',exact:true}).focus();await page.keyboard.press('Enter');
   await page.getByRole('alert').waitFor();
   check(await page.getByRole('alert').evaluate(el=>el===document.activeElement),'Error summary did not receive focus');

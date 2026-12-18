@@ -129,6 +129,8 @@ async function run() {
           .replace('/* __UI_VERIFY_ROUTES__ */ null', JSON.stringify(
             name === 'ui-critical' && process.env.UI_VERIFY_ROUTES
               ? process.env.UI_VERIFY_ROUTES.split(',') : null))
+          .replace('/* __UI_SINGLE_BRANCH__ */ false', JSON.stringify(
+            name === 'ui-critical' && process.env.UI_SINGLE_BRANCH === 'true'))
           .replace('/* __UI_VERIFY_CARDS__ */ false', JSON.stringify(
             name === 'ui-critical' && process.env.UI_VERIFY_CARDS === 'true')));
         const result = readScenarioResult(await cli(session, 'run-code', '--filename', scenarioPath));

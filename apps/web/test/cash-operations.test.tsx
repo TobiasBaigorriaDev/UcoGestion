@@ -32,13 +32,13 @@ it('T218A opens with the bound device and retries the exact command after a lost
   const reload=vi.fn();
   const props={organizationId:org,branchId:branch,role:'CASHIER' as const,data,localDeviceId:device,onCommand:submit,onReload:reload};
   const view=render(<CashOperations {...props}/>);
-  await userEvent.type(screen.getByRole('textbox',{name:'Efectivo inicial'}),'5.00');
+  await userEvent.type(screen.getByRole('textbox',{name:'¿Con cuánto efectivo empezás?'}),'5.00');
   await userEvent.click(screen.getByRole('button',{name:'Abrir turno'}));
   await screen.findByText('Conexión interrumpida.');
   const key=submit.mock.calls[0]?.[2];
   view.unmount();
   render(<CashOperations {...props}/>);
-  await userEvent.type(screen.getByRole('textbox',{name:'Efectivo inicial'}),'5.00');
+  await userEvent.type(screen.getByRole('textbox',{name:'¿Con cuánto efectivo empezás?'}),'5.00');
   await userEvent.click(screen.getByRole('button',{name:'Abrir turno'}));
   await waitFor(()=>expect(reload).toHaveBeenCalled());
   expect(submit.mock.calls[1]).toEqual(['open',{branchId:branch,cashRegisterId:register,deviceId:device,openingCash:'5.00'},key]);
