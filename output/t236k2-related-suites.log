@@ -1,0 +1,24 @@
+=== rel-authorization-route-matrix.e2e.test.ts.log
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+Caused by: Error: Worker exited unexpectedly
+ Test Files   (1)
+      Tests  1 passed (2)
+     Errors  1 error
+=== rel-cash-foundation.integration.test.ts.log
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+=== rel-cash-http.e2e.test.ts.log
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+=== rel-customer-accounts.integration.test.ts.log
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+=== rel-sales-http.e2e.test.ts.log
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+=== rel-t236k-authorization.integration.test.ts.log
+ Test Files  1 passed (1)
+      Tests  71 passed (71)
+=== route2.log
+ Test Files  1 passed (1)
+      Tests  2 passed (2)

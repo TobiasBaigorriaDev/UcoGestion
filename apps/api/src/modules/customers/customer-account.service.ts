@@ -92,7 +92,9 @@ export class CustomerAccountService {
       await new CashSessionDevicePolicy().requireAuthorizedActor(client, context, input.cashSessionId, input.deviceId, true);
     };
     return this.mutate(context, customerId, 'collect', input, key, authorize, async client => {
-      const session = await new CashSessionDevicePolicy().requireAuthorizedActor(client, context, input.cashSessionId, input.deviceId);
+      const policy = new CashSessionDevicePolicy();
+      await policy.requireActiveBranch(client, context.organizationId, input.cashSessionId);
+      const session = await policy.requireAuthorizedActor(client, context, input.cashSessionId, input.deviceId);
       const account = await this.lock(client, context, customerId);
       if (greater(input.amount, account.balance)) throw new CustomerAccountError('CUSTOMER_ACCOUNT_AMOUNT_INVALID', 'El cobro no puede superar la deuda actual.');
       const method = await client.query<{ enabled: boolean }>('SELECT enabled FROM payment_method_settings WHERE organization_id=$1 AND method=$2 FOR SHARE', [context.organizationId, input.method]);
@@ -115,7 +117,9 @@ export class CustomerAccountService {
       await new CashSessionDevicePolicy().requireAuthorizedActor(client, context, input.cashSessionId, input.deviceId, true);
     };
     return this.mutate(context, customerId, 'reverse', { entryId, ...input }, key, authorize, async client => {
-      const session = await new CashSessionDevicePolicy().requireAuthorizedActor(client, context, input.cashSessionId, input.deviceId);
+      const policy = new CashSessionDevicePolicy();
+      await policy.requireActiveBranch(client, context.organizationId, input.cashSessionId);
+      const session = await policy.requireAuthorizedActor(client, context, input.cashSessionId, input.deviceId);
       const account = await this.lock(client, context, customerId);
       const original = await client.query<{ amount: string; method: string; branchId: string; currency: string }>(`SELECT amount::text,method,branch_id AS "branchId",currency_code AS currency FROM customer_account_entries
         WHERE organization_id=$1 AND customer_id=$2 AND id=$3 AND kind='COLLECTION'`, [context.organizationId, customerId, entryId]);
