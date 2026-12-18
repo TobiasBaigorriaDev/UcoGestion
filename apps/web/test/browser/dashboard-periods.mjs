@@ -66,8 +66,19 @@ async page => {
     const violations = await page.evaluate(async () => (await window.axe.run(document)).violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) })));
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     const { width } = page.viewportSize();
+    // Every row of shortcuts fills the list: none is left alone beside an empty space.
+    const loose = await page.evaluate(() => {
+      const list = document.querySelector('nav[aria-label="¿Qué querés hacer?"] ul');
+      if (!list) return ['missing'];
+      const edge = list.getBoundingClientRect(), rows = new Map();
+      for (const item of list.children) {
+        const box = item.getBoundingClientRect(), top = Math.round(box.top), row = rows.get(top);
+        rows.set(top, { left: Math.min(row?.left ?? box.left, box.left), right: Math.max(row?.right ?? box.right, box.right), last: item.textContent });
+      }
+      return [...rows.values()].filter(row => Math.abs(row.left - edge.left) > 1 || Math.abs(row.right - edge.right) > 1).map(row => row.last);
+    });
     if (capture) await page.screenshot({ path: `output/playwright/captures/d10-${state}-${width}.png`, fullPage: true });
-    check(!violations.length && !overflow, JSON.stringify({ state, width, violations, overflow }));
+    check(!violations.length && !overflow && !loose.length, JSON.stringify({ state, width, violations, overflow, loose }));
     scans.push({ state, width, passed: true });
   };
   const settled = async () => {
@@ -150,7 +161,7 @@ async page => {
     await settled();
     check(await page.getByText(/Más vendidos|Ver más detalles|Ventas menos gastos/).count() === 0, 'Restricted role must not show business totals');
     if (nextRole === 'EMPLOYEE') check(await period.count() === 0 && !trendRequests.length, 'Employee must not expose sales');
-    await scan(nextRole.toLowerCase(), true);
+    for (const width of [1440, 1024, 768, 390]) { await page.setViewportSize({ width, height: 1000 }); await scan(nextRole.toLowerCase(), true); }
   }
   await page.unroute('**/api/v1/**');
   return { passed: true, scans, note: 'API fixtures prove presentation and request filters; backend authorization remains covered by existing PostgreSQL suites.' };
