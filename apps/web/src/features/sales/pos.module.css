@@ -2,7 +2,10 @@
 .page { display: grid; gap: 1.25rem; max-width: 1280px; margin: 0 auto; }
 .page h1 { margin: 0 0 8px; font-size: var(--text-page-title); font-weight: 750; line-height: 1.25; letter-spacing: -.025em; }
 .page header p { margin: 0; color: var(--color-text-secondary); }
+.posHeader { position: var(--counter-title-position, static); clip-path: var(--counter-title-clip, none); }
 .posHeader h1 { margin: 0; }
+.page.online { max-width: 100rem; gap: .75rem; }
+.lineAmount { text-align: right; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 
 .panel { padding: 1.25rem; border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-raised); color: var(--color-text); }
 .panel h2 { margin: 0 0 1rem; font-size: var(--text-title); font-weight: 700; }
@@ -144,3 +147,50 @@
 }
 @media (forced-colors: active) { .periodButtons button[aria-pressed='true'], .panel .methodButtons button[aria-pressed='true'] { border-color: Highlight; } }
 @media (prefers-reduced-motion: reduce) { .panel *, .panel *::before, .panel *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+.online .cart { margin-top: 0; }
+.online .cart li { grid-template-columns: minmax(0,1fr) auto; gap: .25rem; padding: .375rem 0; }
+.online .lineItem { overflow-wrap: anywhere; font-size: 1.0625rem; gap: 0; line-height: 1.35; }
+.online .quantity { grid-column: 1; }
+.online .quantity input { width: 4rem; padding: 4px; }
+.online .quantity input[inputmode=decimal] { width: 7rem; }
+.online .primary { transition: none; }
+.online .cart .remove { justify-self: end; padding: .25rem; }
+.online .totals { padding: 0; margin: 0; background: transparent; }
+.online .grandTotal { flex-wrap: wrap; font-size: 1.25rem; color: var(--color-text); gap: .25rem; overflow-wrap: anywhere; }
+.online .register { margin: .25rem 0; color: var(--color-primary); font-size: var(--text-label); }
+.online .options { margin: 0; border: none; }
+.online .options summary { color: var(--color-primary); }
+.online .options summary::after { content: '+'; margin-left: auto; font-size: 1.25rem; }
+.online .options[open] summary::after { content: '−'; }
+.checkout .methodButtons button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; min-height: 5rem; padding: .5rem; }
+.methodButtons svg { width: 1.625rem; height: 1.625rem; }
+.checkout .methodButtons button[aria-pressed=true] { background: var(--color-primary-soft); border-color: var(--color-primary); color: var(--color-primary); box-shadow: inset 0 0 0 1px currentColor; }
+.checkout .change { background: var(--color-primary-soft); padding: 1rem; border-radius: var(--radius-button); color: var(--color-primary); font-size: 1.5rem; }
+.checkout h2 { font-size: 1.625rem; }
+.online .checkout { display: flex; flex-direction: column; min-height: inherit; max-height: none; overflow: visible; position: static; }
+.online .confirmBar { margin-top: auto; flex-wrap: wrap; }
+.online .confirmBar button { min-width: 10rem; }
+.online .confirmTotal { font-size: 1.5rem; }
+.online .breakdown summary { min-height: 44px; font-size: var(--text-label); }
+.online .breakdown[open] { max-height: 9rem; overflow: auto; }
+.online .paymentRow input { font-size: 1.25rem; font-weight: 650; }
+.online .payments { margin-bottom: 1rem; }
+.online .methodButtons { grid-template-columns: repeat(auto-fit,minmax(min(7.5rem,100%),1fr)); }
+.cashTender { display: grid; align-items: end; gap: 1rem; margin: 1.5rem 0; }
+.cashTender input, .cashTender .change { font-size: 1.5rem; font-weight: 700; min-height: 64px; margin: 0; }
+.cashTender .change { display: flex; align-items: center; }
+@media (min-width: 720px) { .cashTender { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 959px) {
+  .online .confirmBar { position: fixed; inset-inline: 0; bottom: var(--bottom-bar-height, 0px); border-radius: 0; }
+  .online .confirmTotal { font-size: 1.125rem; }
+  .online .confirmBar button { min-width: 8rem; font-size: 1rem; }
+  .online .grandTotal strong { font-size: 1.25rem; }
+  .online .grandTotal { font-size: .9375rem; }
+  .online .breakdown summary { min-height: 44px; }
+  .online input, .online button, .online select { scroll-margin-bottom: calc(9rem + var(--bottom-bar-height, 0px)); }
+  .online .checkout { padding: 1rem; }
+  .online .methodButtons { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .online .methodButtons button { overflow-wrap: anywhere; }
+  .online .cart li { grid-template-columns: minmax(0,1fr) auto; }
+  .online .quantity input { width: 3.25rem; }
+}

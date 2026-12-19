@@ -1181,7 +1181,7 @@ Alcance: presentación únicamente. No cambia RF, contratos API, permisos, idemp
 - El encabezado muestra la organización o la sucursal como texto cuando solo hay una opción disponible.
 - Inicio agrega accesos rápidos por rol y el estado de caja. Ese estado sale de la lectura existente de cajas abiertas del POS (`GET /sales/checkout-context`), sin endpoints nuevos.
 - Mostrador:
-  - Enter agrega el primer resultado y hay accesos a productos;
+  - Refinamiento D08-T03 (opción A, 2026-12-18) para mostrador online [RF-38, RF-72–RF-83, RF-152–RF-154, RF-346–RF-347]. Carrito fijo, categorías y grilla con ilustraciones locales. F2 enfoca la búsqueda. Enter prioriza el código exacto antes del primer resultado. F10 abre el cobro y Esc vuelve a productos. Solo la confirmación explícita envía la venta. Sin cambios de contratos, persistencia ni reglas de cálculo;
   - los botones +/− aplican solo a unidades enteras;
   - total destacado y fijo en móvil, y cobro en un toque por medio habilitado;
   - el pago dividido, el cliente, el fiado y el descuento quedan como opciones secundarias;

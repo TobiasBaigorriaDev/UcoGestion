@@ -54,3 +54,16 @@
 .main > button:not([class]):hover { border-color: var(--color-primary); color: var(--color-primary); }
 .main > button:not([class]):disabled { color: var(--color-text-muted); border-color: var(--color-divider); cursor: not-allowed; }
 .main > button:not([class]):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.desktopMenu, .counterTitle { display: none; }
+@media (min-width: 64rem) {
+  .counterTitle { display: block; font-size: 1.375rem; padding-left: 1rem; border-left: 1px solid var(--color-divider); font-weight: 750; }
+  .shell[data-compact='true'] { --counter-title-position: absolute; --counter-title-clip: inset(50%); --counter-top: 6rem; }
+  .shell[data-compact='true'] { grid-template-columns: minmax(0, 1fr); --bottom-bar-height: 0px; }
+  .shell[data-compact='true'] .header { justify-content: flex-start; padding-left: 1.5rem; }
+  .shell[data-compact='true'] .context { margin-left: auto; }
+  .shell[data-compact='true'] .main { width: 100%; padding: 1rem 1.5rem; }
+  .shell[data-compact='true'] .navigation[data-open='false'] { display: none; }
+  .shell[data-compact='true'] .navigation[data-open='true'] { position: fixed; z-index: 19; inset: 4.25rem auto 0 0; width: 17rem; }
+  .desktopMenu { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .75rem; border-radius: var(--radius-button); font-weight: 650; cursor: pointer; }
+  .desktopMenu:hover, .desktopMenu[aria-expanded='true'] { background: var(--color-primary-soft); color: var(--color-primary); }
+}

@@ -20,6 +20,7 @@ async page => {
   await page.getByLabel('Cliente de la venta').selectOption({ label: 'Ana Cuenta' });
   await page.getByLabel('A cuenta del cliente', { exact: true }).check();
   await page.getByText(/La compra supera el crédito disponible/).waitFor();
+  await page.getByRole('button', { name: 'Cobrar', exact: true }).click();
   check(await page.getByRole('button', { name: 'Confirmar venta', exact: true }).isDisabled(), 'Credit limit did not block full credit');
   await page.getByRole('button', { name: 'Agregar pago', exact: true }).click();
   await page.getByLabel('Importe aplicado 1', { exact: true }).fill('4.00');

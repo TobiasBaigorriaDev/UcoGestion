@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="82" viewBox="0 0 94 82">
+<ellipse cx="47" cy="75" rx="23" ry="3" fill="#162619" opacity=".08"/>
+<g transform="rotate(-5 47 40)">
+<path d="M28 20l8-11V5h24v4l7 11v54H28" fill="#ebf1f5"/>
+<path fill="#2477be" d="M28 20l8-11h24l7 11zM28 48q8-6 19 0t20 0v26H28zM36 5h24v4H36z"/>
+<path fill="#10385c" opacity=".17" d="M57 20l3-11 7 11v54H57z"/>
+<text x="43" y="37" font-family="Arial" font-weight="900" font-size="8" text-anchor="middle" fill="#2477be">LECHE</text>
+</g>
+</svg>

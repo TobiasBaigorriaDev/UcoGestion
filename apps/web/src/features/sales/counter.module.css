@@ -1,0 +1,70 @@
+.counter { display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr); }
+/* Strict CSP leaves the development inspector unstyled. Keep it accessible below the counter. */
+body:has(.counter):has(> :global(script[data-nextjs-dev-overlay])) { display: flex; flex-direction: column; }
+body:has(.counter) > :global(script[data-nextjs-dev-overlay]) { order: 1; position: static !important; max-width: 100%; overflow: auto; }
+.counter [hidden] { display: none; }
+.catalog, .ticket, .review, .products { min-width: 0; }
+.catalog { display: flex; flex-direction: column; gap: .625rem; height: 100%; }
+.counter kbd { font: 650 .875rem var(--font-sans); border: 1px solid currentColor; border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+.tools, .search, .tabs, .ticketHead, .catalog button { display: flex; align-items: center; gap: .625rem; }
+.catalog button { cursor: pointer; justify-content: center; color: var(--color-text); border-radius: var(--radius-button); font: inherit; font-weight: 650; min-height: 44px; }
+.search, .scan { background: var(--color-surface); border: 1px solid var(--color-control-border); min-height: 54px; padding: .5rem .75rem; border-radius: var(--radius-button); }
+.search { flex: 1; min-width: 0; color: var(--color-text-muted); }
+.search input { min-width: 0; flex: 1; outline: none; border: 0; background: transparent; color: var(--color-text); font: inherit; }
+.search:focus-within, .catalog button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+.search input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.search:has(input:focus-visible) { outline: none; border-color: var(--color-primary); }
+.sr { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+.catalog svg, .tabs img { flex: none; width: 22px; height: 22px; }
+.tabs { overflow: auto; padding: 4px; gap: .25rem; flex: none; }
+.tabs button { background: transparent; border: 1px solid transparent; padding: .5rem 1rem; white-space: nowrap; }
+.catalog button[aria-pressed=true], .catalog button:hover { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-primary-soft); }
+.tiles { margin: 0; padding: 4px; list-style: none; display: grid; gap: .625rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.tiles button { position: relative; flex-direction: column; gap: .125rem; width: 100%; height: 100%; min-height: 8rem; padding: .5rem; background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: var(--radius-card); box-shadow: 0 2px 4px rgb(28 33 24 / 5%); line-height: 1.3; overflow-wrap: anywhere; }
+.tiles img { width: auto; height: 3.5rem; }
+.tiles .fallback { padding: .5rem; }
+.tiles strong { font-size: 1.125rem; color: var(--color-primary); font-variant-numeric: tabular-nums; }
+.tiles [data-added=true] { border-color: var(--color-control-border); }
+.badge { position: absolute; right: .375rem; top: .375rem; padding: .25rem .5rem; color: var(--color-primary); background: var(--color-primary-soft); border-radius: 1rem; font-size: .875rem; max-width: 90%; }
+.empty { grid-column: 1/-1; color: var(--color-text-secondary); }
+.error { color: var(--color-danger-text); }
+.ticketHead { justify-content: space-between; border-bottom: 1px solid var(--color-divider); padding-bottom: .75rem; }
+.ticketHead span { color: var(--color-text-secondary); font-size: .875rem; }
+.ticketHead h2 { margin: 0; font-size: 1.375rem; }
+.scroll { flex: 1; display: flex; flex-direction: column; overflow: auto; padding: 4px; }
+.lines { min-height: 8rem; overflow: auto; flex: 1; padding: 0 4px; scrollbar-width: thin; }
+.scroll > div:last-child { margin-top: auto; }
+.footer { padding-top: .5rem; border-top: 1px solid var(--color-divider); background: var(--color-surface); }
+.ticket .footer button { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 56px; font-size: 1.25rem; margin-top: .5rem; }
+.ticket.ticket { display: flex; flex-direction: column; padding: 1rem; min-width: 0; }
+@media (max-width: 959px) {
+  .counter kbd { display: none; }
+  .counter[data-paying=false] .products { grid-row: 1; }
+  .tiles { max-height: 42dvh; overflow-y: auto; }
+  .scroll { max-height: 45dvh; }
+  .lines { flex: auto; }
+  .counter { padding-bottom: 5rem; }
+  .counter[data-paying=false] .footer {
+    position: fixed; z-index: 6; bottom: var(--bottom-bar-height, 0px); inset-inline: 0;
+    padding: .5rem 1rem; display: flex; align-items: center; gap: .75rem;
+    justify-content: space-between; box-shadow: var(--shadow-raised);
+  }
+  .counter[data-paying=false] .footer > button { width: auto; margin: 0; flex-shrink: 0; min-height: 48px; font-size: 1.0625rem; }
+  .footer > div { min-width: 0; }
+}
+@media (min-width: 600px) {
+  .tiles { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (min-width: 960px) {
+  .counter { --counter-height: max(32rem, calc(100dvh - var(--counter-top, 10rem))); grid-template-columns: minmax(22rem,32%) minmax(0,1fr); gap: 1.25rem; }
+  .products, .ticket.ticket { height: var(--counter-height); }
+  .ticket.ticket { position: sticky; top: 5rem; }
+  .tiles { grid-auto-rows: minmax(calc((var(--counter-height) - 10rem)/3),auto); overflow-y: auto; align-content: start; }
+  .tiles img { height: clamp(3.25rem, 10dvh, 5.125rem); }
+  .tiles strong { font-size: 1.25rem; }
+  .search, .catalog .scan { font-size: 1.125rem; min-height: 56px; }
+  .review { min-height: var(--counter-height); }
+}
+@media (min-width: 1200px) {
+  .tiles { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}

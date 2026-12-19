@@ -9,6 +9,7 @@ async page => {
   await page.reload();
   await page.getByLabel('Buscar producto').fill('Producto navegador');
   await page.getByRole('button', { name: 'Agregar Producto navegador' }).click();
+  await page.getByRole('button', { name: 'Cobrar', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar venta', exact: true }).click();
   let region = page.getByRole('region', { name: 'Confirmación de venta' });
   await region.getByText('Venta confirmada', { exact: true }).waitFor();
