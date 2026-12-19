@@ -164,7 +164,7 @@ Separadores `#E0E6E2` delimitan filas y navegación sin competir con los datos. 
 - La búsqueda por ID queda plegada en «Buscar un gasto por su ID»; para CASHIER está abierta.
 - Auditoría: tabla «Qué pasó» (acción traducida), Persona (correo o «Otra persona»), Sucursal y Fecha y hora. Los filtros son listas: «Qué pasó», «Persona» y, si hay varias, «Sucursal»; se aplican al elegirlos. «Mostrar también tareas automáticas del sistema» está apagado por defecto.
 
-**Secciones de gestión (D11).** Clientes, Gastos, Reportes, Ventas, Inventario, Proveedores, Compras, Turno de caja y las pantallas de Ajustes usan los componentes de `apps/web/src/components/section`:
+**Secciones de gestión (D11).** Clientes, Gastos, Reportes, Ventas, Inventario, Proveedores, Compras, Turno de caja, Historial de ajustes, Transferencias, Inicio y las pantallas de Ajustes usan los componentes de `apps/web/src/components/section`:
 - El título y una acción primaria abren la pantalla. Las demás acciones del encabezado son secundarias.
 - Los indicadores van en tarjetas blancas, con el icono en un cuadrado Primary Soft, o en una sola tira con divisores.
 - La tarjeta principal lleva búsqueda, hasta dos filtros a la vista y el resto en «Filtros». El total de registros queda al pie o junto al título.
@@ -176,7 +176,7 @@ Separadores `#E0E6E2` delimitan filas y navegación sin competir con los datos. 
 
 **Confirmaciones y errores.**
 - Anular venta, gasto o compra y revocar una invitación o un acceso usan `ConfirmAction`: el botón en rojo de borde se convierte en el mismo lugar en «¿…?», con la consecuencia, «No, volver» (con foco) y «Sí, …» en rojo sólido. Escape vuelve atrás. No hay modales. Cuando la acción sale de «•••», la misma pregunta (`ConfirmQuestion`) se abre debajo de la fila: eliminar una categoría, desactivar una caja, revocar un acceso.
-- Revertir ajustes y transferencias conserva su paso de confirmación, con la palabra «Revertir».
+- Revertir ajustes y transferencias pregunta con `ConfirmQuestion` debajo de la fila. El resultado se marca «Revertido» o «Revertida», y el movimiento contrario, «Reversión».
 - `ErrorSummary` titula según el problema: «No hay conexión con el servidor», «Tu sesión venció», «No tenés permiso para hacer esto», «Alguien cambió estos datos mientras trabajabas», «Revisá los datos», «El servicio no está disponible en este momento» o «Algo salió mal de nuestro lado». Debajo mantiene el mensaje del servidor y la referencia.
 - Con la sesión vencida se ofrece «Iniciar sesión».
 - Las altas de clientes y proveedores quedan plegadas en «Nuevo cliente» o «Nuevo proveedor» y se abren solas si la lista está vacía.

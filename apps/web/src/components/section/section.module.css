@@ -15,7 +15,7 @@
 .buttonIcon { width: 1.125rem; height: 1.125rem; flex: none; }
 
 .card { min-width: 0; border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-surface); }
-.padded { display: grid; gap: 1rem; padding: 1.25rem; }
+.padded { display: grid; align-content: start; gap: 1rem; padding: 1.25rem; }
 .padded > form { margin-inline: 0; }
 /* A form or panel that reuses the management field styles at the full width of the section. */
 .formCard.formCard { align-content: start; max-width: none; margin-inline: 0; }
@@ -43,6 +43,7 @@
 .metricCards dd[data-tone='danger'] { color: var(--color-danger-text); }
 .metricIcon { position: absolute; top: 1.125rem; right: 1.25rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .625rem; background: var(--color-primary-soft); color: var(--color-primary); }
 .metricIcon svg { width: 1.25rem; height: 1.25rem; }
+.metricCards .metricDetail { margin-top: .125rem; color: var(--color-text-secondary); font-size: var(--text-label); font-weight: 400; line-height: 1.5; letter-spacing: normal; }
 @media (min-width: 40rem) {
   .metricStrip, .metricCards { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .metricStrip > div + div { margin-top: 0; padding-top: .25rem; border-top: 0; border-left: 1px solid var(--color-divider); }
@@ -186,5 +187,6 @@
   .metricStrip > div + div, .metricCards > div + div { margin: 0; padding-top: .75rem; border-top: 1px solid var(--color-divider); }
   .metricCards dt { padding-right: 0; }
   .metricStrip dd, .metricCards dd { margin: 0; font-size: 1.25rem; }
+  .metricCards .metricDetail { flex-basis: 100%; margin: 0; font-size: var(--text-label); text-align: right; }
   .metricIcon { display: none; }
 }

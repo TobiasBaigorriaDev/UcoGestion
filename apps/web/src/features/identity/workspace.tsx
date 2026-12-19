@@ -104,6 +104,7 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
   const activeBranchId = useIdentityContext((state) => state.activeBranchId);
   const setActiveBranchId = useIdentityContext((state) => state.setActiveBranchId);
   const [switchError, setSwitchError] = useState<ApiProblemError | null>(null);
+  const [transferring, setTransferring] = useState(false);
   const memberships = useQuery({ queryKey: ['memberships'], queryFn: loadMemberships });
   const settings = useQuery({
     queryKey: ['organization-settings', activeId],
@@ -263,6 +264,7 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
         ? <p>Seleccioná una sucursal para transferir stock.</p>
         : stocks.error || transfers.error ? <><ErrorSummary error={(stocks.error ?? transfers.error) instanceof ApiProblemError ? (stocks.error ?? transfers.error) as ApiProblemError : new ApiProblemError({ status: 0, code: 'LOAD_FAILED', message: 'No pudimos cargar las transferencias.' })} /><button type="button" onClick={() => { void stocks.refetch(); void transfers.refetch(); }}>Reintentar</button></>
           : stocks.data && transfers.data ? <InventoryTransfers key={`${activeId}:${activeBranchId}`} organizationId={activeId}
+              defaultCreating={transferring} onCreatingChange={setTransferring}
               role={current.role} branches={branches.data.branches.filter((branch) => branch.status === 'ACTIVE')}
               originBranchId={activeBranchId} stocks={stocks.data.pages.flatMap((page) => page.stocks)}
               transfers={transfers.data.pages.flatMap((page) => page.transfers)}

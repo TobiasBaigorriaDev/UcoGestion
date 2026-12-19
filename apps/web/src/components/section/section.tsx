@@ -9,7 +9,7 @@ import styles from './section.module.css';
 export const sectionStyles = styles;
 
 export function PageHeader({ id, title, subtitle, children }: {
-  id?: string; title: string; subtitle?: string; children?: ReactNode;
+  id?: string; title: string; subtitle?: ReactNode; children?: ReactNode;
 }) {
   return <header className={styles.header}>
     <div><h1 id={id}>{title}</h1>{subtitle ? <p>{subtitle}</p> : null}</div>
@@ -26,9 +26,9 @@ export function CreateButton({ label, open, controls, onClick }: {
   </button>;
 }
 
-export type Metric = Readonly<{ label: string; value: ReactNode; icon?: NavIconName; tone?: 'primary' | 'warning' | 'danger' }>;
+export type Metric = Readonly<{ label: string; value: ReactNode; detail?: ReactNode; icon?: NavIconName; tone?: 'primary' | 'warning' | 'danger' }>;
 
-/** Headline figures: one strip with dividers, or a card per figure when each carries its icon. */
+/** Headline figures: one strip with dividers, or a card per figure. */
 export function Metrics({ label, items, strip = false }: { label: string; items: readonly Metric[]; strip?: boolean }) {
   return <section aria-label={label}>
     <dl className={strip ? styles.metricStrip : styles.metricCards}>
@@ -36,6 +36,7 @@ export function Metrics({ label, items, strip = false }: { label: string; items:
         <dt>{item.label}</dt>
         <dd data-tone={item.tone}>{item.value}{item.icon
           ? <span className={styles.metricIcon}><NavIcon name={item.icon} /></span> : null}</dd>
+        {item.detail ? <dd className={styles.metricDetail}>{item.detail}</dd> : null}
       </div>)}
     </dl>
   </section>;

@@ -1275,3 +1275,13 @@ Alcance: presentación de Ajustes, Usuarios, Sucursales, Cajas registradoras, Ca
 - **Categorías de catálogo:** comparte componente con las de gasto, por lo que adopta la misma lista y conserva íconos y edición.
 - **Auditoría:** los filtros se aplican al elegirlos; desaparece «Aplicar filtros».
 - **Vender sin internet:** estado, vigencia y cantidad de pendientes en una tarjeta, y las operaciones pendientes en tabla.
+
+### 29.3 D11 — Bloque 3, existencias e Inicio (solicitud explícita 2026-12-19)
+
+Alcance: presentación de Historial de ajustes, Transferencias e Inicio. Sin cambios en la API, la base de datos, los permisos ni los cálculos.
+
+- **Historial de ajustes:** tabla con fecha, motivo, cantidad con signo y búsqueda; se suma el filtro de ingresos y egresos. La confirmación de «Revertir» aparece debajo de la fila.
+- **Transferencias:** «Nueva transferencia» abre el formulario, que sigue abierto al cambiar el origen. La tabla agrega la fecha y pliega las transferencias de más de tres productos.
+- **Inicio:** encabezado, filtros, tarjetas y resumen usan los componentes comunes. Se conservan los datos, los períodos y los accesos por rol.
+- **Horas:** las listas de existencias usan formato de 24 horas («21:00»).
+- **Stock por sucursal:** `/workspace/inventory` redirige a Productos; solo se usa su versión reducida, dentro del editor de productos, sin cambios.

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -71,7 +71,7 @@ it('lists adjustments compactly with date, signed quantity, status and a product
   ];
   render(<InventoryAdjustments historyOnly organizationId="o1" branchId="b1" role="OWNER" timezone="America/Argentina/Buenos_Aires"
     stocks={stocks} adjustments={entries} nextCursor={null} onReload={vi.fn()} />);
-  const list = screen.getByRole('list', { name: 'Ajustes de stock' });
+  const list = screen.getByRole('table', { name: 'Ajustes de stock' });
   expect(list.textContent).toContain('−10');
   expect(list.textContent).toContain('+2');
   expect(list.textContent).toContain('12 oct, 12:30');
@@ -79,5 +79,27 @@ it('lists adjustments compactly with date, signed quantity, status and a product
   expect(screen.getByText('Reversión')).toBeTruthy();
   expect(screen.getAllByRole('button', { name: /^revertir ajuste/i })).toHaveLength(1);
   await userEvent.type(screen.getByLabelText('Buscar producto'), 'yer');
-  expect(screen.getByRole('list', { name: 'Ajustes de stock' }).querySelectorAll(':scope > li')).toHaveLength(1);
+  expect(within(screen.getByRole('table', { name: 'Ajustes de stock' })).getAllByRole('rowheader').map(cell => cell.textContent)).toEqual(['Yerba']);
+  await userEvent.clear(screen.getByLabelText('Buscar producto'));
+  await userEvent.click(screen.getByRole('button', { name: 'Egresos' }));
+  expect(screen.getAllByRole('rowheader').map(cell => cell.textContent)).toEqual(['Aceite']);
+  await userEvent.type(screen.getByLabelText('Buscar producto'), 'zzz');
+  await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+  expect(screen.getAllByRole('rowheader')).toHaveLength(3);
+});
+
+it('D11 asks below the row before reverting and hands the focus back', async () => {
+  const compensate = vi.fn().mockRejectedValue(new ApiProblemError({ status: 409, code: 'INSUFFICIENT_STOCK',
+    message: 'No hay stock suficiente para revertir.' }));
+  const { container } = render(<InventoryAdjustments historyOnly organizationId="o1" branchId="b1" role="OWNER"
+    stocks={stocks} adjustments={history} nextCursor={null} onReload={vi.fn()} onCompensate={compensate} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Revertir ajuste de Yerba' }));
+  expect(screen.getByRole('group', { name: '¿Revertir el ajuste de Yerba?' })).toBeTruthy();
+  expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([]);
+  await userEvent.click(screen.getByRole('button', { name: 'No, volver' }));
+  expect(compensate).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Revertir ajuste de Yerba' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Revertir ajuste de Yerba' }));
+  await userEvent.click(screen.getByRole('button', { name: /^sí, revertir/i }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/stock suficiente/);
 });

@@ -2,8 +2,11 @@
 
 import { formatStockQuantity } from '../../lib/format-stock-quantity';
 
-import { useContext, useState } from 'react';
-import { OrganizationTimezone } from '../../components/organization-time';
+import { Fragment, useRef, useState } from 'react';
+
+import { ConfirmQuestion } from '../../components/confirm-action';
+import { OrganizationShortTime } from '../../components/organization-time';
+import { Choices, PageHeader, Pill, SearchField, sectionStyles as ui } from '../../components/section/section';
 
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiProblemError } from '../../lib/api/client';
@@ -29,10 +32,11 @@ export function InventoryAdjustments({ timezone, compact = false, historyOnly = 
   nextCursor: string | null; onReload: () => void; onLoadMore?: () => void; onLoadMoreStocks?: () => void;
   onConfirm?: typeof confirmAdjustment; onCompensate?: typeof compensateAdjustment;
 }) {
-  const contextTimezone = useContext(OrganizationTimezone);
   const [search, setSearch] = useState('');
-  const visibleAdjustments = adjustments.filter((adjustment) =>
-    adjustment.itemName.toLocaleLowerCase('es').includes(search.trim().toLocaleLowerCase('es')));
+  const [kind, setKind] = useState<'ALL' | 'INCREASE' | 'DECREASE'>('ALL');
+  const visibleAdjustments = adjustments.filter((adjustment) => (kind === 'ALL' || adjustment.direction === kind)
+    && adjustment.itemName.toLocaleLowerCase('es').includes(search.trim().toLocaleLowerCase('es')));
+  const revertButtons = useRef(new Map<string, HTMLButtonElement>());
   const [itemId, setItemId] = useState(stocks[0]?.itemId ?? '');
   const [direction, setDirection] = useState<'INCREASE' | 'DECREASE'>('INCREASE');
   const [quantity, setQuantity] = useState('');
@@ -73,19 +77,20 @@ export function InventoryAdjustments({ timezone, compact = false, historyOnly = 
   }
   async function compensate(id: string) {
     setBusy(true); setError(null); setMessage('');
-    try { await onCompensate(organizationId, id, null); setMessage('Ajuste compensatorio confirmado.'); setConfirmId(null); onReload(); }
+    try { await onCompensate(organizationId, id, null); setMessage('Ajuste revertido. El movimiento contrario quedó en el historial.'); setConfirmId(null); onReload(); }
     catch (cause) { setError(problem(cause)); }
     finally { setBusy(false); }
   }
-  return <section className={styles.page} aria-label={compact ? "Cambiar stock" : undefined} aria-labelledby={compact ? undefined : "adjustment-heading"}>
-    {!compact ? <><header className={styles.heading}><h1 id="adjustment-heading">{historyOnly ? "Historial de ajustes" : "Ajustes de inventario"}</h1>
-      <p>Registrá cambios con motivo. Si te equivocaste, revertí el ajuste: queda registrado como un movimiento nuevo.</p></header>
+  return <section className={compact ? styles.page : ui.page} aria-label={compact ? "Cambiar stock" : undefined} aria-labelledby={compact ? undefined : "adjustment-heading"}>
+    {!compact ? <>
+      <PageHeader id="adjustment-heading" title={historyOnly ? 'Historial de ajustes' : 'Ajustes de inventario'}
+        subtitle="Cada cambio de stock con su motivo. Si hubo un error, revertí el ajuste." />
       <CatalogTabs />
     </> : null}
     <ErrorSummary error={error} fieldIds={{ itemId: `${fieldPrefix}-item`, quantity: `${fieldPrefix}-quantity` }}
-      fieldLabels={{ itemId: 'Producto', quantity: 'Cantidad' }} />{message ? <p role="status">{message}</p> : null}
+      fieldLabels={{ itemId: 'Producto', quantity: 'Cantidad' }} />{message ? <p role="status" className={compact ? undefined : ui.status}>{message}</p> : null}
     {historyOnly ? null : role === 'CASHIER' ? <p role="alert">Tu rol puede consultar stock, pero no confirmar ajustes.</p> :
-      <form className={compact ? styles.page : styles.panel} onSubmit={(event) => void submit(event)} noValidate>
+      <form className={compact ? styles.page : `${styles.page} ${ui.card} ${ui.padded} ${ui.formCard}`} onSubmit={(event) => void submit(event)} noValidate>
         <h2>Nuevo ajuste</h2><div className={compact ? adjustmentStyles.verticalFields : styles.fields}>
           {!compact ? <div><label htmlFor={`${fieldPrefix}-item`}>Producto</label><select id={`${fieldPrefix}-item`} value={itemId}
             aria-invalid={!!itemError} aria-describedby={itemError ? `${fieldPrefix}-item-error` : undefined}
@@ -109,36 +114,46 @@ export function InventoryAdjustments({ timezone, compact = false, historyOnly = 
         </div><button type="submit" disabled={busy || !stocks.length}>{busy ? 'Confirmando…' : 'Confirmar ajuste'}</button>
         {onLoadMoreStocks ? <button type="button" onClick={onLoadMoreStocks}>Cargar más productos</button> : null}
       </form>}
-    {!compact ? <section className={styles.panel} aria-label="Ajustes confirmados"><h2>Historial de ajustes</h2>
-      {adjustments.length === 0 ? <p>No hay ajustes confirmados en esta sucursal.</p> : <>
-        <div className={adjustmentStyles.search}><label htmlFor={`${fieldPrefix}-search`}>Buscar producto</label>
-          <input id={`${fieldPrefix}-search`} type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-        {visibleAdjustments.length === 0 ? <p role="status">Ningún ajuste coincide con «{search.trim()}».</p> :
-        <ul className={adjustmentStyles.entries} aria-label="Ajustes de stock">{visibleAdjustments.map((adjustment) => <li className={adjustmentStyles.entry} key={adjustment.id}>
-          <div className={adjustmentStyles.entryMain}>
-            <strong>{adjustment.itemName}</strong>
-            <span className={adjustmentStyles.meta}><time dateTime={adjustment.occurredAt}>{formatWhen(adjustment.occurredAt, timezone ?? contextTimezone)}</time>
-              {' · '}{reasonLabels[adjustment.reason] ?? adjustment.reason}{adjustment.observation ? ` · ${adjustment.observation}` : ''}</span>
-          </div>
-          <span className={adjustmentStyles.delta} data-direction={adjustment.direction}>
-            <span className={adjustmentStyles.hidden}>{adjustment.direction === 'INCREASE' ? 'Ingreso de ' : 'Egreso de '}</span>
-            <span aria-hidden="true">{adjustment.direction === 'INCREASE' ? '+' : '−'}</span>{formatStockQuantity(adjustment.quantity)}</span>
-          {adjustment.compensatedBy ? <span className={adjustmentStyles.pill}>Revertido</span>
-            : adjustment.compensates ? <span className={adjustmentStyles.pill}>Reversión</span> : null}
-          {role !== 'CASHIER' && !adjustment.compensatedBy && !adjustment.compensates ?
-            confirmId === adjustment.id ? <div className={adjustmentStyles.confirm}><p>Se registra un movimiento contrario que deja el stock como estaba. El ajuste original queda en el historial.</p>
-              <div className={styles.actions}><button type="button" disabled={busy} onClick={() => void compensate(adjustment.id)}><EntityAction label="Sí, revertir el ajuste" name={`de ${adjustment.itemName}`} /></button>
-                <button type="button" onClick={() => setConfirmId(null)}>Cancelar</button></div></div>
-              : <button type="button" className={adjustmentStyles.revert} disabled={busy} onClick={() => setConfirmId(adjustment.id)}><EntityAction label="Revertir" name={`ajuste de ${adjustment.itemName}`} /></button> : null}
-        </li>)}</ul>}</>}
-      {nextCursor && onLoadMore ? <button type="button" onClick={onLoadMore}>Cargar más ajustes</button> : null}
+    {!compact ? <section className={ui.tableCard} aria-label="Ajustes confirmados">
+      {adjustments.length === 0 ? <div className={ui.empty}><p>No hay ajustes confirmados en esta sucursal.</p></div> : <>
+        <div className={ui.toolbar}>
+          <SearchField id={`${fieldPrefix}-search`} label="Buscar producto" placeholder="Buscar producto…" value={search} onChange={setSearch} />
+          <span className={ui.spacer} />
+          <Choices label="Tipo de ajuste mostrado" value={kind} onChange={setKind}
+            options={[{ value: 'ALL', label: 'Todos' }, { value: 'INCREASE', label: 'Ingresos' }, { value: 'DECREASE', label: 'Egresos' }]} />
+        </div>
+        {visibleAdjustments.length === 0 ? <div className={ui.empty}><p role="status">Ningún ajuste coincide con la búsqueda.</p>
+          <button type="button" className={ui.secondary} onClick={() => { setSearch(''); setKind('ALL'); }}>Limpiar filtros</button></div>
+          : <table className={ui.table}><caption>Ajustes de stock</caption>
+            <thead><tr><th scope="col">Producto</th><th scope="col">Fecha</th><th scope="col">Motivo</th>
+              <th scope="col" className={ui.number}>Cantidad</th>{role !== 'CASHIER' ? <th scope="col"><span className={ui.hidden}>Acciones</span></th> : null}</tr></thead>
+            <tbody>{visibleAdjustments.map((adjustment) => <Fragment key={adjustment.id}>
+              <tr data-selected={confirmId === adjustment.id}>
+                <th scope="row" className={ui.strong}>{adjustment.itemName}</th>
+                <td data-label="Fecha" className={ui.noWrap}><OrganizationShortTime value={adjustment.occurredAt} timezone={timezone} /></td>
+                <td data-label="Motivo"><span>{reasonLabels[adjustment.reason] ?? adjustment.reason}
+                  {adjustment.observation ? <span className={ui.sub}>{adjustment.observation}</span> : null}</span></td>
+                <td data-label="Cantidad" className={`${ui.number} ${ui.strong} ${adjustment.direction === 'INCREASE' ? ui.positive : ui.negative}`}><span>
+                  <span className={ui.hidden}>{adjustment.direction === 'INCREASE' ? 'Ingreso de ' : 'Egreso de '}</span>
+                  <span aria-hidden="true">{adjustment.direction === 'INCREASE' ? '+' : '−'}</span>{formatStockQuantity(adjustment.quantity)}</span></td>
+                {role !== 'CASHIER' ? <td className={ui.actions}><div>
+                  {adjustment.compensatedBy ? <Pill>Revertido</Pill> : adjustment.compensates ? <Pill tone="blue">Reversión</Pill>
+                    : <button type="button" className={ui.secondary} disabled={busy} aria-expanded={confirmId === adjustment.id}
+                      ref={(node) => { if (node) revertButtons.current.set(adjustment.id, node); else revertButtons.current.delete(adjustment.id); }}
+                      onClick={() => setConfirmId(confirmId === adjustment.id ? null : adjustment.id)}><EntityAction label="Revertir" name={`ajuste de ${adjustment.itemName}`} /></button>}
+                </div></td> : null}
+              </tr>
+              {confirmId === adjustment.id ? <tr className={ui.expanded}><td colSpan={5}>
+                <ConfirmQuestion title={`¿Revertir el ajuste de ${adjustment.itemName}?`} confirmLabel={busy ? 'Revirtiendo…' : 'Sí, revertir el ajuste'} busy={busy}
+                  onBack={() => { setConfirmId(null); revertButtons.current.get(adjustment.id)?.focus(); }} onConfirm={() => void compensate(adjustment.id)}>
+                  Se registra un movimiento contrario que deja el stock como estaba. El ajuste original queda en el historial.</ConfirmQuestion>
+              </td></tr> : null}
+            </Fragment>)}</tbody></table>}
+        <div className={ui.footer}><p role="status">{visibleAdjustments.length} {visibleAdjustments.length === 1 ? 'ajuste' : 'ajustes'}</p>
+          {nextCursor && onLoadMore ? <button type="button" className={ui.secondary} onClick={onLoadMore}>Cargar más ajustes</button> : null}</div>
+      </>}
     </section> : null}
   </section>;
-}
-
-function formatWhen(value: string, timeZone: string): string {
-  return new Date(value).toLocaleString('es-AR', { timeZone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-    .replace('.', '');
 }
 
 function problem(cause: unknown): ApiProblemError {

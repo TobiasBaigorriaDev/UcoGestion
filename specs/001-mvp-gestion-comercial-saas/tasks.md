@@ -564,4 +564,4 @@ Evidencia 2026-12-18: pruebas nuevas en rojo antes de implementar; suite web 392
 - [x] D11-T09: Compras con historial primero, indicadores, filtro de pendientes y carga a pedido.
 - [x] D11-T10: Turno de caja con pestañas, acciones a pedido y tabla de turnos.
 - [x] D11-T11: Ajustes, Usuarios, Sucursales, Cajas registradoras, Categorías de gasto, Medios de pago, Auditoría y Vender sin internet.
-- [ ] D11-T12: Ajustes de stock, Transferencias, Stock, Categorías e Inicio.
+- [x] D11-T12: Historial de ajustes, Transferencias, Categorías e Inicio. «Stock por sucursal» no cambia: su ruta lleva a Productos.
