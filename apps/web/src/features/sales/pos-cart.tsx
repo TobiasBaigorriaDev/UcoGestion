@@ -30,6 +30,17 @@ function stepUnits(value: string, delta: 1n | -1n): string {
   return next < 1n ? value : next.toString();
 }
 
+/** Cuora Max ST profile: 27, five PLU digits, five gram digits, EAN-13 check digit. */
+function decodeScaleBarcode(barcode: string): { plu: string; grams: bigint } | null | undefined {
+  if (!/^27\d{11}$/.test(barcode)) return undefined;
+  const weightedSum = Array.from(barcode).reduce((sum, digit, index) =>
+    sum + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+  const plu = barcode.slice(2, 7);
+  const grams = BigInt(barcode.slice(7, 12));
+  if (weightedSum % 10 !== 0 || plu === '00000' || grams === 0n) return null;
+  return { plu, grams };
+}
+
 export function useCart(items: readonly Item[], onLinesChange?: (lines: readonly CartLine[]) => void) {
   const [query, setQuery] = useState('');
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -61,17 +72,54 @@ export function useCart(items: readonly Item[], onLinesChange?: (lines: readonly
     setError('');
     publish([...lines, { itemId: item.id, quantity: '1' }]);
   };
+  const addWeight = (item: Item, grams: bigint) => {
+    const current = lines.find((line) => line.itemId === item.id);
+    if (current && quantityError(current.quantity, item.baseUnit)) {
+      setError(`Corregí la cantidad de ${item.name} antes de escanear más peso.`);
+      return;
+    }
+    const [whole = '0', decimals = ''] = (current?.quantity ?? '0').split('.');
+    const totalGrams = BigInt(whole) * 1000n + BigInt(decimals.padEnd(3, '0')) + grams;
+    const kilograms = (totalGrams / 1000n).toString();
+    if (kilograms.length > 17) {
+      setError(`El peso total de ${item.name} supera el máximo admitido.`);
+      return;
+    }
+    const quantity = `${kilograms}.${(totalGrams % 1000n).toString().padStart(3, '0')}`;
+    setError('');
+    publish(current ? lines.map((line) => line.itemId === item.id ? { ...line, quantity } : line)
+      : [...lines, { itemId: item.id, quantity }]);
+  };
+  const addByBarcode = (barcode: string) => {
+    const fixedItem = available.find((item) => item.barcode?.toLocaleUpperCase() === barcode.toLocaleUpperCase());
+    if (fixedItem) {
+      add(fixedItem);
+      return true;
+    }
+    const weight = decodeScaleBarcode(barcode);
+    if (weight === undefined) return false;
+    setQuery('');
+    if (weight === null) {
+      setError('El código de la balanza es inválido. Revisá el ticket y volvé a escanearlo.');
+      return true;
+    }
+    const [item, duplicate] = available.filter((candidate) => candidate.sku?.padStart(5, '0') === weight.plu);
+    if (duplicate) setError(`Hay más de un producto con el PLU ${weight.plu}. Revisá sus SKU.`);
+    else if (item?.type !== 'PRODUCT' || item.baseUnit !== 'FRACTIONAL') {
+      setError(`No encontramos un producto pesable disponible con el PLU ${weight.plu}. Revisá el SKU y el precio.`);
+    } else addWeight(item, weight.grams);
+    return true;
+  };
   const addFirstMatch = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    const first = matches.find(item => item.barcode?.toLocaleLowerCase() === term) ?? matches[0];
+    if (!term || addByBarcode(query.trim())) return;
+    const first = matches[0];
     if (first) add(first);
-    else if (term) setError('No hay productos disponibles para esa búsqueda.');
+    else setError('No hay productos disponibles para esa búsqueda.');
   };
   const scan = (barcode: string) => {
-    const item = available.find((candidate) => candidate.barcode?.toLocaleUpperCase() === barcode.toLocaleUpperCase());
-    if (item) add(item);
-    else setError('No encontramos un producto disponible con ese código. Revisá el código o buscá por nombre.');
+    if (!addByBarcode(barcode)) setError('No encontramos un producto disponible con ese código. Revisá el código o buscá por nombre.');
   };
   return { items, available, query, setQuery, term, matches, lines, valid: validCart(lines),
     error, setError, add, addFirstMatch, scan, publish };

@@ -83,6 +83,39 @@ export async function loadReport(organizationId: string, dataset: ReportDataset,
   return result;
 }
 
+const productSalesPoint = z.object({ label: z.string(), count: z.string(), amount: z.string() });
+const productSalesPageSchema = z.object({
+  currency: z.string(),
+  stockMode: z.enum(['current', 'historical']),
+  points: z.array(productSalesPoint),
+  paymentMethods: z.array(z.object({ method: z.string(), total: z.string() })),
+  items: z.array(z.object({ itemId: z.uuid(), name: z.string(), unit: z.enum(['UNIT', 'FRACTIONAL']),
+    quantity: z.string(), count: z.string(), amount: z.string(), stock: z.string().nullable() })),
+  nextCursor: z.string().nullable(),
+});
+const productSalesDetailSchema = z.object({
+  points: z.array(productSalesPoint.extend({ quantity: z.string() })),
+  items: z.array(z.object({ saleId: z.uuid(), branchId: z.uuid(), occurredAt: z.iso.datetime(),
+    quantity: z.string(), amount: z.string() })),
+  nextCursor: z.string().nullable(),
+});
+export type ProductSalesPage = z.infer<typeof productSalesPageSchema>;
+export type ProductSalesFilters = Pick<ReportFilters, 'branchId' | 'cursor'> & { from: string; to: string };
+
+export async function loadSalesByProduct(organizationId: string, filters: ProductSalesFilters & { search?: string }, signal?: AbortSignal) {
+  const result = await client.request(`/reports/sales-by-product${queryString(filters)}`,
+    { method: 'GET', organizationId, parse: value => productSalesPageSchema.parse(value), ...(signal ? { signal } : {}) });
+  if (!result) throw new Error('No pudimos cargar las ventas por producto.');
+  return result;
+}
+
+export async function loadProductSales(organizationId: string, itemId: string, filters: ProductSalesFilters, signal?: AbortSignal) {
+  const result = await client.request(`/reports/sales-by-product/${encodeURIComponent(itemId)}${queryString(filters)}`,
+    { method: 'GET', organizationId, parse: value => productSalesDetailSchema.parse(value), ...(signal ? { signal } : {}) });
+  if (!result) throw new Error('No pudimos cargar las ventas del producto.');
+  return result;
+}
+
 const exportSchema = z.object({ id: z.string(), status: z.string(), url: z.string().optional(), errorCode: z.string().optional() });
 export type ReportExport = z.infer<typeof exportSchema>;
 export async function queueReportExport(organizationId: string, dataset: ReportDataset,

@@ -14,6 +14,7 @@ async page => {
   const check = (value, message) => { if (!value) throw new Error(message); };
   const org = '11111111-1111-4111-8111-111111111111', branch = '22222222-2222-4222-8222-222222222222';
   const item = '33333333-3333-4333-8333-333333333333';
+  const chicken = '55555555-5555-4555-8555-555555555555';
   const branches = [{ id: branch, name: 'Centro', status: 'ACTIVE', version: 1 },
     { id: '44444444-4444-4444-8444-444444444444', name: 'Norte', status: 'ACTIVE', version: 1 }].slice(0, singleBranch ? 1 : 2);
   const catalog = { items: [{ id: item, name: 'Manzanas', type: 'PRODUCT', status: 'ACTIVE', baseUnit: 'UNIT',
@@ -25,6 +26,7 @@ async page => {
     lowStock: [{ branchId: branch, itemId: item, name: 'Manzanas', quantity: '2.000', minimum: '3.000' }],
     cashSessions: [], cashSummary: [{ branchId: branch, status: 'OPEN', count: 1, expectedCash: '125.00' }] };
   let failReads = false;
+  let membershipReads = 0;
   await page.context().setOffline(false);
   await page.addInitScript(id => sessionStorage.setItem('uco-active-organization', id), org);
   await page.route('**/api/v1/**', route => {
@@ -34,7 +36,10 @@ async page => {
       type: 'about:blank', title: 'Conflicto', status: 409, code: 'VERSION_CONFLICT', detail: 'Otra persona modificó los datos. Volvé a cargar.', traceId: 'ui-test' } });
     if (path === '/auth/csrf') return json({ csrfToken: 'csrf' });
     if (route.request().method() !== 'GET') return problem();
-    if (path === '/organizations') return json({ organizations: [{ organizationId: org, organizationName: 'Uco', role: 'OWNER' }] });
+    if (path === '/organizations') {
+      membershipReads++;
+      return json({ organizations: [{ organizationId: org, organizationName: 'Uco', role: 'OWNER' }] });
+    }
     if (path === '/branches') return json({ actorRole: 'OWNER', branches });
     if (failReads) return problem();
     if (path === '/organizations/settings') return json({ role: 'OWNER', profile: { displayName: 'Uco', address: '', email: '', phone: '' }, timezone: 'America/Argentina/Buenos_Aires', currency: 'ARS', version: 1 });
@@ -52,9 +57,24 @@ async page => {
     if (path === '/cash-sessions') return json({ actorUserId: org, registers: [], devices: [], sessions: [], nextCursor: null });
     if (path === '/sales/trends' || path === '/purchases/trends') return json({ currency: 'ARS', points: [{ date: '2026-10-09', amount: '125.00', count: 1 }] });
     if (path === '/sales') return json({ items: [{ id: item, branchId: branch, status: 'CONFIRMED', total: '125.00', currency: 'ARS', confirmedAt: '2026-10-09T12:00:00Z' }], nextCursor: null });
+    if (path === `/sales/${item}`) return json({ id: item, branchId: branch, status: 'CONFIRMED',
+      total: '12350.00', currency: 'ARS', confirmedAt: '2026-02-14T13:35:00Z', canCancel: false,
+      cancellation: null, items: [{ name: 'Pollo', quantity: '1.235', unitPrice: '10000.00', lineTotal: '12350.00' }], payments: [] });
     if (path === '/purchases') return json({ items: [{ id: item, branchId: branch, status: 'PAID', total: '80.00', currency: 'ARS', supplierName: 'Proveedor', confirmedAt: '2026-10-09T12:00:00Z', items: [{ itemName: 'Producto', quantity: '2', lineTotal: '80.00' }] }], nextCursor: null });
     if (path === '/dashboard') return json(dashboard);
     if (path === '/audit') return json({ items: [{ id: item, actorUserId: org, branchId: branch, entityType: 'sale', entityId: item, action: 'CONFIRMED', occurredAt: '2026-10-09T12:00:00Z' }], nextCursor: null });
+    if (path.startsWith('/reports/sales-by-product')) {
+      const params = new URL(route.request().url()).searchParams;
+      const from = params.get('from') ?? '2026-02-14';
+      const to = params.get('to') ?? '';
+      const hourly = Date.parse(to) - Date.parse(from) === 86_400_000;
+      const point = { label: hourly ? `${from}T10:00` : from, count: '1', amount: '12350.00' };
+      if (path.endsWith(chicken)) return json({ points: [{ ...point, quantity: '1.235' }], nextCursor: null,
+        items: [{ saleId: item, branchId: branch, occurredAt: `${from}T13:35:00Z`, quantity: '1.235', amount: '12350.00' }] });
+      return json({ currency: 'ARS', stockMode: 'historical', points: [point], nextCursor: null,
+        paymentMethods: [{ method: 'CASH', total: '12350.00' }],
+        items: [{ itemId: chicken, name: 'Pollo', unit: 'FRACTIONAL', quantity: '1.235', count: '1', amount: '12350.00', stock: '18.125' }] });
+    }
     if (path.startsWith('/reports/')) return json({ dataset: 'sales', items: [{ id: item, branchId: branch, occurredAt: '2026-10-09T12:00:00Z', status: 'CONFIRMED', total: '125.00', currencyCode: 'ARS' }], nextCursor: null });
     if (path.includes('/deactivation-blockers')) return json({ sessions: '0', pending: '0', conflicts: '0', uncertainty: '0' });
     throw new Error(`Unhandled UI fixture ${path}`);
@@ -177,6 +197,62 @@ async page => {
       await submit.focus(); await page.keyboard.press('Enter');
       results.push(await scan(route, 390, 'submit-or-validation'));
     }
+  }
+  if (!selection || selection.includes('/workspace/suppliers')) {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto('http://localhost:3001/workspace/suppliers');
+      await page.getByRole('heading', { name: 'Proveedores', exact: true }).waitFor();
+      const timeOrigin = await page.evaluate(() => window.performance.timeOrigin);
+      const reads = membershipReads;
+      if (width === 390) await page.getByRole('button', { name: 'Ver todas las secciones' }).click();
+      const menu = page.getByRole('navigation', { name: 'Navegación principal' });
+      await menu.getByRole('link', { name: 'Clientes', exact: true }).press('Enter');
+      await page.getByRole('heading', { name: 'Clientes', exact: true }).waitFor();
+      check(await page.evaluate(() => window.performance.timeOrigin) === timeOrigin, `Workspace navigation reloaded the document at ${width}px`);
+      check(membershipReads === reads, `Workspace navigation requested the current context again at ${width}px`);
+    }
+  }
+  if (!selection || (selection.includes('/workspace/reports') && selection.includes('/workspace/sales'))) {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('http://localhost:3001/workspace/sales');
+    await page.goto('http://localhost:3001/workspace/reports');
+    const receipt = page.getByRole('button', { name: /^Ver qué se vendió en / });
+    await receipt.waitFor();
+    await page.getByRole('cell', { name: 'Vigente' }).click();
+    const lines = page.getByRole('group', { name: /^Detalle de la venta / });
+    await lines.getByText('1,235 × $ 10.000,00').waitFor();
+    for (const width of [1280, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      results.push(await scan('/workspace/reports', width, 'receipt-detail'));
+      await page.screenshot({ path: `output/playwright/captures/report-receipt-${width}.png`, fullPage: true });
+    }
+    await receipt.press('Enter');
+    await lines.waitFor({ state: 'detached' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('http://localhost:3001/workspace/sales');
+    const reportLink = page.getByRole('link', { name: 'Ver ventas por producto' });
+    check((await reportLink.getAttribute('href')).includes(`branchId=${branch}`), 'Sales link did not preserve branch');
+    await reportLink.press('Enter');
+    await page.getByRole('heading', { name: 'Productos vendidos' }).waitFor();
+    check(await page.getByLabel('Período del reporte').inputValue() === 'date', 'Sales link did not preserve the selected day');
+    await page.getByLabel('Día del reporte').fill('2026-02-14');
+    await page.getByRole('region', { name: 'Productos más vendidos' }).getByRole('listitem').filter({ hasText: 'Pollo' }).waitFor();
+    await page.getByRole('button', { name: 'Ver ventas de Pollo' }).press('Enter');
+    const detail = page.getByRole('region', { name: 'Ventas de Pollo' });
+    await detail.getByText(/10:35/).waitFor();
+    await page.getByRole('region', { name: 'Resumen de ventas' }).getByText('$ 12.350,00', { exact: true }).first().waitFor();
+    await page.getByRole('region', { name: 'Cantidad vendida de Pollo' }).getByText('Máximo: 1,235').waitFor();
+    for (const width of [1280, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      results.push(await scan('/workspace/reports', width, 'sales-by-product'));
+      await page.locator('body').click({ position: { x: 1, y: 1 } });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: `output/playwright/captures/sales-by-product-${width}.png`, fullPage: true });
+    }
+    await detail.getByRole('link', { name: /Ver venta/ }).press('Enter');
+    await page.getByRole('heading', { level: 2, name: /^Venta / }).waitFor();
+    await page.getByText('Pollo · 1,24 × $ 10.000,00 = $ 12.350,00').waitFor();
   }
   failReads = true;
   await page.goto('http://localhost:3001/workspace/reports');

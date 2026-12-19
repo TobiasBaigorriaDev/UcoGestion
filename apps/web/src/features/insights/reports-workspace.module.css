@@ -2,6 +2,32 @@
 .bar > :first-child { flex: 0 1 auto; max-width: 100%; margin-bottom: -1px; border-bottom: 0; }
 .controls { display: flex; flex-wrap: wrap; gap: .75rem; padding-bottom: .5rem; }
 .share { align-content: start; }
+.productChartActions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.stockWarning { display: inline-block; margin-inline-start: .5rem; }
+.saleRow { cursor: pointer; }
+.saleToggle { display: inline-flex; align-items: center; gap: .625rem; white-space: nowrap; }
+.saleToggle::before { content: ''; flex: none; width: .5rem; height: .5rem; border: solid var(--color-primary); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 120ms ease-out; }
+.saleToggle[aria-expanded='true']::before { transform: rotate(45deg); }
+.saleDetail { display: grid; gap: .75rem; font-size: .9375rem; font-variant-numeric: tabular-nums; text-align: left; }
+.saleDetail p { margin: 0; }
+.saleLines, .productBars { margin: 0; padding: 0; list-style: none; }
+.saleLines li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(7rem, auto); gap: .25rem 1.5rem; padding: .625rem 0; border-bottom: 1px solid var(--color-divider); }
+.saleQuantity { color: var(--color-text-secondary); }
+.saleLines strong { text-align: right; }
+.saleTotals { display: grid; gap: .375rem; margin: 0; }
+.saleTotals > div { display: flex; justify-content: space-between; gap: 1rem; }
+.saleTotals dt { color: var(--color-text-secondary); }
+.saleTotals dd { margin: 0; text-align: right; }
+.saleTotal > * { font-weight: 700; }
+.saleTotals .saleTotal dt { color: var(--color-text); }
+.saleCancelled { color: var(--color-danger-text); }
+.productBars { display: grid; gap: .875rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.productBars li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 6.5rem 8rem; grid-template-areas: 'name bar quantity amount'; gap: .375rem 1rem; align-items: center; }
+.productBars li > :first-child { grid-area: name; overflow-wrap: anywhere; }
+.productBars small { grid-area: quantity; color: var(--color-text-secondary); font-size: var(--text-label); text-align: right; }
+.productBars strong { grid-area: amount; text-align: right; }
+.productBars .productBar { grid-area: bar; width: 100%; height: 1.125rem; border-radius: 4px; background: var(--color-background); overflow: hidden; }
+.productBar rect { fill: var(--color-primary); }
 .export { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; }
 .export p { margin: 0; }
 .export a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary); font-weight: 700; }
@@ -9,4 +35,14 @@
 .effect[data-direction="increase"] { color: var(--color-primary); }
 .effect[data-direction="decrease"] { color: var(--color-danger-text); }
 .empty { margin: 0; padding: 2.5rem 1.25rem; border: 1px dashed var(--color-control-border); border-radius: var(--radius-button); color: var(--color-text-secondary); text-align: center; }
+@media (max-width: 48rem) {
+  .productBars li { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name quantity amount' 'bar bar bar'; }
+  .productBars .productBar { height: .625rem; }
+}
+@media (max-width: 30rem) {
+  .saleLines li { grid-template-columns: minmax(0, 1fr) auto; }
+  .saleLines li > :first-child { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .saleToggle::before { transition: none; } }
+@media (forced-colors: active) { .productBar rect { fill: CanvasText; } }
 @media (max-width: 40rem) { .controls { width: 100%; } .controls > * { flex: 1 1 9rem; } }

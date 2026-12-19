@@ -137,3 +137,24 @@ it('customer accounts: partial credit, limits, lost collection response, reversa
   expect((await pool.query('SELECT (sum(expected_cash)-$2::numeric)::text AS added FROM cash_sessions WHERE organization_id=$1', [organizationId, cashBefore])).rows[0]?.added).toBe('4.00');
   await writeFile(resolve(root, 'output/playwright/customer-accounts-result.json'), JSON.stringify(result, null, 2));
 }, 180_000);
+
+it('D12: scans weighed products, applies the catalog price, and persists the sale and stock online and offline', async () => {
+  const itemId = randomUUID();
+  await pool.query(`INSERT INTO catalog_items(id,organization_id,name,type,base_unit,sku,price,price_version,track_inventory)
+    VALUES ($1,$2,'Asado','PRODUCT','FRACTIONAL','123',12000,1,true)`, [itemId, organizationId]);
+  await pool.query(`UPDATE branch_stocks SET quantity=10 WHERE organization_id=$1 AND branch_id=$2 AND item_id=$3`,
+    [organizationId, branchId, itemId]);
+  await pool.query(`INSERT INTO cash_registers(id,organization_id,branch_id,name)
+    VALUES ($1,$2,$3,'Caja balanza sin conexión')`, [randomUUID(), organizationId, branchId]);
+
+  expect(await runBrowserScenario('scale-barcode.mjs')).toMatchObject({ passed: true });
+  const { rows } = await pool.query(`SELECT quantity::text, unit_price::text, line_total::text FROM sale_items
+    WHERE organization_id=$1 AND item_id=$2 ORDER BY quantity DESC`, [organizationId, itemId]);
+  expect(rows).toEqual([
+    { quantity: '1.625', unit_price: '12000.00', line_total: '19500.00' },
+    { quantity: '0.125', unit_price: '12000.00', line_total: '1500.00' },
+  ]);
+  expect((await pool.query(`SELECT quantity::text FROM branch_stocks
+    WHERE organization_id=$1 AND branch_id=$2 AND item_id=$3`, [organizationId, branchId, itemId])).rows)
+    .toEqual([{ quantity: '8.250' }]);
+}, 180_000);

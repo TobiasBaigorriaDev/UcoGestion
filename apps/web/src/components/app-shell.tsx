@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 
 import { NavIcon, type NavIconName } from './nav-icons';
 import styles from './app-shell.module.css';
@@ -71,10 +72,10 @@ export function AppShell({
   const groups = navigation.map((entry) => isGroup(entry) ? entry : { label: '', items: [entry] });
   const link = (item: NavigationItem, className?: string) => {
     const current = currentPath === item.href;
-    return <a key={item.href} href={item.href} className={className} ref={current ? activeNavigationRef : undefined}
+    return <Link key={item.href} href={item.href} className={className} ref={current ? activeNavigationRef : undefined}
       aria-current={current ? 'page' : undefined}>
       {item.icon ? <NavIcon name={item.icon} className={styles.icon} /> : null}<span>{item.label}</span>
-    </a>;
+    </Link>;
   };
 
   return (
@@ -84,9 +85,9 @@ export function AppShell({
         {compactNavigation ? <button ref={desktopMenu} className={styles.desktopMenu} type="button"
           aria-controls={navigationId} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
           <NavIcon name={menuOpen ? 'close' : 'grid'} className={styles.icon} />Menú</button> : null}
-        <a className={styles.brand} href="/workspace" aria-label="UcoGestión, inicio">
+        <Link className={styles.brand} href="/workspace" aria-label="UcoGestión, inicio">
           <span className={styles.brandMark} aria-hidden="true">U</span><span className={styles.brandName}>UcoGestión</span>
-        </a>
+        </Link>
         {compactNavigation ? <span className={styles.counterTitle}>Mostrador</span> : null}
         <div className={styles.context} role="group" aria-label="Contexto de trabajo">
           {organizations.length > 1 ? <div className={styles.contextField}>

@@ -460,4 +460,98 @@ describe('read-only report datasets', () => {
     expect((await reports.list(context(ownerId), 'sales', { limit: 100, branchId: otherBranchId })).items.map(row => row.id)).toContain(sale);
     expect((await reports.list(context(adminId), 'sales', { limit: 100 })).items.map(row => row.id)).not.toContain(sale);
   });
+
+  it('reports exact quantities, distinct sales, the local cutoff and scoped stock', async () => {
+    const chicken = randomUUID();
+    await ownerPool.query(`INSERT INTO membership_branches (organization_id,membership_id,branch_id)
+      SELECT $1,id,$3 FROM memberships WHERE organization_id=$1 AND user_id=$2 ON CONFLICT DO NOTHING`,
+    [organizationId, adminId, branchId]);
+    await ownerPool.query(`INSERT INTO catalog_items(id,organization_id,name,type,base_unit,track_inventory)
+      VALUES ($1,$2,'Pollo actual','PRODUCT','FRACTIONAL',true)`, [chicken, organizationId]);
+    await ownerPool.query(`INSERT INTO sale_items(id,organization_id,sale_id,item_id,item_name,item_type,unit,
+      quantity,unit_price,price_version,line_total,currency_code,track_inventory)
+      VALUES (gen_random_uuid(),$1,$2,$4,'Pollo','PRODUCT','FRACTIONAL',1.125,10,1,11.25,'ARS',true),
+        (gen_random_uuid(),$1,$2,$4,'Pollo','PRODUCT','FRACTIONAL',0.375,10,1,3.75,'ARS',true),
+        (gen_random_uuid(),$1,$3,$4,'Pollo','PRODUCT','FRACTIONAL',4,10,1,40,'ARS',true),
+        (gen_random_uuid(),$1,$2,$5,'Yerba','PRODUCT','UNIT',2,10,1,20,'ARS',true)`,
+    [organizationId, saleId, cancelledSaleId, chicken, itemId]);
+    await ownerPool.query(`INSERT INTO inventory_movements (id,organization_id,branch_id,item_id,
+      actor_user_id,delta,source_type,source_id,source_line_id,effect_kind,occurred_at)
+      SELECT gen_random_uuid(),$1,m.branch_id,$4,$5,m.delta,'ADJUSTMENT',gen_random_uuid(),gen_random_uuid(),
+        CASE WHEN m.delta > 0 THEN 'INCREASE' ELSE 'DECREASE' END,m.occurred_at
+      FROM (VALUES ($2::uuid,10::numeric,'2026-02-28T13:00:00Z'::timestamptz),
+        ($2,-1.500,'2026-03-01T02:30:00Z'),($2,2,'2026-03-01T03:00:00Z'),
+        ($3,20,'2026-02-28T13:00:00Z')) m(branch_id,delta,occurred_at)`,
+    [organizationId, branchId, otherBranchId, chicken, ownerId]);
+    await ownerPool.query(`UPDATE branch_stocks SET quantity = CASE branch_id WHEN $3 THEN 10.500 ELSE 20.000 END
+      WHERE organization_id = $1 AND item_id = $2`, [organizationId, chicken, branchId]);
+    const range = { from: '2026-02-28', to: '2026-03-02', limit: 25 };
+    const center = await reports.salesByProduct(context(adminId), range);
+    expect(center).toMatchObject({ stockMode: 'historical' });
+    expect(center.items).toContainEqual({ itemId: chicken, name: 'Pollo', unit: 'FRACTIONAL',
+      quantity: '1.500', count: '1', amount: '15.00', stock: '10.500' });
+    const day = { ...range, to: '2026-03-01' };
+    const all = await reports.salesByProduct(context(), day);
+    expect(all.items.find(item => item.itemId === chicken)?.stock).toBe('28.500');
+    expect((await reports.salesByProduct(context(), { ...day, search: 'POLLO' })).items.map(item => item.itemId))
+      .toEqual([chicken]);
+    const first = await reports.salesByProduct(context(), { ...day, limit: 1 });
+    expect(first.nextCursor).toBeTruthy();
+    const cursor = JSON.parse(Buffer.from(first.nextCursor ?? '', 'base64url').toString()) as { id: string; sortValue: string };
+    const second = await reports.salesByProduct(context(), { ...day, limit: 1, cursor });
+    // The best seller comes first, also across pages.
+    expect([first.items[0]?.itemId, second.items[0]?.itemId]).toEqual([itemId, chicken]);
+    expect(second.nextCursor).toBeNull();
+    const detail = await reports.productSales(context(adminId), chicken, day);
+    expect(detail.items).toEqual([expect.objectContaining({ saleId, branchId, quantity: '1.500',
+      amount: '15.00', occurredAt: '2026-03-01T02:30:00.000Z' })]);
+    expect(detail.points.at(-1)).toMatchObject({ label: '2026-02-28T23:00', count: '1', quantity: '1.500' });
+    await expect(reports.salesByProduct(context(cashierId), range)).rejects.toMatchObject({ code: 'REPORT_ACCESS_FORBIDDEN' });
+    await expect(reports.salesByProduct(context(adminId), { ...range, branchId: otherBranchId }))
+      .rejects.toMatchObject({ code: 'REPORT_BRANCH_FORBIDDEN' });
+    await expect(reports.productSales(context(ownerId, otherOrganizationId), chicken, range))
+      .rejects.toMatchObject({ code: 'REPORT_ACCESS_FORBIDDEN' });
+
+    const laterSale = randomUUID();
+    await ownerPool.query(`INSERT INTO sales(id,organization_id,branch_id,cash_session_id,device_id,actor_user_id,
+      session_owner_user_id,client_operation_id,currency_code,subtotal,discount,total,receipt_snapshot,occurred_at)
+      SELECT $1,organization_id,branch_id,cash_session_id,device_id,actor_user_id,session_owner_user_id,
+        gen_random_uuid(),'ARS',10,0,10,'{}', now() - interval '1 second'
+      FROM sales WHERE organization_id=$2 AND id=$3`, [laterSale, organizationId, saleId]);
+    await ownerPool.query(`INSERT INTO sale_items(id,organization_id,sale_id,item_id,item_name,item_type,unit,
+      quantity,unit_price,price_version,line_total,currency_code,track_inventory)
+      VALUES (gen_random_uuid(),$1,$2,$3,'Pollo','PRODUCT','FRACTIONAL',1,10,1,10,'ARS',true)`,
+    [organizationId, laterSale, chicken]);
+    const { rows: [today] } = await ownerPool.query<{ from: string; to: string }>(`SELECT
+      ((now() - interval '1 second') AT TIME ZONE timezone)::date::text AS "from",
+      (((now() AT TIME ZONE timezone)::date)+1)::text AS "to" FROM organizations WHERE id=$1`,
+    [organizationId]);
+    if (!today) throw new Error('Organization not seeded');
+    expect(await reports.salesByProduct(context(adminId), { ...today, limit: 25 })).toMatchObject({
+      stockMode: 'current', items: [expect.objectContaining({ itemId: chicken, stock: '10.500' })],
+    });
+    const currentDetail = await reports.productSales(context(adminId), chicken, { ...today, limit: 25 });
+    expect(currentDetail.items[0]?.saleId).toBe(laterSale);
+    const event = await ownerPool.query<{ occurred_at: Date }>('SELECT occurred_at FROM sales WHERE id=$1', [laterSale]);
+    expect(currentDetail.items[0]?.occurredAt).toBe(event.rows[0]?.occurred_at.toISOString());
+
+    // Sold offline that day and synchronized now: totals, chart, payments and detail use the original day.
+    const todayBefore = (await reports.salesByProduct(context(adminId), { ...today, limit: 25 })).points;
+    const offlineSale = randomUUID();
+    await ownerPool.query(`INSERT INTO sales(id,organization_id,branch_id,cash_session_id,device_id,actor_user_id,
+      session_owner_user_id,client_operation_id,currency_code,subtotal,discount,total,receipt_snapshot,occurred_at)
+      SELECT $1,organization_id,branch_id,cash_session_id,device_id,actor_user_id,session_owner_user_id,
+        gen_random_uuid(),'ARS',10,0,10,'{}','2026-02-28T15:20:00Z'
+      FROM sales WHERE organization_id=$2 AND id=$3`, [offlineSale, organizationId, saleId]);
+    await ownerPool.query(`INSERT INTO sale_items(id,organization_id,sale_id,item_id,item_name,item_type,unit,
+      quantity,unit_price,price_version,line_total,currency_code,track_inventory)
+      VALUES (gen_random_uuid(),$1,$2,$3,'Pollo','PRODUCT','FRACTIONAL',1,10,1,10,'ARS',true)`,
+    [organizationId, offlineSale, chicken]);
+    const synced = await reports.salesByProduct(context(adminId), day);
+    expect(synced.points).toContainEqual({ label: '2026-02-28T12:00', count: '1', amount: '10.00' });
+    expect(synced.items.find(item => item.itemId === chicken)).toMatchObject({ count: '2', quantity: '2.500', amount: '25.00' });
+    expect((await reports.productSales(context(adminId), chicken, day)).points)
+      .toContainEqual({ label: '2026-02-28T12:00', count: '1', quantity: '1.000', amount: '10.00' });
+    expect((await reports.salesByProduct(context(adminId), { ...today, limit: 25 })).points).toEqual(todayBefore);
+  });
 });

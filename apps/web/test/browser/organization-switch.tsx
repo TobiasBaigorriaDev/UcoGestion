@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Workspace } from '../../src/features/identity/workspace';
+import { WorkspaceSession } from '../../src/features/identity/workspace-session';
 import { useIdentityContext } from '../../src/features/identity/identity-context';
 import { OfflineDatabase } from '../../src/offline/offline-database';
 import { OfflineKeys } from '../../src/offline/offline-keys';
@@ -35,4 +36,4 @@ Object.assign(window, { switchAttempt: async (id: string) => {
 } });
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing root');
-createRoot(root).render(<Workspace />);
+createRoot(root).render(<WorkspaceSession><Workspace /></WorkspaceSession>);

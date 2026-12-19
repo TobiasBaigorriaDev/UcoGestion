@@ -116,6 +116,7 @@ D01 y D02 resueltas: RF-302–RF-316 se implementan mediante exposiciones/barrer
 - [x] T089: Crear primitivas accesibles con foco, teclado, labels y contraste sobre glass [RF-153, RF-154]
 - [x] T090: Implementar fallback de blur y preferencias de movimiento/transparencia reducidos [RF-152, RF-154]
 - [x] T091: Crear shell mobile-first y navegación contextual organización/sucursal [RF-03, RF-152, RF-153]
+- [x] T091A [RF-03, RF-152–RF-154] Mantener la sesión y los datos del negocio activo al navegar entre secciones del workspace. Los enlaces del menú, sus accesos directos y las pestañas de inventario usan transiciones de Next.js y comparten las consultas de sesión en el layout. La espera de datos de Compras queda dentro del contenido, con el menú disponible. La regresión observó una recarga completa antes del cambio y ninguna después en escritorio y móvil. Verificado con 30 pruebas web, el escenario `ui-critical` contra el build de producción, la suite de autorización en Chromium con PostgreSQL, `pnpm lint`, `pnpm typecheck` y `pnpm build --filter @uconext/web`.
 - [x] T092: Implementar cliente REST común con Problem Details y resumen accesible de errores [RF-133, RF-154]
 - [x] T092A: Implementar UI de login y selector/cambio de organización con estados accesibles [RF-03, RF-10, RF-133, RF-152, RF-153, RF-154] (Depende de T038, T042 y T088–T092)
 - [x] T092F: Implementar UI de recuperación y aceptación/reenvío de invitación con estados accesibles y respuestas no enumerables [RF-11, RF-13, RF-14, RF-15, RF-16, RF-17, RF-133, RF-152, RF-153, RF-154, RF-293, RF-294] (Depende de T041, T043–T053 y T088–T092)
@@ -565,3 +566,23 @@ Evidencia 2026-12-18: pruebas nuevas en rojo antes de implementar; suite web 392
 - [x] D11-T10: Turno de caja con pestañas, acciones a pedido y tabla de turnos.
 - [x] D11-T11: Ajustes, Usuarios, Sucursales, Cajas registradoras, Categorías de gasto, Medios de pago, Auditoría y Vender sin internet.
 - [x] D11-T12: Historial de ajustes, Transferencias, Categorías e Inicio. «Stock por sucursal» no cambia: su ruta lleva a Productos.
+
+## D12 — Lectura de peso desde Cuora Max ST
+
+- [x] D12-T01: Leer EAN-13 con PLU y gramos, buscar por SKU en el catálogo del POS y aplicar la cantidad al cálculo existente [RF-38, RF-42–RF-46, RF-348] (depende de T152A y D08-T03).
+
+Evidencia 2026-12-19: regresión RED/GREEN en `pos-cart.test.tsx`. `pnpm --filter @uconext/web test` pasó 436/436. El escenario `scale-barcode.mjs` confirmó ventas online y offline con NestJS y PostgreSQL reales, verificó la sincronización y comprobó los pesos, importes y saldo de stock persistidos. Pasaron las cuatro pruebas del archivo `sale-id-browser.e2e.ts`, `pnpm lint`, `pnpm typecheck` y `pnpm build --filter @uconext/web`. Chromium pasó los seis escenarios de `pnpm test:e2e:critical` y cinco escenarios de `pnpm test:e2e:nightly` ejecutados por separado con `SCENARIO` (`offline-pos`, `offline-expiry`, `offline-barrier`, `offline-restrictions` y `pos-connection`). Queda la comprobación del formato con un ticket de la balanza física al ponerla en servicio.
+
+## D13 — Ventas por producto
+
+- [x] D13-T01: Exponer la lectura paginada de productos, ventas y saldos al cierre con el alcance autorizado de Reportes [RF-349–RF-350].
+- [x] D13-T02: Mostrar tabla, gráfica y detalle por producto con períodos y navegación desde Ventas [RF-349–RF-350] (depende de D13-T01).
+
+Evidencia 2026-12-19: `reports.integration.test.ts` prueba contra PostgreSQL el corte en hora local, las anulaciones, el saldo al cierre, el alcance por sucursal y organización, el orden por importe con paginación y una venta offline sincronizada después. `reports-http.e2e.test.ts` y `authorization-route-matrix.e2e.test.ts` cubren validación y permisos, y `request-contracts.test.ts` fija el contrato. La suite web pasó 437/437 y `ui-critical` recorre Ventas, el reporte, el detalle y la venta en 1280, 768 y 390 px con datos simulados.
+
+## D14 — Detalle de la venta y productos más vendidos en Reportes
+
+- [x] D14-T01: Desplegar en «Por comprobante» las líneas, precios, total y pagos de la venta tocada [RF-351] (depende de D13-T02).
+- [x] D14-T02: Mostrar en «Por producto» las barras por importe del período antes de la lista [RF-352] (depende de D13-T02).
+
+Evidencia 2026-12-19: regresión RED/GREEN en `reports-workspace.test.tsx`. En la suite web pasaron 436 pruebas; `purchase-workspace.test.tsx` no cargó por un bloqueo de archivo de Windows (`EBUSY`) y pasó 2/2 al repetirlo solo. Pasaron `pnpm lint`, `pnpm typecheck` y `pnpm --filter @uconext/web build`. Chromium pasó los seis escenarios críticos, los dos offline por separado con `SCENARIO`; `ui-critical` recorre el detalle y el gráfico en 1280, 768 y 390 px con datos simulados.

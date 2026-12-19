@@ -2,6 +2,8 @@ import type { PoolClient } from 'pg';
 
 import { encodeCursor, type Cursor } from '../../core/validation/pagination.js';
 import { TenantTransaction, type TenantTransactionContext } from '../../database/tenant-transaction.js';
+import { readProductSales, readSalesByProduct, type ProductSalesDetail, type ProductSalesPage,
+  type ProductSalesQuery } from './product-sales.js';
 
 export type ReportDataset = 'sales' | 'inventory' | 'inventory-movements' | 'cash' |
   'purchases' | 'expenses';
@@ -53,6 +55,20 @@ interface ReportRow {
 export class ReportsService {
   constructor(private readonly transactions: TenantTransaction) {}
 
+  async salesByProduct(context: TenantTransactionContext, query: ProductSalesQuery): Promise<ProductSalesPage> {
+    return this.transactions.read(context, async client => {
+      const { branches } = await this.authorize(client, context, 'sales-by-product', query);
+      return readSalesByProduct(client, context.organizationId, branches, query);
+    });
+  }
+
+  async productSales(context: TenantTransactionContext, itemId: string, query: ProductSalesQuery): Promise<ProductSalesDetail> {
+    return this.transactions.read(context, async client => {
+      const { branches } = await this.authorize(client, context, 'sales-by-product', query);
+      return readProductSales(client, context.organizationId, branches, itemId, query);
+    });
+  }
+
   async list(context: TenantTransactionContext, dataset: ReportDataset,
     query: ReportQuery): Promise<ReportResult> {
     return this.transactions.read(context, async (client) => {
@@ -70,7 +86,7 @@ export class ReportsService {
   }
 
   async authorize(client: PoolClient, context: TenantTransactionContext,
-    dataset: ReportDataset, query: ReportQuery): Promise<{ role: string; branches: string[] }> {
+    dataset: ReportDataset | 'sales-by-product', query: ReportQuery): Promise<{ role: string; branches: string[] }> {
       const membership = await client.query<{ id: string; role: string }>(`SELECT id, role
         FROM memberships WHERE organization_id = $1 AND user_id = $2
           AND status = 'ACTIVE' AND revoked_at IS NULL`,

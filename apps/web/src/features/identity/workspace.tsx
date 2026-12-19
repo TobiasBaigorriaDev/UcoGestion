@@ -7,11 +7,10 @@ import { AppShell } from '../../components/app-shell';
 import { OrganizationTimezone } from '../../components/organization-time';
 import { ApiProblemError } from '../../lib/api/client';
 import { ErrorSummary } from '../../components/error-summary';
-import { loadMemberships, logout, OrganizationSelector, selectOrganization } from './auth-flow';
+import { loadMemberships, OrganizationSelector, selectOrganization } from './auth-flow';
 import styles from './management.module.css';
 import { useIdentityContext } from './identity-context';
 import { loadOrganizationSettings, OrganizationSettings } from './organization-settings';
-import { RemoteProvider } from './remote-provider';
 import { loadUserManagement, UserManagement } from './user-management';
 import { BranchManagement, loadBranches } from './branch-management';
 import { CatalogReadView, loadCatalog } from '../catalog/catalog-read';
@@ -37,7 +36,7 @@ import { ExpensePage } from '../expenses/expense-page';
 import { DashboardWorkspace } from '../insights/dashboard-workspace';
 import { HomeActions } from '../insights/home-actions';
 import { AuditWorkspace } from '../insights/audit-workspace';
-import { ReportsWorkspace } from '../insights/reports-workspace';
+import { ReportsWorkspace, type ProductReportSelection } from '../insights/reports-workspace';
 import { OnlineOnlyBoundary } from '../../offline/online-only-boundary';
 import { OfflineWorkspace } from '../offline/offline-workspace';
 import { PosConnectionBoundary } from '../../offline/pos-connection-boundary';
@@ -70,33 +69,17 @@ type WorkspacePage =
   | 'reports'
   | 'offline';
 
-export function Workspace({ page = 'home' }: { page?: WorkspacePage }) {
-  const [retired, setRetired] = useState(() => typeof window !== 'undefined' && !!localStorage.getItem('uco:logout-pending'));
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => useIdentityContext.subscribe((state, previous) => {
-    if (state.activeOrganizationId && state.activeOrganizationId !== previous.activeOrganizationId &&
-      !localStorage.getItem('uco:logout-pending')) setRetired(false);
-  }), []);
-  useEffect(() => {
-    if (localStorage.getItem('uco:logout-pending')) setRetired(true);
-    const retire = () => setRetired(true);
-    const storage = (event: StorageEvent) => { if (event.key === 'uco:identity-retired' || event.key === 'uco:logout-pending') retire(); };
-    window.addEventListener('uco:identity-retired', retire); window.addEventListener('storage', storage);
-    return () => { window.removeEventListener('uco:identity-retired', retire); window.removeEventListener('storage', storage); };
-  }, []);
-  async function exit() {
-    setRetired(true); setBusy(true); setFailed(false);
-    try { await logout(); window.location.assign('/login'); } catch { setFailed(true); } finally { setBusy(false); }
-  }
-  if (retired) return <section className={styles.page}><h1>Acceso local cerrado</h1><p>Las entregas pendientes continúan sin mostrar información privada.</p>
-    {failed || localStorage.getItem('uco:logout-pending') ? <p role="alert">Falta confirmar el cierre de sesión con el servidor. Recuperá la conexión y reintentá.</p> : null}
-    <button type="button" disabled={busy} onClick={() => void exit()}>Confirmar cierre de sesión</button><a href="/login">Iniciar sesión</a></section>;
-  const content = <RemoteProvider><WorkspaceContent page={page} /></RemoteProvider>;
-  return <><div className={styles.sessionBar} role="region" aria-label="Cuenta"><button type="button" onClick={() => void exit()}>Cerrar sesión</button></div>{page === 'offline' || page === 'pos' ? content : <OnlineOnlyBoundary>{content}</OnlineOnlyBoundary>}</>;
+type WorkspaceSelection = {
+  productReport?: ProductReportSelection | undefined;
+  sale?: { id: string; branchId?: string | undefined } | undefined;
+};
+
+export function Workspace({ page = 'home', selection }: { page?: WorkspacePage; selection?: WorkspaceSelection | undefined }) {
+  const content = <WorkspaceContent page={page} selection={selection} />;
+  return page === 'offline' || page === 'pos' ? content : <OnlineOnlyBoundary>{content}</OnlineOnlyBoundary>;
 }
 
-function WorkspaceContent({ page }: { page: WorkspacePage }) {
+function WorkspaceContent({ page, selection }: { page: WorkspacePage; selection?: WorkspaceSelection | undefined }) {
   const queryClient = useQueryClient();
   const requiresTimezone = ['cash-sessions','sales','purchases','expenses','users'].includes(page);
   const activeId = useIdentityContext((state) => state.activeOrganizationId);
@@ -178,7 +161,7 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
     }
   }
 
-  if (memberships.isPending) return <main><p role="status">Cargando contexto de trabajo…</p></main>;
+  if (memberships.isPending) return <main><p role="status">Cargando…</p></main>;
   const preservePosContext = page === 'pos' && !!memberships.data && memberships.error instanceof ApiProblemError && memberships.error.status === 0;
   if (memberships.error && !preservePosContext) return <main><ErrorSummary error={memberships.error instanceof ApiProblemError ? memberships.error : new ApiProblemError({ status: 0, code: 'LOAD_FAILED', message: 'No pudimos cargar tus organizaciones.' })} />{memberships.error instanceof ApiProblemError && memberships.error.status === 401
     ? <a className={styles.loginLink} href="/login">Iniciar sesión</a>
@@ -190,8 +173,12 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
   const simple = (branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').length ?? 1) <= 1;
   const navigation = workspaceNavigation(current?.role, { simple });
   const catalogBranchName = branches.data?.branches.find((branch) => branch.id === activeBranchId)?.name;
-  if (requiresTimezone && settings.error) return <main><ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error : new ApiProblemError({status:0,code:'SETTINGS_LOAD_FAILED',message:'No pudimos cargar la zona horaria de la organización.'})} /><button type="button" onClick={() => void settings.refetch()}>Reintentar</button></main>;
-  if (requiresTimezone && !settings.data) return <main><p role="status">Cargando zona horaria…</p></main>;
+  const timezoneStatus = !requiresTimezone ? null : settings.error ? <>
+    <ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error : new ApiProblemError({
+      status: 0, code: 'SETTINGS_LOAD_FAILED', message: 'No pudimos cargar la zona horaria de la organización.',
+    })} />
+    <button type="button" onClick={() => void settings.refetch()}>Reintentar</button>
+  </> : !settings.data ? <p role="status">Cargando sección…</p> : null;
   const catalogTabs = current && isCatalogInventoryPage(page)
     ? <CatalogInventoryNavigation role={current.role} page={page} singleBranch={simple} /> : null;
   return <OrganizationTimezone.Provider value={settings.data?.timezone ?? 'UTC'}><CatalogTabsProvider tabs={catalogTabs}><AppShell organizations={organizations.map((item) => ({ id: item.organizationId, name: item.organizationName, branches: item.organizationId === activeId ? branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? [] : [] }))}
@@ -206,12 +193,13 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
         <button type="button" onClick={() => void catalogStocks.refetch()}>Reintentar stock</button>
       </> : null}
       <CatalogTabsFallback />
-      {page === 'offline' ? !activeBranchId || !current ? <p>Seleccioná una sucursal para preparar el POS offline.</p>
+      {timezoneStatus ?? (page === 'offline' ? !activeBranchId || !current ? <p>Seleccioná una sucursal para preparar el POS offline.</p>
         : <OfflineWorkspace key={`${activeId}:${activeBranchId}`} organizationId={activeId} branchId={activeBranchId} role={current.role} />
       : page === 'reports' && current ? settings.error
         ? <><h1>Reportes</h1><ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error : new ApiProblemError({ status: 0, code: 'SETTINGS_LOAD_FAILED', message: 'No pudimos cargar la zona horaria de la organización.' })} /><button type="button" onClick={() => void settings.refetch()}>Reintentar</button></>
         : settings.data ? <ReportsWorkspace key={activeId} organizationId={activeId}
-          role={current.role} timezone={settings.data.timezone} branches={branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? []} />
+          role={current.role} timezone={settings.data.timezone} initialProductReport={selection?.productReport}
+          branches={branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? []} />
         : <p role="status">Cargando zona horaria…</p>
       : page === 'audit' ? current?.role !== 'OWNER' && current?.role !== 'ADMIN'
         ? <p role="alert">No tenés acceso a la auditoría.</p>
@@ -228,20 +216,16 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
       : page === 'purchases' ? current?.role === 'CASHIER'
         ? <p role="alert">No tenés permiso para operar compras.</p>
         : !activeBranchId || !current ? <p>Seleccioná una sucursal para registrar compras.</p>
-        : settings.error ? <><ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error
-          : new ApiProblemError({ status: 0, code: 'SETTINGS_LOAD_FAILED',
-            message: 'No pudimos cargar la zona horaria de la organización.' })} />
-          <button type="button" onClick={() => void settings.refetch()}>Reintentar</button></>
-        : !settings.data ? <p role="status">Cargando zona horaria…</p>
-        : <PurchaseWorkspace key={`${activeId}:${activeBranchId}`} organizationId={activeId}
+        : settings.data ? <PurchaseWorkspace key={`${activeId}:${activeBranchId}`} organizationId={activeId}
           branchId={activeBranchId} role={current.role} timezone={settings.data.timezone}
-          branches={branches.data?.branches.map(branch => ({ id: branch.id, name: branch.name })) ?? []} />
+          branches={branches.data?.branches.map(branch => ({ id: branch.id, name: branch.name })) ?? []} /> : null
       : page === 'sales' ? current?.role === 'EMPLOYEE'
         ? <p role="alert">No tenés permiso para consultar ventas.</p>
         : !activeBranchId || !current
         ? <p>Seleccioná una sucursal para consultar ventas.</p>
         : <SaleLookup key={`${activeId}:${activeBranchId}`} organizationId={activeId}
-          branchId={activeBranchId} role={current.role} timezone={settings.data?.timezone ?? 'UTC'}
+          branchId={branches.data?.branches.find(branch => branch.id === selection?.sale?.branchId)?.id ?? activeBranchId}
+          role={current.role} timezone={settings.data?.timezone ?? 'UTC'} initialSaleId={selection?.sale?.id}
           branches={branches.data?.branches.map(branch => ({ id: branch.id, name: branch.name })) ?? []} />
       : page === 'pos' ? current?.role === 'EMPLOYEE'
         ? <p role="alert">No tenés permiso para confirmar ventas.</p>
@@ -353,6 +337,6 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
             <HomeActions organizationId={activeId} branchId={activeBranchId} role={current.role} /></>}
           role={current.role} timezone={settings.data.timezone} currency={settings.data.currency} branches={branches.data?.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => ({ id: branch.id, name: branch.name })) ?? []} />
           : <p role="status">Cargando zona horaria…</p>
-        : <section><h1>{current?.organizationName}</h1><p>Organización activa.</p></section>}
+        : <section><h1>{current?.organizationName}</h1><p>Organización activa.</p></section>)}
     </AppShell></CatalogTabsProvider></OrganizationTimezone.Provider>;
 }

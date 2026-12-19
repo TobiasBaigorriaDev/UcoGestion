@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 
 import { NavIcon, type NavIconName } from '../../components/nav-icons';
 import { loadCheckoutContext, type CheckoutContext } from '../sales/sales-api';
@@ -39,14 +40,14 @@ export function HomeActions({ organizationId, branchId, role, loadContext = load
         : cash.error ? <span>No pudimos consultar la caja. Revisá la conexión.</span>
         : open.length ? <span><strong>Caja abierta: {open.map(session => session.registerName).join(', ')}</strong> · Podés vender.</span>
         : <span><strong>No hay una caja abierta.</strong> Para vender, primero abrí un turno.{' '}
-          <a href="/workspace/cash-sessions">Abrir turno de caja</a></span>}
+          <Link href="/workspace/cash-sessions">Abrir turno de caja</Link></span>}
     </div> : null}
     <nav aria-label="¿Qué querés hacer?">
       <ul className={styles.actions}>
         {actionsFor(role).map(action => <li key={action.href}>
-          <a href={action.href} className={action.primary ? styles.primaryAction : styles.action}>
+          <Link href={action.href} className={action.primary ? styles.primaryAction : styles.action}>
             <NavIcon name={action.icon} className={styles.actionIcon} />{action.label}
-          </a>
+          </Link>
         </li>)}
       </ul>
     </nav>

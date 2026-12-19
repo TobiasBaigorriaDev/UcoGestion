@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Money } from '@uconext/shared';
 
+import { formatSaleQuantity } from '../../lib/format-stock-quantity';
 import { formatDashboardAmount } from './dashboard-presentation';
 import styles from './trend-chart.module.css';
 
@@ -30,8 +31,15 @@ export function formatMoneyTick(cents: bigint): string {
 
 const baseline = 204, rowHeight = 46, plotLeft = 84;
 
-export function TrendChart({ title, values, labels, display, currency, headingLevel = 4, hideHeading = false, series }: { title: string; values: readonly string[];
-  labels: readonly string[]; display: readonly string[]; currency?: string; headingLevel?: 3 | 4; hideHeading?: boolean; series?: readonly TrendSeries[] }) {
+function quantityUnits(value: string): bigint {
+  const [whole = '0', fraction = ''] = value.split('.');
+  return BigInt(whole) * 1000n + BigInt(fraction.padEnd(3, '0'));
+}
+
+export function TrendChart({ title, values, labels, display, currency, fractional = false,
+  headingLevel = 4, hideHeading = false, series }: { title: string; values: readonly string[];
+  labels: readonly string[]; display: readonly string[]; currency?: string; fractional?: boolean;
+  headingLevel?: 3 | 4; hideHeading?: boolean; series?: readonly TrendSeries[] }) {
   const gradient = useId();
   const plot = useRef<HTMLDivElement>(null);
   // Drawn at the width it really has, so the axis text keeps its size on a phone and on a wide card.
@@ -48,15 +56,18 @@ export function TrendChart({ title, values, labels, display, currency, headingLe
   const Heading = headingLevel === 3 ? 'h3' : 'h4';
   const plotted = (series ?? [{ id: 'total', name: title, values, display }]).map((entry, index) => ({
     ...entry, color: seriesColors[index] ?? `hsl(${(index * 137.508) % 360} 65% 32%)`, pattern: seriesPatterns[index % seriesPatterns.length] ?? 'none',
-    units: entry.values.map(value => BigInt(Money.from(value).toString().replace('.', ''))),
+    units: entry.values.map(value => fractional ? quantityUnits(value) : BigInt(Money.from(value).toString().replace('.', ''))),
   }));
   const units = plotted.flatMap(entry => entry.units);
   const maximum = units.reduce((max, value) => value > max ? value : max, 0n);
-  const step = chartStep(maximum, currency ? 1n : 100n);
+  const step = chartStep(maximum, currency || fractional ? 1n : 100n);
   const ceiling = step * 4n;
   const valueTicks = Array.from({ length: 5 }, (_, index) => {
     const amount = step * BigInt(4 - index);
-    return { y: baseline - (4 - index) * rowHeight, label: currency ? formatMoneyTick(amount) : String(amount / 100n) };
+    const label = currency ? formatMoneyTick(amount) : fractional
+      ? formatSaleQuantity(`${amount / 1000n}.${String(amount % 1000n).padStart(3, '0')}`.replace(/\.0+$/, ''))
+      : String(amount / 100n);
+    return { y: baseline - (4 - index) * rowHeight, label };
   });
   const plotRight = width - 24, plotWidth = plotRight - plotLeft;
   // First and last dates always, evenly spaced ones between them, never closer than 72 units.

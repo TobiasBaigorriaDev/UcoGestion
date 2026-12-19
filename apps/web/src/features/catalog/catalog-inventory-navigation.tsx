@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { sectionStyles as ui } from '../../components/section/section';
 
 export type CatalogInventoryPage = 'catalog' | 'catalog-items' | 'catalog-categories'
@@ -27,9 +28,9 @@ export function CatalogInventoryNavigation({ role, page, singleBranch = false }:
     return true;
   });
   return <nav className={ui.tabs} aria-label="Catálogo e inventario">
-    {visible.map(destination => <a key={destination.page} href={destination.href}
+    {visible.map(destination => <Link key={destination.page} href={destination.href}
       aria-current={page === destination.page || (page === 'catalog-items' && destination.page === 'catalog') ? 'page' : undefined}>
       {destination.label}
-    </a>)}
+    </Link>)}
   </nav>;
 }
