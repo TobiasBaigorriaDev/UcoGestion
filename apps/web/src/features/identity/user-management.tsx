@@ -1,15 +1,17 @@
 'use client';
 import { OrganizationTime } from '../../components/organization-time';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ErrorSummary } from '../../components/error-summary';
+import { NavIcon } from '../../components/nav-icons';
+import { CreateButton, InitialsAvatar, PageHeader, Pill, RowMenu, sectionStyles as ui } from '../../components/section/section';
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
 import styles from './management.module.css';
-import { ConfirmAction } from '../../components/confirm-action';
+import { ConfirmQuestion } from '../../components/confirm-action';
 import { EntityAction } from '../../components/entity-action';
 
 const roleSchema = z.enum(['OWNER', 'ADMIN', 'CASHIER', 'EMPLOYEE']);
@@ -78,6 +80,7 @@ export function UserManagement({ organizationId, data, onInvite = inviteUser, on
   const [error, setError] = useState<ApiProblemError | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const [inviteBranches, setInviteBranches] = useState<string[]>([]);
   const { register, handleSubmit, watch, formState: { errors }, reset } = useForm<InviteValues>({ resolver: zodResolver(inviteSchema), defaultValues: { email: '', role: 'EMPLOYEE' } });
   const inviteRole = watch('role');
@@ -91,56 +94,121 @@ export function UserManagement({ organizationId, data, onInvite = inviteUser, on
   async function submitInvite(values: InviteValues) {
     if (values.role !== 'OWNER' && inviteBranches.length === 0) { setError(new ApiProblemError({ status: 400, code: 'BRANCH_REQUIRED', message: 'Seleccioná al menos una sucursal para esta invitación.' })); return; }
     if (await run(() => onInvite(organizationId, values.email, values.role, values.role === 'OWNER' ? [] : inviteBranches), 'Invitación creada.')) {
-      reset(); setInviteBranches([]);
+      reset(); setInviteBranches([]); setInviting(false);
     }
   }
-  return <section className={styles.page} aria-labelledby="users-heading">
-    <header className={styles.heading}><div><h1 id="users-heading">Usuarios y accesos</h1><p>Quién entra a tu negocio, con qué rol y en qué sucursales.</p></div></header>
+  return <section className={ui.page} aria-labelledby="users-heading">
+    <PageHeader id="users-heading" title="Usuarios" subtitle="Quién entra a tu negocio, con qué rol y en qué sucursales.">
+      <CreateButton label="Invitar persona" open={inviting} controls="invite-form" onClick={() => setInviting(!inviting)} />
+    </PageHeader>
     <ErrorSummary error={error} />
-    {error?.code === 'VERSION_CONFLICT' ? <button type="button" onClick={onReload}>Volver a cargar</button> : null}
-    {message ? <p role="status">{message}</p> : null}
-    <form className={styles.panel} onSubmit={handleSubmit(submitInvite)} noValidate>
-      <h2>Invitar a una persona</h2>
+    {error?.code === 'VERSION_CONFLICT' ? <div><button type="button" className={ui.secondary} onClick={onReload}>Volver a cargar</button></div> : null}
+    {message ? <p role="status" className={ui.status}>{message}</p> : null}
+    {inviting ? <form id="invite-form" className={`${styles.page} ${ui.card} ${ui.padded} ${ui.formCard}`} onSubmit={handleSubmit(submitInvite)} noValidate>
+      <div><h2>Invitar a una persona</h2><p className={ui.note}>Le llega un correo con un enlace para crear su acceso.</p></div>
       <div className={styles.fields}><div><label htmlFor="invite-email">Correo electrónico</label><input id="invite-email" type="email" autoComplete="email" aria-invalid={!!errors.email} {...register('email')} />{errors.email ? <p role="alert">Ingresá un correo válido.</p> : null}</div>
       <div><label htmlFor="invite-role">Rol</label><select id="invite-role" {...register('role')}>{allowedRoles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}</select></div></div>
-      {inviteRole === 'OWNER' ? <p>El dueño tiene acceso a todas las sucursales.</p> : <fieldset><legend>Sucursales asignadas</legend><div className={styles.checks}>{data.branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => <label key={branch.id}><input type="checkbox" checked={inviteBranches.includes(branch.id)} onChange={(event) => setInviteBranches(event.target.checked ? [...inviteBranches, branch.id] : inviteBranches.filter((id) => id !== branch.id))} />{branch.name}</label>)}</div></fieldset>}
+      {inviteRole === 'OWNER' ? <p>El dueño tiene acceso a todas las sucursales.</p>
+        : <BranchChecks legend="Sucursales asignadas" branches={data.branches} selected={inviteBranches} disabled={busy} onChange={setInviteBranches} />}
       <button type="submit" disabled={busy}>Enviar invitación</button>
-    </form>
-    <section className={styles.panel} aria-labelledby="members-heading"><h2 id="members-heading">Personas con acceso</h2>
-      {data.memberships.length === 0 ? <p>No hay personas administrables en tu alcance.</p> : <div className={styles.rows}>{data.memberships.map((member) => <MemberEditor key={`${member.id}:${member.version}`} member={member} branches={data.branches} actorRole={data.actorRole} busy={busy} onSave={(role, branchIds) => run(() => onChangeRole(organizationId, member.id, member.version, role, branchIds), 'Membresía actualizada.')} onStatus={() => run(() => onChangeStatus(organizationId, member.id, member.version, member.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'), 'Estado actualizado.')} onRevoke={() => run(() => onRevokeMembership(organizationId, member.id, member.version), 'Acceso revocado.')} />)}</div>}
-    </section>
-    <section className={styles.panel} aria-labelledby="invites-heading"><h2 id="invites-heading">Invitaciones pendientes</h2>
-      {data.invitations.length === 0 ? <p>No hay invitaciones pendientes en tu alcance.</p> : <ul className={styles.rows}>{data.invitations.map((invitation) => <li key={invitation.id} className={styles.row}><div><strong>{invitation.email}</strong><p>{roleLabels[invitation.role]} · {invitation.status === 'EXPIRED' ? 'Vencida' : <>Vence el <OrganizationTime value={invitation.expiresAt} dateOnly /></>}</p></div><button type="button" disabled={busy} onClick={() => void run(() => onResendInvitation(organizationId, invitation.id), 'Invitación reenviada. El enlace anterior dejó de ser válido.')}><EntityAction label="Reenviar invitación" name={`a ${invitation.email}`} /></button>{invitation.status === 'PENDING' ? <ConfirmAction label={`Revocar invitación de ${invitation.email}`} confirmLabel="Sí, revocar la invitación" busy={busy} onConfirm={() => void run(() => onRevokeInvitation(organizationId, invitation.id), 'Invitación revocada.')}><p>El enlace enviado deja de funcionar.</p></ConfirmAction> : null}</li>)}</ul>}
+    </form> : null}
+    {data.invitations.length ? <section className={ui.tableCard} aria-labelledby="invites-heading">
+      <div className={ui.cardHeader}><h2 id="invites-heading">Invitaciones pendientes</h2><p>Todavía no crearon su acceso.</p></div>
+      <table className={ui.table}><caption>Invitaciones pendientes</caption>
+        <thead><tr><th scope="col">Correo</th><th scope="col">Rol</th><th scope="col">Vencimiento</th><th scope="col"><span className={ui.hidden}>Acciones</span></th></tr></thead>
+        <tbody>{data.invitations.map((invitation) => <InvitationRow key={invitation.id} invitation={invitation} busy={busy}
+          onResend={() => void run(() => onResendInvitation(organizationId, invitation.id), 'Invitación reenviada. El enlace anterior dejó de ser válido.')}
+          onRevoke={() => void run(() => onRevokeInvitation(organizationId, invitation.id), 'Invitación revocada.')} />)}</tbody>
+      </table>
+    </section> : null}
+    <section className={ui.tableCard} aria-labelledby="members-heading">
+      <div className={ui.cardHeader}><h2 id="members-heading">Personas con acceso</h2></div>
+      {data.memberships.length === 0 ? <div className={ui.empty}><p>No hay personas administrables en tu alcance.</p></div> : <table className={ui.table}>
+        <caption>Personas con acceso</caption>
+        <thead><tr><th scope="col">Persona</th><th scope="col">Rol</th><th scope="col">Sucursales</th><th scope="col">Estado</th><th scope="col"><span className={ui.hidden}>Acciones</span></th></tr></thead>
+        <tbody>{data.memberships.map((member) => <MemberRow key={`${member.id}:${member.version}`} member={member} branches={data.branches} allowedRoles={allowedRoles} busy={busy}
+          onSave={(role, branchIds) => run(() => onChangeRole(organizationId, member.id, member.version, role, branchIds), 'Acceso actualizado.')}
+          onStatus={() => run(() => onChangeStatus(organizationId, member.id, member.version, member.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'), member.status === 'ACTIVE' ? 'Acceso pausado. Podés reactivarlo cuando quieras.' : 'Acceso reactivado.')}
+          onRevoke={() => run(() => onRevokeMembership(organizationId, member.id, member.version), 'Acceso revocado.')} />)}</tbody>
+      </table>}
+      <div className={ui.footer}><p>{data.memberships.length} {data.memberships.length === 1 ? 'persona' : 'personas'}</p></div>
     </section>
   </section>;
 }
 
-function MemberEditor({ member, branches, actorRole, busy, onSave, onStatus, onRevoke }: {
-  member: UserManagementData['memberships'][number]; branches: UserManagementData['branches']; actorRole: Role; busy: boolean;
-  onSave: (role: Role, branchIds: string[]) => void; onStatus: () => void; onRevoke: () => void;
+function BranchChecks({ legend, branches, selected, disabled, onChange }: {
+  legend: string; branches: UserManagementData['branches']; selected: string[]; disabled: boolean; onChange: (branchIds: string[]) => void;
+}) {
+  return <fieldset><legend>{legend}</legend><div className={styles.checks}>{branches.filter((branch) => branch.status === 'ACTIVE').map((branch) =>
+    <label key={branch.id}><input type="checkbox" checked={selected.includes(branch.id)} disabled={disabled}
+      onChange={(event) => onChange(event.target.checked ? [...selected, branch.id] : selected.filter((id) => id !== branch.id))} />{branch.name}</label>)}</div></fieldset>;
+}
+
+function InvitationRow({ invitation, busy, onResend, onRevoke }: {
+  invitation: UserManagementData['invitations'][number]; busy: boolean; onResend: () => void; onRevoke: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  const revoke = useRef<HTMLButtonElement>(null);
+  return <>
+    <tr>
+      <th scope="row"><strong>{invitation.email}</strong></th>
+      <td data-label="Rol" className={ui.noWrap}>{roleLabels[invitation.role]}</td>
+      <td data-label="Vencimiento">{invitation.status === 'EXPIRED' ? <Pill tone="warning">Vencida</Pill> : <OrganizationTime value={invitation.expiresAt} dateOnly />}</td>
+      <td className={ui.actions}><div>
+        <button type="button" className={ui.secondary} disabled={busy} onClick={onResend}><EntityAction label="Reenviar" name={`invitación a ${invitation.email}`} /></button>
+        {invitation.status === 'PENDING' ? <button ref={revoke} type="button" className={ui.secondary} disabled={busy} aria-expanded={asking}
+          onClick={() => setAsking(!asking)}><EntityAction label="Revocar" name={`invitación de ${invitation.email}`} /></button> : null}
+      </div></td>
+    </tr>
+    {asking ? <tr className={ui.expanded}><td colSpan={4}><ConfirmQuestion title={`¿Revocar la invitación de ${invitation.email}?`} confirmLabel="Sí, revocar la invitación" busy={busy}
+      onBack={() => { setAsking(false); revoke.current?.focus(); }} onConfirm={() => { setAsking(false); onRevoke(); }}><p>El enlace enviado deja de funcionar.</p></ConfirmQuestion></td></tr> : null}
+  </>;
+}
+
+const memberStatus = { ACTIVE: ['success', 'Activo'], INACTIVE: ['warning', 'En pausa'], REVOKED: ['danger', 'Revocado'] } as const;
+
+function MemberRow({ member, branches, allowedRoles, busy, onSave, onStatus, onRevoke }: {
+  member: UserManagementData['memberships'][number]; branches: UserManagementData['branches']; allowedRoles: Role[]; busy: boolean;
+  onSave: (role: Role, branchIds: string[]) => Promise<boolean>; onStatus: () => Promise<boolean>; onRevoke: () => Promise<boolean>;
 }) {
   const [role, setRole] = useState<Role>(member.role);
   const [branchIds, setBranchIds] = useState(member.branchIds);
-  const [open, setOpen] = useState(false);
-  const editorId = `member-editor-${member.id}`;
-  const titleId = `member-title-${member.id}`;
-  const allowedRoles: Role[] = actorRole === 'OWNER' ? ['OWNER', 'ADMIN', 'CASHIER', 'EMPLOYEE'] : ['ADMIN', 'CASHIER', 'EMPLOYEE'];
+  const [mode, setMode] = useState<'closed' | 'edit' | 'revoke'>('closed');
+  const edit = useRef<HTMLButtonElement>(null);
+  const panelId = `member-panel-${member.id}`;
+  const [tone, statusLabel] = memberStatus[member.status];
   const branchNames = member.role === 'OWNER' ? 'Todas las sucursales'
     : branches.filter((branch) => member.branchIds.includes(branch.id)).map((branch) => branch.name).join(', ') || 'Sin sucursales';
-  const statusLabel = member.status === 'ACTIVE' ? 'Activo' : member.status === 'INACTIVE' ? 'Inactivo' : 'Revocado';
-  return <article className={`${styles.row} ${styles.memberRow}`} aria-labelledby={titleId}>
-    <div className={styles.memberSummary}>
-      <div className={styles.memberTitle}><strong id={titleId}>{member.email}</strong>
-        <span>{branchNames}{member.status !== 'ACTIVE' ? ` · ${statusLabel}` : ''}</span></div>
-      <span className={styles.rolePill}>{roleLabels[member.role]}</span>
-      {member.status !== 'REVOKED' ? <button type="button" className={styles.secondary} aria-expanded={open} aria-controls={editorId}
-        onClick={() => setOpen(!open)}><EntityAction label={open ? 'Cerrar' : 'Editar'} name={member.email} /></button> : null}
-    </div>
-    {open ? <div id={editorId} className={styles.memberEditor}>
-    <div className={styles.fields}><div><label htmlFor={`role-${member.id}`}>Rol de {member.email}</label><select id={`role-${member.id}`} value={role} disabled={busy || member.status === 'REVOKED'} onChange={(event) => setRole(roleSchema.parse(event.target.value))}>{allowedRoles.map((value) => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></div></div>
-    {role !== 'OWNER' ? <fieldset><legend>Sucursales de {member.email}</legend><div className={styles.checks}>{branches.filter((branch) => branch.status === 'ACTIVE').map((branch) => <label key={branch.id}><input type="checkbox" checked={branchIds.includes(branch.id)} disabled={busy} onChange={(event) => setBranchIds(event.target.checked ? [...branchIds, branch.id] : branchIds.filter((id) => id !== branch.id))} />{branch.name}</label>)}</div>{member.hasOutsideScope ? <p>Esta persona también tiene acceso a sucursales fuera de tu alcance. Se conservarán.</p> : null}</fieldset> : <p>Acceso a todas las sucursales.</p>}
-    <div className={styles.actions}><button type="button" disabled={busy || member.status !== 'ACTIVE' || role !== 'OWNER' && branchIds.length === 0} onClick={() => onSave(role, role === 'OWNER' ? [] : branchIds)}><EntityAction label="Guardar cambios" name={`de ${member.email}`} /></button><button type="button" disabled={busy || member.status === 'REVOKED'} onClick={onStatus}><EntityAction label={member.status === 'ACTIVE' ? 'Pausar acceso' : 'Reactivar acceso'} name={`de ${member.email}`} /></button><ConfirmAction label={`Revocar acceso de ${member.email}`} confirmLabel="Sí, revocar el acceso" busy={busy} disabled={member.status !== 'ACTIVE'} onConfirm={onRevoke}><p>La persona deja de entrar a este negocio de inmediato, también en sus equipos. Su historial se conserva. Para volver a darle acceso hay que invitarla de nuevo.</p></ConfirmAction></div>
-    <p className={styles.memberNote}>«Pausar acceso» se puede deshacer cuando quieras. «Revocar acceso» es definitivo.</p>
-    </div> : null}
-  </article>;
+  const close = () => { setMode('closed'); edit.current?.focus(); };
+  return <>
+    <tr data-muted={member.status !== 'ACTIVE'}>
+      <th scope="row" className={ui.wide}><span className={ui.identity}><InitialsAvatar name={member.email} /><strong>{member.email}</strong></span></th>
+      <td data-label="Rol" className={ui.noWrap}>{roleLabels[member.role]}</td>
+      <td data-label="Sucursales">{branchNames}</td>
+      <td data-label="Estado"><Pill tone={tone}>{statusLabel}</Pill></td>
+      <td className={ui.actions}>{member.status !== 'REVOKED' ? <div>
+        <button ref={edit} type="button" className={ui.iconButton} aria-label={`Editar ${member.email}`} aria-expanded={mode === 'edit'} aria-controls={panelId}
+          onClick={() => { setRole(member.role); setBranchIds(member.branchIds); setMode(mode === 'edit' ? 'closed' : 'edit'); }}><NavIcon name="pencil" /></button>
+        <RowMenu label={`Más acciones de ${member.email}`}>
+          <button type="button" disabled={busy} onClick={() => void onStatus()}><EntityAction label={member.status === 'ACTIVE' ? 'Pausar acceso' : 'Reactivar acceso'} name={`de ${member.email}`} /></button>
+          {member.status === 'ACTIVE' ? <button type="button" data-danger="true" disabled={busy} onClick={() => setMode('revoke')}><EntityAction label="Revocar acceso" name={`de ${member.email}`} /></button> : null}
+        </RowMenu>
+      </div> : null}</td>
+    </tr>
+    {mode !== 'closed' ? <tr className={ui.expanded}><td colSpan={5}><div id={panelId} className={styles.page}>
+      {mode === 'edit' ? <>
+        <div className={styles.fields}><div><label htmlFor={`role-${member.id}`}>Rol de {member.email}</label><select id={`role-${member.id}`} value={role} disabled={busy} onChange={(event) => setRole(roleSchema.parse(event.target.value))}>{allowedRoles.map((value) => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></div></div>
+        {role !== 'OWNER' ? <><BranchChecks legend={`Sucursales de ${member.email}`} branches={branches} selected={branchIds} disabled={busy} onChange={setBranchIds} />
+          {member.hasOutsideScope ? <p className={ui.note}>Esta persona también tiene acceso a sucursales fuera de tu alcance. Se conservarán.</p> : null}</> : <p>Acceso a todas las sucursales.</p>}
+        {member.status !== 'ACTIVE' ? <p className={ui.note}>Reactivá el acceso para cambiar el rol o las sucursales.</p> : null}
+        <div className={styles.actions}>
+          <button type="submit" disabled={busy || member.status !== 'ACTIVE' || role !== 'OWNER' && branchIds.length === 0}
+            onClick={() => void onSave(role, role === 'OWNER' ? [] : branchIds).then((saved) => { if (saved) setMode('closed'); })}><EntityAction label="Guardar cambios" name={`de ${member.email}`} /></button>
+          <button type="button" disabled={busy} onClick={close}>Cancelar</button>
+        </div>
+      </> : <ConfirmQuestion title={`¿Revocar el acceso de ${member.email}?`} confirmLabel="Sí, revocar el acceso" busy={busy} onBack={close} onConfirm={() => { setMode('closed'); void onRevoke(); }}>
+        <p>La persona deja de entrar a este negocio de inmediato, también en sus equipos. Su historial se conserva. Para volver a darle acceso hay que invitarla de nuevo. Si es por un tiempo, usá «Pausar acceso».</p>
+      </ConfirmQuestion>}
+    </div></td></tr> : null}
+  </>;
 }

@@ -1264,3 +1264,14 @@ Alcance: presentación de Proveedores, Compras y Turno de caja. Sin cambios en l
 - **Compras [RF-100–RF-109]:** el historial abre la pantalla y la carga está en «Nueva compra», que conserva lo escrito al cerrarse. Los indicadores salen de `/purchases/trends`, por lo que cubren hasta 31 días. «Pendientes de pago» es un filtro a la vista. El período inicial pasa de Hoy a Este mes. EMPLOYEE conserva solo la recepción y la consulta por ID.
 - **Cantidad y costo de compra:** aceptan `2,5` y `1.500,50`. La web los convierte al decimal canónico con `parseMoneyInput`, igual que en Caja; la API recibe lo mismo que antes.
 - **Turno de caja [RF-91–RF-99]:** pestañas, botones que despliegan movimiento y cierre, y tabla cuando hay varios turnos. Comandos, idempotencia, cierre en cuatro pasos, conflictos y cierre excepcional no cambian.
+
+### 29.2 D11 — Bloque 2, pantallas de Ajustes (solicitud explícita 2026-12-19)
+
+Alcance: presentación de Ajustes, Usuarios, Sucursales, Cajas registradoras, Categorías de gasto, Medios de pago, Auditoría y Vender sin internet. Sin cambios en la API, la base de datos, los permisos ni la operación offline.
+
+- **Ajustes:** accesos arriba y una tarjeta por dato (comprobantes, hora y moneda), cada una con su guardado y su aviso.
+- **Usuarios:** tabla con rol, sucursales y estado. «Invitar persona» abre el alta; las invitaciones pendientes aparecen aparte y solo si hay. Pausar y revocar pasan a «•••».
+- **Sucursales, Cajas registradoras y Categorías de gasto:** lista con estado y alta a pedido. La revisión de bloqueos antes de desactivar una sucursal no cambia.
+- **Categorías de catálogo:** comparte componente con las de gasto, por lo que adopta la misma lista y conserva íconos y edición.
+- **Auditoría:** los filtros se aplican al elegirlos; desaparece «Aplicar filtros».
+- **Vender sin internet:** estado, vigencia y cantidad de pendientes en una tarjeta, y las operaciones pendientes en tabla.

@@ -14,24 +14,31 @@ export function ConfirmAction({ label, confirmLabel, busyLabel, busy = false, di
 }) {
   const [asking, setAsking] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const back = useRef<HTMLButtonElement>(null);
-  const titleId = useId();
   const returnFocus = useRef(false);
   useEffect(() => {
-    if (asking) back.current?.focus();
-    else if (returnFocus.current) { trigger.current?.focus(); returnFocus.current = false; }
+    if (!asking && returnFocus.current) { trigger.current?.focus(); returnFocus.current = false; }
   }, [asking]);
   const close = () => { returnFocus.current = true; setAsking(false); };
   if (!asking) return <button ref={trigger} type="button" className={styles.trigger} disabled={disabled || busy}
     onClick={() => setAsking(true)}>{busy && busyLabel ? busyLabel : label}</button>;
+  return <ConfirmQuestion title={`¿${label}?`} confirmLabel={busy && busyLabel ? busyLabel : confirmLabel} busy={busy}
+    onBack={close} onConfirm={() => { setAsking(false); onConfirm(); }}>{children}</ConfirmQuestion>;
+}
+
+/** The second step on its own, for actions that start in a row menu. */
+export function ConfirmQuestion({ title, confirmLabel, busy = false, onBack, onConfirm, children }: {
+  title: string; confirmLabel: string; busy?: boolean; onBack: () => void; onConfirm: () => void; children: ReactNode;
+}) {
+  const back = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  useEffect(() => { back.current?.focus(); }, []);
   return <div role="group" aria-labelledby={titleId} className={styles.question}
-    onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); close(); } }}>
-    <p id={titleId} className={styles.title}>¿{label}?</p>
+    onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onBack(); } }}>
+    <p id={titleId} className={styles.title}>{title}</p>
     <div className={styles.consequence}>{children}</div>
     <div className={styles.actions}>
-      <button ref={back} type="button" className={styles.back} onClick={close}>No, volver</button>
-      <button type="button" className={styles.confirm} disabled={busy}
-        onClick={() => { setAsking(false); onConfirm(); }}>{busy && busyLabel ? busyLabel : confirmLabel}</button>
+      <button ref={back} type="button" className={styles.back} onClick={onBack}>No, volver</button>
+      <button type="button" className={styles.confirm} disabled={busy} onClick={onConfirm}>{confirmLabel}</button>
     </div>
   </div>;
 }

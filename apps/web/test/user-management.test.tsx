@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import axe from 'axe-core';
@@ -40,7 +40,9 @@ it('lets a manager resend an expired invitation and announces the old-link inval
   const resend = vi.fn().mockResolvedValue({ invitationId: 'invite-a', expiresAt: '2026-10-01T00:00:00.000Z' });
   render(<UserManagement organizationId="org" data={{ actorRole: 'OWNER', branches: [branch], memberships: [], invitations: [{ id: 'invite-a', email: 'ana@example.com', role: 'EMPLOYEE', status: 'EXPIRED', expiresAt: '2026-09-01T00:00:00.000Z', branchIds: ['branch-a'] }] }}
     onResendInvitation={resend} onReload={vi.fn()} />);
-  expect(screen.getByText('Empleado · Vencida')).toBeTruthy();
+  const pending = within(screen.getByRole('table', { name: 'Invitaciones pendientes' })).getByRole('row', { name: /ana@example.com/ });
+  expect(pending.textContent).toContain('Empleado');
+  expect(pending.textContent).toContain('Vencida');
   await userEvent.click(screen.getByRole('button', { name: 'Reenviar invitación a ana@example.com' }));
   await waitFor(() => expect(resend).toHaveBeenCalledWith('org', 'invite-a'));
   expect(screen.getByRole('status').textContent).toContain('El enlace anterior dejó de ser válido');
@@ -49,7 +51,7 @@ it('lets a manager resend an expired invitation and announces the old-link inval
 it('shows each person as a short row and opens the editor on demand', async () => {
   render(<UserManagement organizationId="org" data={{ actorRole: 'OWNER', branches: [branch], memberships: [employee], invitations: [] }}
     onChangeRole={vi.fn()} onInvite={vi.fn()} onRevokeInvitation={vi.fn()} onReload={vi.fn()} />);
-  const row = screen.getByRole('article', { name: 'ana@example.com' });
+  const row = screen.getByRole('row', { name: /ana@example.com/ });
   expect(row.textContent).toContain('Empleado');
   expect(row.textContent).toContain('Principal');
   expect(screen.queryByLabelText('Rol de ana@example.com')).toBeNull();
@@ -58,4 +60,35 @@ it('shows each person as a short row and opens the editor on demand', async () =
   await userEvent.click(edit);
   expect(edit.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getByLabelText('Rol de ana@example.com')).toBeTruthy();
+});
+
+it('invites from a form that opens on demand and closes once sent', async () => {
+  const invite = vi.fn().mockResolvedValue({ invitationId: 'invite-a', expiresAt: '2026-10-01T00:00:00.000Z' });
+  render(<UserManagement organizationId="org" data={{ actorRole: 'OWNER', branches: [branch], memberships: [employee], invitations: [] }}
+    onInvite={invite} onReload={vi.fn()} />);
+  expect(screen.queryByLabelText('Correo electrónico')).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Invitaciones pendientes' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Invitar persona' }));
+  await userEvent.type(screen.getByLabelText('Correo electrónico'), 'leo@example.com');
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Principal' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Enviar invitación' }));
+  await waitFor(() => expect(invite).toHaveBeenCalledOnce());
+  await waitFor(() => expect(screen.queryByLabelText('Correo electrónico')).toBeNull());
+});
+
+it('pauses from the row menu and asks before revoking access', async () => {
+  const changeStatus = vi.fn().mockResolvedValue({ status: 'INACTIVE', version: 4 });
+  const revoke = vi.fn().mockResolvedValue({ status: 'REVOKED', version: 4 });
+  render(<UserManagement organizationId="org" data={{ actorRole: 'OWNER', branches: [branch], memberships: [employee], invitations: [] }}
+    onChangeStatus={changeStatus} onRevokeMembership={revoke} onReload={vi.fn()} />);
+  const menu = screen.getByRole('button', { name: 'Más acciones de ana@example.com' });
+  await userEvent.click(menu);
+  await userEvent.click(screen.getByRole('button', { name: 'Pausar acceso de ana@example.com' }));
+  await waitFor(() => expect(changeStatus).toHaveBeenCalledWith('org', 'member-a', 3, 'INACTIVE'));
+  await userEvent.click(menu);
+  await userEvent.click(screen.getByRole('button', { name: 'Revocar acceso de ana@example.com' }));
+  expect(revoke).not.toHaveBeenCalled();
+  expect(screen.getByRole('group', { name: '¿Revocar el acceso de ana@example.com?' })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, revocar el acceso' }));
+  await waitFor(() => expect(revoke).toHaveBeenCalledWith('org', 'member-a', 3));
 });

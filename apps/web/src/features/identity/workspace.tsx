@@ -341,8 +341,8 @@ function WorkspaceContent({ page }: { page: WorkspacePage }) {
       : page === 'settings' ? settings.error
         ? <><ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error : new ApiProblemError({ status: 0, code: 'LOAD_FAILED', message: 'No pudimos cargar la configuración.' })} /><button type="button" onClick={() => void settings.refetch()}>Reintentar</button></>
         : settings.data && current
-          ? <>{simple ? <SettingsLinks role={current.role} /> : null}
-            <OrganizationSettings key={activeId} organizationId={activeId} role={current.role} initial={settings.data} /></>
+          ? <OrganizationSettings key={activeId} organizationId={activeId} role={current.role} initial={settings.data}>
+            {simple ? <SettingsLinks role={current.role} /> : null}</OrganizationSettings>
           : <p role="status">Cargando configuración…</p>
         : page === 'home' && current ? settings.error
           ? <><ErrorSummary error={settings.error instanceof ApiProblemError ? settings.error : new ApiProblemError({ status: 0, code: 'SETTINGS_LOAD_FAILED', message: 'No pudimos cargar la zona horaria de la organización.' })} /><button type="button" onClick={() => void settings.refetch()}>Reintentar</button></>

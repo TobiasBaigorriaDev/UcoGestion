@@ -1,0 +1,7 @@
+.cards { display: grid; gap: 1rem; }
+.cards h2 + p { margin-top: .25rem; }
+@media (min-width: 48rem) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pairs.pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards > :first-child { grid-column: 1 / -1; }
+}

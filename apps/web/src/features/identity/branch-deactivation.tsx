@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
 import { CashCommandRetry, cashRejectionIsDefinitive } from '../cash/cash-api';
 import { ErrorSummary } from '../../components/error-summary';
+import { Pill, sectionStyles as ui } from '../../components/section/section';
 import { useIdentityContext } from './identity-context';
 import styles from './management.module.css';
 import { EntityAction } from '../../components/entity-action';
@@ -32,8 +33,9 @@ export async function deactivateBranch(organizationId: string, branchId: string,
   } catch (cause) { if (cashRejectionIsDefinitive(cause)) retry.complete('deactivate'); throw cause; }
 }
 
-export function BranchDeactivation({ organizationId, branch, onBlockers = loadBranchBlockers, onDeactivate = deactivateBranch, onReload }: {
-  organizationId: string; branch: { id: string; name: string; version: number };
+/** A branch in the list. Its deactivation is reviewed and confirmed in a panel below the row. */
+export function BranchRow({ organizationId, branch, canDeactivate, onBlockers = loadBranchBlockers, onDeactivate = deactivateBranch, onReload }: {
+  organizationId: string; branch: { id: string; name: string; status: 'ACTIVE' | 'INACTIVE'; version: number }; canDeactivate: boolean;
   onBlockers?: typeof loadBranchBlockers; onDeactivate?: typeof deactivateBranch; onReload: () => void;
 }) {
   const [blockers, setBlockers] = useState<z.infer<typeof blockersSchema> | null>(null);
@@ -61,20 +63,35 @@ export function BranchDeactivation({ organizationId, branch, onBlockers = loadBr
     } finally { setBusy(false); }
   }
   const blocked = blockers && Object.values(blockers).some(v => v !== '0');
-  if (done) return <p role="status">{branch.name} desactivada. El historial se conserva.</p>;
-  return <div>
-    <ErrorSummary error={error} />
-    <button className={styles.secondary} type="button" disabled={busy} onClick={() => void review()}>{busy ? 'Verificando…' : <EntityAction label="Revisar desactivación" name={`de ${branch.name}`} />}</button>
-    {blockers ? <section aria-label={`Desactivación de ${branch.name}`}>
-      <p>El historial se conserva. Una sucursal inactiva no admite nuevas operaciones.</p>
-      {blocked ? <><p role="status">La sucursal tiene bloqueos pendientes.</p><ul className={styles.branchBlockers}>
-        {blockers.sessions !== '0' ? <li>Sesiones abiertas o con conflicto: {blockers.sessions}. <a href="/workspace/cash-sessions">Revisar sesiones de caja</a></li> : null}
-        {blockers.pending !== '0' ? <li>Operaciones pendientes: {blockers.pending}. <a href="/workspace/offline">Sincronizar equipos</a></li> : null}
-        {blockers.conflicts !== '0' ? <li>Conflictos de inventario: {blockers.conflicts}. <a href="/workspace/inventory">Revisar inventario</a></li> : null}
-        {blockers.uncertainty !== '0' ? <li>Incertidumbre offline: {blockers.uncertainty}. Sincronizá todos los equipos y completá la barrera de configuración. El vencimiento o la revocación no eliminan este bloqueo.</li> : null}
-      </ul></> : <><p>No se detectaron bloqueos. Se verificarán otra vez al confirmar.</p>
-        <div className={styles.checks}><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />Confirmo la desactivación de {branch.name}.</label></div>
-        <button type="button" disabled={busy || !confirmed} onClick={() => void submit()}><EntityAction label="Desactivar" name={branch.name} /></button></>}
-    </section> : null}
-  </div>;
+  const active = branch.status === 'ACTIVE' && !done;
+  const panelId = `branch-panel-${branch.id}`;
+  return <>
+    <tr data-muted={!active}>
+      <th scope="row"><strong>{branch.name}</strong></th>
+      <td data-label="Estado"><Pill tone={active ? 'success' : 'neutral'}>{active ? 'Activa' : 'Inactiva'}</Pill></td>
+      {canDeactivate ? <td className={ui.actions}>{active ? <div>
+        <button className={ui.secondary} type="button" disabled={busy} aria-expanded={!!blockers} aria-controls={panelId} onClick={() => void review()}>
+          {busy ? 'Verificando…' : <EntityAction label="Revisar desactivación" name={`de ${branch.name}`} />}</button>
+      </div> : null}</td> : null}
+    </tr>
+    {done || error || blockers ? <tr className={ui.expanded}><td colSpan={3}><div id={panelId} className={styles.page}>
+      {done ? <p role="status" className={ui.status}>{branch.name} desactivada. El historial se conserva.</p> : <>
+        <ErrorSummary error={error} />
+        {blockers ? <section className={styles.page} aria-label={`Desactivación de ${branch.name}`}>
+          <p>El historial se conserva. Una sucursal inactiva no admite nuevas operaciones.</p>
+          {blocked ? <><p role="status"><strong>La sucursal tiene bloqueos pendientes.</strong></p><ul className={styles.branchBlockers}>
+            {blockers.sessions !== '0' ? <li>Sesiones abiertas o con conflicto: {blockers.sessions}. <a href="/workspace/cash-sessions">Revisar sesiones de caja</a></li> : null}
+            {blockers.pending !== '0' ? <li>Operaciones pendientes: {blockers.pending}. <a href="/workspace/offline">Sincronizar equipos</a></li> : null}
+            {blockers.conflicts !== '0' ? <li>Conflictos de inventario: {blockers.conflicts}. <a href="/workspace/inventory">Revisar inventario</a></li> : null}
+            {blockers.uncertainty !== '0' ? <li>Incertidumbre offline: {blockers.uncertainty}. Sincronizá todos los equipos y completá la barrera de configuración. El vencimiento o la revocación no eliminan este bloqueo.</li> : null}
+          </ul></> : <><p>No se detectaron bloqueos. Se verificarán otra vez al confirmar.</p>
+            <div className={styles.checks}><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />Confirmo la desactivación de {branch.name}.</label></div></>}
+          <div className={styles.actions}>
+            {blocked ? null : <button type="submit" disabled={busy || !confirmed} onClick={() => void submit()}><EntityAction label="Desactivar" name={branch.name} /></button>}
+            <button type="button" disabled={busy} onClick={() => { setBlockers(null); setConfirmed(false); setError(null); }}>Cerrar revisión</button>
+          </div>
+        </section> : null}
+      </>}
+    </div></td></tr> : null}
+  </>;
 }

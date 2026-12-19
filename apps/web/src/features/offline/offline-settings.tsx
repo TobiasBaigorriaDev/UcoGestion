@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiProblemError } from '../../lib/api/client';
 import type { OfflineStatus } from '../../offline/offline-status';
+import { PageHeader, Pill, sectionStyles as ui } from '../../components/section/section';
 import styles from '../identity/management.module.css';
 import { OfflinePinChange } from './offline-pin-change';
 
@@ -88,39 +89,49 @@ export function OfflineSettings(actions: OfflineSettingsActions) {
     } finally { reset(); setBusy(false); }
   }
   const canAuthorize = actions.deviceAuthorized || actions.role === 'OWNER' || actions.role === 'ADMIN';
-  return <section className={styles.page} aria-labelledby="offline-heading">
-    <header className={styles.heading}><h1 id="offline-heading">Mostrador sin conexión</h1><p>Prepará este equipo online. El PIN desbloquea únicamente tus datos y operaciones.</p></header>
+  const cardClass = `${styles.page} ${ui.card} ${ui.padded} ${ui.formCard}`;
+  return <section className={ui.page} aria-labelledby="offline-heading">
+    <PageHeader id="offline-heading" title="Vender sin internet" subtitle="Prepará este equipo mientras tenés conexión. El PIN desbloquea únicamente tus datos y operaciones." />
     <ErrorSummary error={error} />
-    {notice ? <p role="status">{notice}</p> : null}
+    {notice ? <p role="status" className={ui.status}>{notice}</p> : null}
     {actions.role === 'EMPLOYEE' ? <p role="alert">Tu rol no permite operar el POS offline.</p> : <>
-      {!status ? <form className={styles.panel} noValidate onSubmit={handleSubmit(({ pin }) => run(() => prepared ? actions.unlock(pin) : actions.authorize(pin)))}>
-        <h2>{prepared ? 'Desbloquear datos' : 'Preparar este equipo'}</h2>
+      {!status ? <form className={cardClass} noValidate onSubmit={handleSubmit(({ pin }) => run(() => prepared ? actions.unlock(pin) : actions.authorize(pin)))}>
+        <div className={ui.identity}><h2>{prepared ? 'Desbloquear datos' : 'Preparar este equipo'}</h2>
+          <Pill tone={prepared ? 'success' : 'neutral'}>{prepared ? 'Equipo preparado' : 'Sin preparar'}</Pill></div>
         {!prepared && !canAuthorize ? <p>Pedile al dueño o a un administrador que autorice este equipo para esta sucursal.</p> : <>
-          <label htmlFor="offline-pin">PIN sin conexión</label>
-          <input id="offline-pin" type="password" autoComplete={prepared ? 'current-password' : 'new-password'} aria-invalid={!!errors.pin} aria-describedby={errors.pin ? 'offline-pin-error' : 'offline-pin-help'} {...register('pin')} />
-          <p id="offline-pin-help">Al menos 8 caracteres. No uses tu contraseña de acceso.</p>
-          {errors.pin ? <p id="offline-pin-error" role="alert">{errors.pin.message}</p> : null}
+          <div className={styles.fields}><div><label htmlFor="offline-pin">PIN sin conexión</label>
+            <input id="offline-pin" type="password" autoComplete={prepared ? 'current-password' : 'new-password'} aria-invalid={!!errors.pin} aria-describedby={errors.pin ? 'offline-pin-error' : 'offline-pin-help'} {...register('pin')} />
+            <p id="offline-pin-help" className={ui.note}>Al menos 8 caracteres. No uses tu contraseña de acceso.</p>
+            {errors.pin ? <p id="offline-pin-error" role="alert">{errors.pin.message}</p> : null}</div></div>
           <button type="submit" disabled={busy}>{busy ? 'Verificando…' : prepared ? 'Desbloquear mi identidad' : 'Autorizar este equipo y crear PIN'}</button>
         </>}
       </form> : <>
         {actions.renderPos?.(status)}
-        <section className={styles.panel} aria-labelledby="offline-validity"><h2 id="offline-validity">Autorización y sincronización</h2>
-          <p role="status">{status.expired ? 'Autorización vencida. Conectate y renovala antes de abrir caja o vender.' : 'Autorización vigente para operar sin conexión.'}</p>
-          <dl><dt>Vigente hasta</dt><dd><OrganizationTime value={status.expiresAt} timezone={status.timezone} /></dd>
-            <dt>Última validación y sincronización</dt><dd><OrganizationTime value={status.lastSyncAt} timezone={status.timezone} /></dd></dl>
-          <div className={styles.actions}><button type="button" disabled={busy} onClick={() => void run(actions.sync, 'sync')}>Sincronizar mis pendientes</button>
-            <button type="button" disabled={busy} onClick={() => void run(actions.refresh, 'refresh')}>Renovar autorización online</button>
-            <button type="button" onClick={() => { generation.current++; actions.lock(); setStatus(null); setChangingPin(false); setNotice(null); reset(); }}>Bloquear datos offline</button>
-            {actions.changePin ? <button ref={changePinButton} type="button" disabled={busy} aria-expanded={changingPin} aria-controls="offline-pin-change"
-              onClick={() => { setChangingPin(value => !value); setNotice(null); setError(null); }}>Cambiar PIN sin conexión</button> : null}</div>
+        <section className={`${ui.card} ${ui.padded}`} aria-labelledby="offline-validity">
+          <div className={ui.identity}><h2 id="offline-validity">Este equipo</h2><Pill tone={status.expired ? 'danger' : 'success'}>{status.expired ? 'Vencido' : 'Habilitado'}</Pill></div>
+          <p role="status" className={ui.note}>{status.expired ? 'Autorización vencida. Conectate y renovala antes de abrir caja o vender.' : 'Autorización vigente para operar sin conexión.'}</p>
+          <dl className={ui.definition}><div><dt>Vigente hasta</dt><dd><OrganizationTime value={status.expiresAt} timezone={status.timezone} /></dd></div>
+            <div><dt>Última sincronización</dt><dd><OrganizationTime value={status.lastSyncAt} timezone={status.timezone} /></dd></div>
+            <div><dt>Operaciones pendientes</dt><dd>{status.pending.length}</dd></div></dl>
+          <div className={ui.headerActions}><button type="button" className={ui.primary} disabled={busy} onClick={() => void run(actions.sync, 'sync')}>Sincronizar mis pendientes</button>
+            <button type="button" className={ui.secondary} disabled={busy} onClick={() => void run(actions.refresh, 'refresh')}>Renovar autorización online</button>
+            {actions.changePin ? <button ref={changePinButton} type="button" className={ui.secondary} disabled={busy} aria-expanded={changingPin} aria-controls="offline-pin-change"
+              onClick={() => { setChangingPin(value => !value); setNotice(null); setError(null); }}>Cambiar PIN sin conexión</button> : null}
+            <button type="button" className={ui.secondary} onClick={() => { generation.current++; actions.lock(); setStatus(null); setChangingPin(false); setNotice(null); reset(); }}>Bloquear datos offline</button></div>
         </section>
         {changingPin ? <OfflinePinChange busy={busy} onChange={changePin} onCancel={() => { setChangingPin(false); changePinButton.current?.focus(); }} /> : null}
-        <section className={styles.panel} aria-labelledby="offline-pending"><h2 id="offline-pending">Mis operaciones pendientes</h2>
-          <p>Se conservan protegidas hasta recibir la confirmación del servidor. Podés reintentar sin duplicarlas.</p>
-          {status.pending.length ? <ul className={styles.rows}>{status.pending.map(row => <li className={styles.row} key={row.id}>
-            <strong>{row.kind === 'sale-confirm' ? 'Venta' : row.kind === 'cash-session-open' ? 'Apertura de caja' : 'Operación'}</strong>
-            <span>{row.id}</span><span>Secuencia {row.sequence} · Pendiente de confirmación</span><OrganizationTime value={row.occurredAt} timezone={status.timezone} />
-          </li>)}</ul> : <p>No tenés operaciones pendientes.</p>}
+        <section className={ui.tableCard} aria-labelledby="offline-pending">
+          <div className={ui.cardHeader}><h2 id="offline-pending">Mis operaciones pendientes</h2>
+            <p>Se conservan protegidas hasta recibir la confirmación del servidor. Podés reintentar sin duplicarlas.</p></div>
+          {status.pending.length ? <table className={ui.table}><caption>Mis operaciones pendientes</caption>
+            <thead><tr><th scope="col">Operación</th><th scope="col">Fecha y hora</th><th scope="col">Secuencia</th><th scope="col">Estado</th><th scope="col">Identificador</th></tr></thead>
+            <tbody>{status.pending.map(row => <tr key={row.id}>
+              <th scope="row"><strong>{row.kind === 'sale-confirm' ? 'Venta' : row.kind === 'cash-session-open' ? 'Apertura de caja' : 'Operación'}</strong></th>
+              <td data-label="Fecha y hora"><OrganizationTime value={row.occurredAt} timezone={status.timezone} /></td>
+              <td data-label="Secuencia">{row.sequence}</td>
+              <td data-label="Estado"><Pill tone="warning">Pendiente de confirmación</Pill></td>
+              <td data-label="Identificador">{row.id}</td>
+            </tr>)}</tbody></table> : <div className={ui.empty}><p>No tenés operaciones pendientes.</p></div>}
         </section>
       </>}
     </>}

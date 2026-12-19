@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { ErrorSummary } from '../../components/error-summary';
+import { NavIcon, type NavIconName } from '../../components/nav-icons';
+import { PageHeader, sectionStyles as ui } from '../../components/section/section';
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
-import styles from '../identity/management.module.css';
+import styles from './payment-methods-management.module.css';
 
 export const paymentMethods = ['CASH', 'DEBIT_CARD', 'CREDIT_CARD', 'TRANSFER', 'QR'] as const;
 export type PaymentMethod = typeof paymentMethods[number];
@@ -31,6 +33,10 @@ export const paymentMethodDescriptions: Record<PaymentMethod, string> = {
   CREDIT_CARD: 'Pagos con tarjeta de crédito.',
   TRANSFER: 'Transferencias bancarias directas y CBU/CVU/Alias.',
   QR: 'Cobros digitales con código QR y billeteras virtuales.',
+};
+
+const paymentMethodIcons: Record<PaymentMethod, NavIconName> = {
+  CASH: 'banknote', DEBIT_CARD: 'card', CREDIT_CARD: 'card', TRANSFER: 'store', QR: 'device',
 };
 
 const responseSchema = z.object({
@@ -129,37 +135,25 @@ export function PaymentMethodsManagement({
   }
 
   return (
-    <section className={styles.page} aria-labelledby="payment-methods-heading">
-      <header className={styles.heading}>
-        <h1 id="payment-methods-heading">Medios de pago</h1>
-        <p>Elegí con qué medios te pueden pagar en el mostrador.</p>
-      </header>
+    <section className={ui.page} aria-labelledby="payment-methods-heading">
+      <PageHeader id="payment-methods-heading" title="Medios de pago" subtitle="Elegí con qué medios te pueden pagar en el mostrador." />
       <ErrorSummary error={error} />
-      {message ? <p role="status">{message}</p> : null}
+      {message ? <p role="status" className={ui.status}>{message}</p> : null}
 
-      <section className={styles.panel} aria-labelledby="methods-list-heading">
-        <h2 id="methods-list-heading">Medios que aceptás</h2>
-        <ul className={styles.rows}>
+      <section className={ui.card} aria-label="Medios que aceptás">
+        <ul className={styles.methods}>
           {methods.map(({ method, enabled }) => {
             const label = paymentMethodLabels[method] ?? method;
-            const desc = paymentMethodDescriptions[method] ?? '';
             const isBusy = busyMethod === method;
-
-            return (
-              <li className={`${styles.row} ${styles.methodRow}`} key={method}>
-                <div>
-                  <strong id={`method-${method}`}>{label}</strong>
-                  <span>{desc}</span>
-                </div>
-                <span className={styles.methodState} data-enabled={enabled}>{isBusy ? 'Guardando…' : enabled ? 'Habilitado' : 'Deshabilitado'}</span>
-                {canManage ? (
-                  <button type="button" role="switch" className={styles.switch} aria-checked={enabled}
-                    aria-label={`Aceptar ${label}`} disabled={isBusy} onClick={() => void handleToggle(method, enabled)}>
-                    <span className={styles.switchThumb} aria-hidden="true" />
-                  </button>
-                ) : null}
-              </li>
-            );
+            return <li className={styles.method} key={method}>
+              <NavIcon name={paymentMethodIcons[method]} className={styles.icon} />
+              <div><strong>{label}</strong><span className={ui.sub}>{paymentMethodDescriptions[method] ?? ''}</span></div>
+              <span className={styles.state} data-enabled={enabled}>{isBusy ? 'Guardando…' : enabled ? 'Habilitado' : 'Deshabilitado'}</span>
+              {canManage ? <button type="button" role="switch" className={styles.switch} aria-checked={enabled}
+                aria-label={`Aceptar ${label}`} disabled={isBusy} onClick={() => void handleToggle(method, enabled)}>
+                <span className={styles.switchThumb} aria-hidden="true" />
+              </button> : null}
+            </li>;
           })}
         </ul>
       </section>

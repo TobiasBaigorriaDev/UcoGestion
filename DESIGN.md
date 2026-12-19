@@ -162,9 +162,9 @@ Separadores `#E0E6E2` delimitan filas y navegación sin competir con los datos. 
 **Listados.**
 - Los historiales se recorren en lista, no por ID.
 - La búsqueda por ID queda plegada en «Buscar un gasto por su ID»; para CASHIER está abierta.
-- Auditoría: tabla Fecha, «Qué pasó» (acción traducida), Persona (correo o «Otra persona») y Sucursal. Los filtros son listas: «Qué pasó» y «Persona». «Mostrar también tareas automáticas del sistema» está apagado por defecto.
+- Auditoría: tabla «Qué pasó» (acción traducida), Persona (correo o «Otra persona»), Sucursal y Fecha y hora. Los filtros son listas: «Qué pasó», «Persona» y, si hay varias, «Sucursal»; se aplican al elegirlos. «Mostrar también tareas automáticas del sistema» está apagado por defecto.
 
-**Secciones de gestión (D11).** Clientes, Gastos, Reportes, Ventas, Inventario, Proveedores, Compras y Turno de caja usan los componentes de `apps/web/src/components/section`:
+**Secciones de gestión (D11).** Clientes, Gastos, Reportes, Ventas, Inventario, Proveedores, Compras, Turno de caja y las pantallas de Ajustes usan los componentes de `apps/web/src/components/section`:
 - El título y una acción primaria abren la pantalla. Las demás acciones del encabezado son secundarias.
 - Los indicadores van en tarjetas blancas, con el icono en un cuadrado Primary Soft, o en una sola tira con divisores.
 - La tarjeta principal lleva búsqueda, hasta dos filtros a la vista y el resto en «Filtros». El total de registros queda al pie o junto al título.
@@ -172,9 +172,10 @@ Separadores `#E0E6E2` delimitan filas y navegación sin competir con los datos. 
 - Cada fila muestra como mucho una acción directa. Las demás están en «•••». El detalle se abre debajo de la fila o sobre la tabla.
 - Las píldoras combinan color y palabra: verde vigente, naranja atención, rojo anulado o sin stock.
 - Los gráficos de línea usan trazo Bosque con relleno degradado y rejilla punteada. Siempre ofrecen la tabla de valores. Las donas llevan leyenda con importes.
+- En Ajustes, los accesos a las demás pantallas van arriba en tarjetas y cada dato del negocio se guarda en su propia tarjeta. Las altas se abren con el botón del encabezado y quedan abiertas solas si la lista está vacía.
 
 **Confirmaciones y errores.**
-- Anular venta, gasto o compra y revocar una invitación o un acceso usan `ConfirmAction`: el botón en rojo de borde se convierte en el mismo lugar en «¿…?», con la consecuencia, «No, volver» (con foco) y «Sí, …» en rojo sólido. Escape vuelve atrás. No hay modales.
+- Anular venta, gasto o compra y revocar una invitación o un acceso usan `ConfirmAction`: el botón en rojo de borde se convierte en el mismo lugar en «¿…?», con la consecuencia, «No, volver» (con foco) y «Sí, …» en rojo sólido. Escape vuelve atrás. No hay modales. Cuando la acción sale de «•••», la misma pregunta (`ConfirmQuestion`) se abre debajo de la fila: eliminar una categoría, desactivar una caja, revocar un acceso.
 - Revertir ajustes y transferencias conserva su paso de confirmación, con la palabra «Revertir».
 - `ErrorSummary` titula según el problema: «No hay conexión con el servidor», «Tu sesión venció», «No tenés permiso para hacer esto», «Alguien cambió estos datos mientras trabajabas», «Revisá los datos», «El servicio no está disponible en este momento» o «Algo salió mal de nuestro lado». Debajo mantiene el mensaje del servidor y la referencia.
 - Con la sesión vencida se ofrece «Iniciar sesión».

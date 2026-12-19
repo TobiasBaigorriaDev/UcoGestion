@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { z } from 'zod';
 
+import { sectionStyles as ui } from '../../components/section/section';
 import { ApiClient } from '../../lib/api/client';
 import { CatalogCategoryManagement, type ManagedCategory } from '../catalog/catalog-category-management';
 import styles from '../identity/management.module.css';
@@ -60,19 +61,21 @@ export function ExpenseCategoryManagement({ organizationId, categories, onReload
 }) {
   const [selectedId, setSelectedId] = useState('');
   const active = categories.filter((category) => category.status === 'ACTIVE');
-  return <div className={styles.page}>
+  return <div className={ui.page}>
     <CatalogCategoryManagement kind="expense" organizationId={organizationId} categories={categories}
       onReload={onReload} onCreate={onCreate} onChangeStatus={onChangeStatus} onDelete={onDelete} />
-    <section className={styles.panel} aria-labelledby="expense-category-selection-heading">
-      <h2 id="expense-category-selection-heading">Selección para gastos nuevos</h2>
-      <label htmlFor="expense-category-active">Categoría activa para un gasto nuevo</label>
-      <select id="expense-category-active" value={active.some((category) => category.id === selectedId) ? selectedId : ''}
-        onChange={(event) => setSelectedId(event.target.value)}>
-        <option value="">Seleccioná una categoría</option>
-        {active.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-      </select>
-      {active.length === 0 ? <p role="status">Activá o creá una categoría antes de registrar gastos.</p>
-        : <p>Las categorías inactivas quedan visibles en el historial, pero no pueden asignarse a gastos nuevos.</p>}
-    </section>
+    <details className={`${ui.card} ${ui.details}`}>
+      <summary>Ver qué categorías se ofrecen en un gasto nuevo</summary>
+      <div className={`${styles.page} ${ui.formCard} ${ui.detailsBody}`}>
+        <div className={styles.fields}><div><label htmlFor="expense-category-active">Categoría activa para un gasto nuevo</label>
+          <select id="expense-category-active" value={active.some((category) => category.id === selectedId) ? selectedId : ''}
+            onChange={(event) => setSelectedId(event.target.value)}>
+            <option value="">Seleccioná una categoría</option>
+            {active.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select></div></div>
+        {active.length === 0 ? <p role="status">Activá o creá una categoría antes de registrar gastos.</p>
+          : <p className={ui.note}>Las categorías inactivas quedan visibles en el historial, pero no pueden asignarse a gastos nuevos.</p>}
+      </div>
+    </details>
   </div>;
 }

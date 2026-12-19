@@ -1,13 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
 import { ErrorSummary } from '../../components/error-summary';
-import styles from './identity.module.css';
+import { PageHeader, sectionStyles as ui } from '../../components/section/section';
+import styles from './management.module.css';
+import settingsStyles from './organization-settings.module.css';
 
 export type OrganizationSettingsData = Readonly<{
   profile: Readonly<Record<string, string | null>>;
@@ -138,6 +140,7 @@ export function OrganizationSettings({
   saveProfile: performProfile = saveProfile,
   saveTimezone: performTimezone = saveTimezone,
   saveCurrency: performCurrency = saveCurrency,
+  children,
 }: {
   organizationId: string;
   role: 'OWNER' | 'ADMIN' | 'CASHIER' | 'EMPLOYEE';
@@ -145,10 +148,12 @@ export function OrganizationSettings({
   saveProfile?: typeof saveProfile;
   saveTimezone?: typeof saveTimezone;
   saveCurrency?: typeof saveCurrency;
+  /** Shortcuts to the other settings pages. */
+  children?: ReactNode;
 }) {
   const [settings, setSettings] = useState(initial);
   const [error, setError] = useState<ApiProblemError | null>(null);
-  const [message, setMessage] = useState('');
+  const [saved, setSaved] = useState<{ form: 'profile' | 'timezone' | 'currency'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const canEditProfile = role === 'OWNER' || role === 'ADMIN';
   const profileForm = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: {
@@ -162,33 +167,33 @@ export function OrganizationSettings({
   });
 
   async function submitProfile(data: ProfileValues) {
-    setError(null); setMessage(''); setBusy(true);
+    setError(null); setSaved(null); setBusy(true);
     const profile = {
       displayName: data.displayName.trim() || null,
       address: data.address.trim() || null,
       email: data.email.trim() || null,
       phone: data.phone.trim() || null,
     };
-    try { const result = await performProfile(organizationId, settings.version, profile); setSettings((old) => ({ ...old, profile: result.profile, version: result.version })); setMessage('Perfil comercial actualizado.'); }
+    try { const result = await performProfile(organizationId, settings.version, profile); setSettings((old) => ({ ...old, profile: result.profile, version: result.version })); setSaved({ form: 'profile', text: 'Perfil comercial actualizado.' }); }
     catch (cause) { setError(readableError(cause)); }
     finally { setBusy(false); }
   }
 
   async function submitTimezone(data: TimezoneValues) {
-    setError(null); setMessage(''); setBusy(true);
-    try { const result = await performTimezone(organizationId, settings.version, data.timezone.trim()); setSettings((old) => ({ ...old, timezone: result.timezone, version: result.version })); setMessage('Zona horaria actualizada. Los registros históricos conservan su fecha original.'); }
+    setError(null); setSaved(null); setBusy(true);
+    try { const result = await performTimezone(organizationId, settings.version, data.timezone.trim()); setSettings((old) => ({ ...old, timezone: result.timezone, version: result.version })); setSaved({ form: 'timezone', text: 'Zona horaria actualizada. Los registros históricos conservan su fecha original.' }); }
     catch (cause) { setError(readableError(cause)); }
     finally { setBusy(false); }
   }
 
   async function submitCurrency(data: CurrencyValues) {
     setError(null);
-    setMessage('');
+    setSaved(null);
     setBusy(true);
     try {
       const result = await performCurrency(organizationId, settings.version, data.currency.trim().toUpperCase());
       setSettings((old) => ({ ...old, currency: result.currency, version: result.version }));
-      setMessage('Moneda base actualizada.');
+      setSaved({ form: 'currency', text: 'Moneda base actualizada.' });
     } catch (cause) {
       setError(readableError(cause));
     } finally {
@@ -196,45 +201,55 @@ export function OrganizationSettings({
     }
   }
 
+  const cardClass = `${styles.page} ${ui.card} ${ui.padded} ${ui.formCard}`;
+  const confirmation = (form: 'profile' | 'timezone' | 'currency') => saved?.form === form
+    ? <p role="status" className={ui.status}>{saved.text}</p> : null;
+
   return (
-    <section className={`${styles.form} ${styles.pageForm}`} aria-labelledby="settings-heading">
-      <h1 id="settings-heading">Datos del negocio</h1>
-      <p>Lo que aparece en tus comprobantes, la hora de tus registros y la moneda con la que trabajás.</p>
+    <section className={ui.page} aria-labelledby="settings-heading">
+      <PageHeader id="settings-heading" title="Ajustes" subtitle="Los datos de tu negocio y la forma en que trabajás." />
+      {children}
       <ErrorSummary error={error} />
       {error?.code === 'VERSION_CONFLICT' ? <a href="" onClick={(event) => { event.preventDefault(); window.location.reload(); }}>Volver a cargar</a> : null}
-      {message ? <p role="status">{message}</p> : null}
-      <form className={styles.innerForm} onSubmit={profileForm.handleSubmit(submitProfile)} noValidate>
-        <h2>Datos para comprobantes</h2>
-        <label htmlFor="displayName">Nombre comercial</label>
-        <input id="displayName" disabled={!canEditProfile || busy} maxLength={200} aria-invalid={!!profileForm.formState.errors.displayName} {...profileForm.register('displayName')} />
-        <label htmlFor="address">Dirección comercial</label>
-        <input id="address" disabled={!canEditProfile || busy} maxLength={300} aria-invalid={!!profileForm.formState.errors.address} {...profileForm.register('address')} />
-        <label htmlFor="profile-email">Correo comercial</label>
-        <input id="profile-email" type="email" disabled={!canEditProfile || busy} aria-invalid={!!profileForm.formState.errors.email} {...profileForm.register('email')} />
-        {profileForm.formState.errors.email ? <p role="alert">Ingresá un correo comercial válido.</p> : null}
-        <label htmlFor="phone">Teléfono comercial</label>
-        <input id="phone" type="tel" disabled={!canEditProfile || busy} maxLength={80} aria-invalid={!!profileForm.formState.errors.phone} {...profileForm.register('phone')} />
-        {canEditProfile ? <button type="submit" disabled={busy}>Guardar perfil</button> : <p>Tu rol permite consultar estos datos, pero no modificarlos.</p>}
-      </form>
-      <form className={styles.innerForm} onSubmit={timezoneForm.handleSubmit(submitTimezone)} noValidate>
-        <h2>Zona horaria</h2>
-        <label htmlFor="timezone">Zona horaria</label>
-        <select id="timezone" disabled={role !== 'OWNER' || busy} aria-invalid={!!timezoneForm.formState.errors.timezone} {...timezoneForm.register('timezone')}>
-          {withCurrent(timezoneOptions, settings.timezone).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-        {timezoneForm.formState.errors.timezone ? <p role="alert">Ingresá una zona horaria válida, por ejemplo America/Argentina/Buenos_Aires.</p> : null}
-        <p>Solo el dueño puede cambiarla. Las operaciones ya registradas conservan su fecha y hora.</p>
-        {role === 'OWNER' ? <button type="submit" disabled={busy}>Guardar zona horaria</button> : null}
-      </form>
-      <form className={styles.innerForm} onSubmit={currencyForm.handleSubmit(submitCurrency)} noValidate>
-        <h2>Moneda base</h2>
-        <label htmlFor="currency">Moneda base</label>
-        <select id="currency" disabled={role !== 'OWNER' || busy} aria-invalid={!!currencyForm.formState.errors.currency}
-          {...currencyForm.register('currency')}>
-          {withCurrent(currencyOptions, settings.currency ?? settings.baseCurrency).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-        {currencyForm.formState.errors.currency ? <p role="alert">Ingresá un código ISO 4217 de 3 letras (por ejemplo ARS o USD).</p> : null}
-        <p>Solo el dueño puede cambiarla, y únicamente antes de registrar la primera venta, compra o gasto.</p>
-        {role === 'OWNER' ? <button type="submit" disabled={busy}>Guardar moneda</button> : null}
-      </form>
+      <div className={settingsStyles.cards}>
+        <form className={cardClass} onSubmit={profileForm.handleSubmit(submitProfile)} noValidate>
+          <div><h2>Datos para comprobantes</h2><p className={ui.note}>Aparecen en los comprobantes que entregás.</p></div>
+          <div className={`${styles.fields} ${settingsStyles.pairs}`}>
+            <div><label htmlFor="displayName">Nombre comercial</label>
+              <input id="displayName" disabled={!canEditProfile || busy} maxLength={200} aria-invalid={!!profileForm.formState.errors.displayName} {...profileForm.register('displayName')} /></div>
+            <div><label htmlFor="address">Dirección comercial</label>
+              <input id="address" disabled={!canEditProfile || busy} maxLength={300} aria-invalid={!!profileForm.formState.errors.address} {...profileForm.register('address')} /></div>
+            <div><label htmlFor="profile-email">Correo comercial</label>
+              <input id="profile-email" type="email" disabled={!canEditProfile || busy} aria-invalid={!!profileForm.formState.errors.email} aria-describedby={profileForm.formState.errors.email ? 'profile-email-error' : undefined} {...profileForm.register('email')} />
+              {profileForm.formState.errors.email ? <p id="profile-email-error" role="alert">Ingresá un correo comercial válido.</p> : null}</div>
+            <div><label htmlFor="phone">Teléfono comercial</label>
+              <input id="phone" type="tel" disabled={!canEditProfile || busy} maxLength={80} aria-invalid={!!profileForm.formState.errors.phone} {...profileForm.register('phone')} /></div>
+          </div>
+          {canEditProfile ? <button type="submit" disabled={busy}>Guardar perfil</button> : <p className={ui.note}>Tu rol permite consultar estos datos, pero no modificarlos.</p>}
+          {confirmation('profile')}
+        </form>
+        <form className={cardClass} onSubmit={timezoneForm.handleSubmit(submitTimezone)} noValidate>
+          <h2>Hora del negocio</h2>
+          <div className={styles.fields}><div><label htmlFor="timezone">Zona horaria</label>
+            <select id="timezone" disabled={role !== 'OWNER' || busy} aria-invalid={!!timezoneForm.formState.errors.timezone} aria-describedby="timezone-hint" {...timezoneForm.register('timezone')}>
+              {withCurrent(timezoneOptions, settings.timezone).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+            {timezoneForm.formState.errors.timezone ? <p role="alert">Ingresá una zona horaria válida, por ejemplo America/Argentina/Buenos_Aires.</p> : null}</div></div>
+          <p id="timezone-hint" className={ui.note}>Solo el dueño puede cambiarla. Las operaciones ya registradas conservan su fecha y hora.</p>
+          {role === 'OWNER' ? <button type="submit" disabled={busy}>Guardar zona horaria</button> : null}
+          {confirmation('timezone')}
+        </form>
+        <form className={cardClass} onSubmit={currencyForm.handleSubmit(submitCurrency)} noValidate>
+          <h2>Moneda</h2>
+          <div className={styles.fields}><div><label htmlFor="currency">Moneda base</label>
+            <select id="currency" disabled={role !== 'OWNER' || busy} aria-invalid={!!currencyForm.formState.errors.currency} aria-describedby="currency-hint"
+              {...currencyForm.register('currency')}>
+              {withCurrent(currencyOptions, settings.currency ?? settings.baseCurrency).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+            {currencyForm.formState.errors.currency ? <p role="alert">Ingresá un código ISO 4217 de 3 letras (por ejemplo ARS o USD).</p> : null}</div></div>
+          <p id="currency-hint" className={ui.note}>Solo el dueño puede cambiarla, y únicamente antes de registrar la primera venta, compra o gasto.</p>
+          {role === 'OWNER' ? <button type="submit" disabled={busy}>Guardar moneda</button> : null}
+          {confirmation('currency')}
+        </form>
+      </div>
     </section>
   );
 }

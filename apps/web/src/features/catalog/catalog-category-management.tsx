@@ -1,16 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { categoryIconSchema } from '@uconext/shared';
 
+import { ConfirmQuestion } from '../../components/confirm-action';
 import { ErrorSummary } from '../../components/error-summary';
+import { NavIcon } from '../../components/nav-icons';
+import { CreateButton, PageHeader, Pill, RowMenu, sectionStyles as ui } from '../../components/section/section';
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
 import { CatalogTabs } from './catalog-tabs';
 import styles from '../identity/management.module.css';
-import categoryStyles from './catalog-category-management.module.css';
 import { CategoryIconPicker } from './components/category-icon-picker';
 import { CategoryIcon } from './components/category-icon';
 import { EntityAction } from '../../components/entity-action';
@@ -91,70 +93,96 @@ export function CatalogCategoryManagement({ organizationId, categories, onReload
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiProblemError | null>(null);
   const [message, setMessage] = useState('');
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(categories.length === 0);
   const [newIcon, setNewIcon] = useState<string | null>(null);
-  const [editIcon, setEditIcon] = useState<string | null>(null);
-  const editForm = useForm<z.infer<typeof nameSchema>>({ resolver: zodResolver(nameSchema), defaultValues: { name: '' } });
   const { register, handleSubmit, reset, formState: { errors } } = useForm<z.infer<typeof nameSchema>>({
     resolver: zodResolver(nameSchema), defaultValues: { name: '' },
   });
   async function perform(operation: () => Promise<unknown>, success: string) {
     setError(null); setMessage(''); setBusy(true);
-    try { await operation(); setMessage(success); setConfirmId(null); onReload(); }
-    catch (cause) { setError(explainError(cause)); }
+    try { await operation(); setMessage(success); onReload(); return true; }
+    catch (cause) { setError(explainError(cause)); return false; }
     finally { setBusy(false); }
   }
   const expense = kind === 'expense';
-  return <section className={styles.page} aria-labelledby="category-heading">
-    <header className={styles.heading}><h1 id="category-heading">{expense ? 'Categorías de gasto' : 'Categorías de catálogo'}</h1><p>{expense ? 'Clasificá los gastos. Solo las categorías activas pueden usarse en gastos nuevos.' : 'Organizá productos y servicios. Una categoría es opcional para cada ítem.'}</p></header>
+  return <section className={ui.page} aria-labelledby="category-heading">
+    <PageHeader id="category-heading" title={expense ? 'Categorías de gasto' : 'Categorías de catálogo'}
+      subtitle={expense ? 'Para ordenar tus gastos. Solo las activas se pueden usar en gastos nuevos.' : 'Organizá productos y servicios. Una categoría es opcional para cada ítem.'}>
+      <CreateButton label="Nueva categoría" open={creating} controls="category-create" onClick={() => setCreating(!creating)} />
+    </PageHeader>
     {expense ? null : <CatalogTabs />}
     <ErrorSummary error={error} />
-    {message ? <p role="status">{message}</p> : null}
-    <form className={styles.panel} onSubmit={handleSubmit(({ name }) => perform(async () => {
+    {message ? <p role="status" className={ui.status}>{message}</p> : null}
+    {creating ? <form id="category-create" className={`${styles.page} ${ui.card} ${ui.padded} ${ui.formCard}`} onSubmit={handleSubmit(({ name }) => perform(async () => {
       if (!expense && newIcon !== null) await onCreate(organizationId, name.trim(), newIcon);
       else await onCreate(organizationId, name.trim());
-      reset(); setNewIcon(null);
+      reset(); setNewIcon(null); setCreating(false);
     }, 'Categoría creada.'))} noValidate>
-      <h2>Nueva categoría</h2>
-      <label htmlFor="category-name">Nombre de la categoría</label>
-      <input id="category-name" aria-invalid={!!errors.name} {...register('name')} />
-      {errors.name ? <p role="alert">Ingresá un nombre de hasta 255 caracteres.</p> : null}
+      <h2>Datos de la categoría nueva</h2>
+      <div className={styles.fields}><div><label htmlFor="category-name">Nombre de la categoría</label>
+        <input id="category-name" aria-invalid={!!errors.name} {...register('name')} />
+        {errors.name ? <p role="alert">Ingresá un nombre de hasta 255 caracteres.</p> : null}</div></div>
       {!expense ? <CategoryIconPicker value={newIcon} onChange={setNewIcon} disabled={busy} /> : null}
       <button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Crear categoría'}</button>
-    </form>
-    <section className={styles.panel} aria-labelledby="category-list-heading">
-      <h2 id="category-list-heading">Categorías de la organización</h2>
-      {categories.length === 0 ? <p>No hay categorías. Podés crear una arriba.</p> : <ul className={styles.rows}>{categories.map((category) => <li className={styles.row} key={category.id}>
-        <div className={styles.memberTitle}>{!expense ? <CategoryIcon icon={category.icon} /> : null}<strong>{category.name}</strong><span>{category.status === 'ACTIVE' ? 'Activa' : 'Inactiva'}</span></div>
-        <div className={styles.actions}>
-          {!expense ? <button type="button" disabled={busy} onClick={() => { setEditingId(category.id); setConfirmId(null); setEditIcon(category.icon ?? null); editForm.reset({ name: category.name }); }}><EntityAction label="Editar" name={category.name} /></button> : null}
-          <button type="button" disabled={busy} onClick={() => void perform(() => onChangeStatus(organizationId, category.id, category.version, category.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'), category.status === 'ACTIVE' ? 'Categoría desactivada.' : 'Categoría activada.')}>
-            <EntityAction label={category.status === 'ACTIVE' ? 'Desactivar' : 'Activar'} name={category.name} />
-          </button>
-          <button type="button" disabled={busy} onClick={() => setConfirmId(category.id)}><EntityAction label="Eliminar" name={category.name} /></button>
-        </div>
-        {editingId === category.id ? <form className={categoryStyles.editor} onSubmit={editForm.handleSubmit(({ name }) => perform(async () => {
-          if (editIcon !== (category.icon ?? null)) await onUpdate(organizationId, category.id, category.version, name.trim(), editIcon);
-          else await onUpdate(organizationId, category.id, category.version, name.trim());
-          setEditingId(null);
-        }, 'Categoría actualizada.'))} noValidate>
-          <label htmlFor={`category-edit-${category.id}`}>Nuevo nombre de {category.name}</label>
-          <input id={`category-edit-${category.id}`} autoFocus aria-invalid={!!editForm.formState.errors.name}
-            aria-describedby={editForm.formState.errors.name ? `category-edit-error-${category.id}` : undefined} {...editForm.register('name')} />
-          {editForm.formState.errors.name ? <p id={`category-edit-error-${category.id}`} role="alert">Ingresá un nombre de hasta 255 caracteres.</p> : null}
-          <CategoryIconPicker value={editIcon} onChange={setEditIcon} disabled={busy} label={`Cambiar icono de ${category.name}`} />
-          <div className={styles.actions}>
-            <button type="submit" disabled={busy}><EntityAction label="Guardar nombre" name={`de ${category.name}`} /></button>
-            <button type="button" disabled={busy} onClick={() => setEditingId(null)}><EntityAction label="Cancelar edición" name={`de ${category.name}`} /></button>
-          </div>
-        </form> : null}
-        {confirmId === category.id ? <div className={styles.actions} role="group" aria-label={`Confirmar eliminación de ${category.name}`}>
-          <p>La eliminación es definitiva y solo se permite sin historial ni operaciones offline pendientes.</p>
-          <button type="button" disabled={busy} onClick={() => void perform(() => onDelete(organizationId, category.id, category.version), 'Categoría eliminada.')}><EntityAction label="Confirmar eliminación" name={`de ${category.name}`} /></button>
-          <button type="button" disabled={busy} onClick={() => setConfirmId(null)}>Cancelar</button>
-        </div> : null}
-      </li>)}</ul>}
+    </form> : null}
+    <section className={ui.tableCard} aria-label="Listado de categorías">
+      {categories.length === 0 ? <div className={ui.empty}><p>Todavía no hay categorías.</p></div> : <table className={ui.table}>
+        <caption>Listado de categorías</caption>
+        <thead><tr><th scope="col">Categoría</th><th scope="col">Estado</th><th scope="col"><span className={ui.hidden}>Acciones</span></th></tr></thead>
+        <tbody>{categories.map((category) => <CategoryRow key={category.id} category={category} busy={busy} editable={!expense}
+          onUpdate={(name, icon) => perform(() => icon === undefined ? onUpdate(organizationId, category.id, category.version, name)
+            : onUpdate(organizationId, category.id, category.version, name, icon), 'Categoría actualizada.')}
+          onToggle={() => perform(() => onChangeStatus(organizationId, category.id, category.version, category.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'),
+            category.status === 'ACTIVE' ? 'Categoría desactivada.' : 'Categoría activada.')}
+          onDelete={() => perform(() => onDelete(organizationId, category.id, category.version), 'Categoría eliminada.')} />)}</tbody>
+      </table>}
+      <div className={ui.footer}><p>{categories.length} {categories.length === 1 ? 'categoría' : 'categorías'}</p></div>
     </section>
   </section>;
+}
+
+function CategoryRow({ category, busy, editable, onUpdate, onToggle, onDelete }: {
+  category: ManagedCategory; busy: boolean; editable: boolean;
+  onUpdate: (name: string, icon?: string | null) => Promise<boolean>; onToggle: () => Promise<boolean>; onDelete: () => Promise<boolean>;
+}) {
+  const [mode, setMode] = useState<'closed' | 'edit' | 'delete'>('closed');
+  const [icon, setIcon] = useState<string | null>(category.icon ?? null);
+  const row = useRef<HTMLTableRowElement>(null);
+  const form = useForm<z.infer<typeof nameSchema>>({ resolver: zodResolver(nameSchema), defaultValues: { name: category.name } });
+  const active = category.status === 'ACTIVE';
+  const panelId = `category-panel-${category.id}`;
+  const open = (next: typeof mode) => { form.reset({ name: category.name }); setIcon(category.icon ?? null); setMode(next); };
+  // The action that opened the panel may be in a closed menu, so focus returns to the row's first control.
+  const close = () => { open('closed'); row.current?.querySelector<HTMLElement>('button, summary')?.focus(); };
+  return <>
+    <tr ref={row} data-muted={!active}>
+      <th scope="row"><span className={ui.identity}>{editable ? <CategoryIcon icon={category.icon} /> : null}<strong>{category.name}</strong></span></th>
+      <td data-label="Estado"><Pill tone={active ? 'success' : 'neutral'}>{active ? 'Activa' : 'Inactiva'}</Pill></td>
+      <td className={ui.actions}><div>
+        {editable ? <button type="button" className={ui.iconButton} disabled={busy} aria-label={`Editar ${category.name}`} aria-expanded={mode === 'edit'}
+          aria-controls={panelId} onClick={() => open(mode === 'edit' ? 'closed' : 'edit')}><NavIcon name="pencil" /></button> : null}
+        <RowMenu label={`Más acciones de ${category.name}`}>
+          <button type="button" disabled={busy} onClick={() => void onToggle()}><EntityAction label={active ? 'Desactivar' : 'Activar'} name={category.name} /></button>
+          <button type="button" data-danger="true" disabled={busy} onClick={() => open('delete')}><EntityAction label="Eliminar" name={category.name} /></button>
+        </RowMenu>
+      </div></td>
+    </tr>
+    {mode !== 'closed' ? <tr className={ui.expanded}><td colSpan={3}><div id={panelId} className={styles.page}>
+      {mode === 'edit' ? <form className={styles.page} noValidate onSubmit={form.handleSubmit(async ({ name }) => {
+        if (await (icon === (category.icon ?? null) ? onUpdate(name.trim()) : onUpdate(name.trim(), icon))) setMode('closed');
+      })}>
+        <div className={styles.fields}><div><label htmlFor={`category-edit-${category.id}`}>Nuevo nombre de {category.name}</label>
+          <input id={`category-edit-${category.id}`} autoFocus aria-invalid={!!form.formState.errors.name}
+            aria-describedby={form.formState.errors.name ? `category-edit-error-${category.id}` : undefined} {...form.register('name')} />
+          {form.formState.errors.name ? <p id={`category-edit-error-${category.id}`} role="alert">Ingresá un nombre de hasta 255 caracteres.</p> : null}</div></div>
+        <CategoryIconPicker value={icon} onChange={setIcon} disabled={busy} label={`Cambiar icono de ${category.name}`} />
+        <div className={styles.actions}>
+          <button type="submit" disabled={busy}><EntityAction label="Guardar nombre" name={`de ${category.name}`} /></button>
+          <button type="button" disabled={busy} onClick={close}><EntityAction label="Cancelar edición" name={`de ${category.name}`} /></button>
+        </div>
+      </form> : <ConfirmQuestion title={`¿Eliminar ${category.name}?`} confirmLabel="Sí, eliminar la categoría" busy={busy} onBack={close}
+        onConfirm={() => { setMode('closed'); void onDelete(); }}>
+        <p>La eliminación es definitiva y solo se permite sin historial ni operaciones offline pendientes. Si ya la usaste, desactivala.</p></ConfirmQuestion>}
+    </div></td></tr> : null}
+  </>;
 }
