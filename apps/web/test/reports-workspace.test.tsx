@@ -9,6 +9,108 @@ import type { ReportDataset, ReportFilters } from '../src/features/insights/insi
 
 afterEach(cleanup);
 describe('reportes por rol', () => {
+  it('muestra todos los productos del período, conserva gramos y abre el detalle de un producto', async () => {
+    const itemId = 'd2a52e45-1e83-408e-ad0c-fc07b1d034b9';
+    const saleId = '0335a8d1-7e9c-4632-895d-1cab76a710f7';
+    const branchId = 'c7e2e33a-fdda-4d71-8de6-574efd7bddea';
+    const requests: string[] = [];
+    const fetch = vi.fn(async (url: string) => {
+      requests.push(url);
+      const detail = url.includes(`/sales-by-product/${itemId}`);
+      return new Response(JSON.stringify(detail ? {
+        items: [{ saleId, branchId, occurredAt: '2026-10-12T10:35:00Z', quantity: '1.235', amount: '12350.00' }],
+        points: [{ label: '2026-10-12T10:00', count: '1', quantity: '1.235', amount: '12350.00' }], nextCursor: null,
+      } : {
+        currency: 'ARS', stockMode: 'historical', paymentMethods: [{ method: 'CASH', total: '12350.00' }],
+        items: [{ itemId, name: 'Pollo', unit: 'FRACTIONAL', quantity: '1.235', count: '1', amount: '12350.00', stock: '18.125' }],
+        points: [{ label: '2026-10-12T10:00', count: '1', amount: '12350.00' }], nextCursor: null,
+      }), { headers: { 'Content-Type': 'application/json' } });
+    });
+    vi.stubGlobal('fetch', fetch);
+    try {
+      render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ReportsWorkspace organizationId="o1" role="OWNER" timezone="UTC" now={new Date('2026-10-13T15:00:00Z')}
+          branches={[{ id: branchId, name: 'Centro' }, { id: 'b2', name: 'Norte' }]}
+          load={async (_organization, dataset) => ({ dataset, items: [], nextCursor: null })}
+          loadSummary={async () => ({ role: 'OWNER', branchIds: [], sales: { net: '0.00', count: 0, averageTicket: '0.00' },
+            expenses: { net: '0.00' }, purchases: { net: '0.00' }, operatingResult: { amount: '0.00', label: '' },
+            paymentMethods: [], topItems: [], lowStock: [], cashSessions: [], cashSummary: [] })} />
+      </QueryClientProvider>);
+      await userEvent.click(screen.getByRole('button', { name: 'Por producto' }));
+      await userEvent.selectOptions(screen.getByLabelText('Período del reporte'), 'date');
+      fireEvent.change(screen.getByLabelText('Día del reporte'), { target: { value: '2026-10-12' } });
+      await userEvent.selectOptions(screen.getByLabelText('Sucursal'), branchId);
+      await waitFor(() => expect(requests.some(url => url.includes('from=2026-10-12') && url.includes('to=2026-10-13')
+        && url.includes(`branchId=${branchId}`))).toBe(true));
+      const chart = await screen.findByRole('region', { name: 'Productos más vendidos' });
+      const bar = await within(chart).findByRole('listitem');
+      expect(bar.textContent).toContain('Pollo');
+      expect(bar.textContent).toContain('1,235');
+      expect(bar.textContent).toContain('$ 12.350,00');
+      expect(within(chart).getByText('12 de oct de 2026')).toBeDefined();
+      const list = screen.getByRole('region', { name: 'Productos vendidos' });
+      expect(chart.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const row = await screen.findByRole('row', { name: /Pollo/ });
+      expect(within(row).getByRole('cell', { name: '1,235' })).toBeDefined();
+      expect(within(row).getByRole('cell', { name: '18,125' })).toBeDefined();
+      expect(within(row).getByRole('cell', { name: '$ 12.350,00' })).toBeDefined();
+      await userEvent.click(within(row).getByRole('button', { name: 'Ver ventas de Pollo' }));
+      const detail = await screen.findByRole('region', { name: 'Ventas de Pollo' });
+      expect(within(detail).getByRole('link', { name: /Ver venta/ }).getAttribute('href')).toContain(saleId);
+      expect(within(detail).getByText(/10:35/)).toBeDefined();
+      expect(await screen.findByRole('region', { name: 'Cantidad vendida de Pollo' })).toBeDefined();
+      await userEvent.selectOptions(screen.getByLabelText('Período del reporte'), 'week');
+      await waitFor(() => expect(requests.some(url => url.includes('from=2026-10-12') && url.includes('to=2026-10-19'))).toBe(true));
+      expect(screen.queryByRole('region', { name: 'Ventas de Pollo' })).toBeNull();
+      await userEvent.selectOptions(screen.getByLabelText('Período del reporte'), 'month');
+      await waitFor(() => expect(requests.some(url => url.includes('from=2026-10-01') && url.includes('to=2026-11-01'))).toBe(true));
+      await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar producto vendido' }), 'Pollo{Enter}');
+      await waitFor(() => expect(requests.some(url => url.includes('search=Pollo'))).toBe(true));
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('despliega en la fila del comprobante qué se compró, a qué precio y cómo se pagó', async () => {
+    const saleId = '0335a8d1-7e9c-4632-895d-1cab76a710f7';
+    let attempts = 0;
+    const fetch = vi.fn(async (url: string) => {
+      expect(url).toContain(`/sales/${saleId}`);
+      attempts++;
+      if (attempts === 1) return new Response(JSON.stringify({ code: 'UNAVAILABLE', title: 'Sin servicio', detail: 'No disponible.', status: 503 }),
+        { status: 503, headers: { 'Content-Type': 'application/problem+json' } });
+      return new Response(JSON.stringify({ id: saleId, branchId: 'b1', status: 'CONFIRMED', total: '14000.00', currency: 'ARS',
+        confirmedAt: '2026-10-12T10:35:00Z', canCancel: false, cancellation: null,
+        items: [{ name: 'Pollo', quantity: '1.235', unitPrice: '10000.00', lineTotal: '12350.00' },
+          { name: 'Carbón', quantity: '2.000', unitPrice: '1000.00', lineTotal: '2000.00' }],
+        payments: [{ method: 'CASH', amount: '15000.00', change: '1000.00' }] }), { headers: { 'Content-Type': 'application/json' } });
+    });
+    vi.stubGlobal('fetch', fetch);
+    try {
+      render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ReportsWorkspace organizationId="o1" role="CASHIER" timezone="UTC" now={new Date('2026-10-13T15:00:00Z')}
+          branches={[{ id: 'b1', name: 'Centro' }]}
+          load={async (_organization, dataset) => ({ dataset, net: '14000.00', nextCursor: null, items: [{ id: saleId, branchId: 'b1',
+            occurredAt: '2026-10-12T10:35:00Z', status: 'CONFIRMED', total: '14000.00', currencyCode: 'ARS', paymentMethods: ['CASH'] }] })} />
+      </QueryClientProvider>);
+      const toggle = await screen.findByRole('button', { name: /^Ver qué se vendió en / });
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(fetch).not.toHaveBeenCalled();
+      // The whole row opens the detail, not only its code.
+      await userEvent.click(screen.getByRole('cell', { name: 'Efectivo' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Reintentar detalle' }));
+      const detail = await screen.findByRole('group', { name: /^Detalle de la venta / });
+      const lines = within(await within(detail).findByRole('list', { name: 'Qué se vendió' })).getAllByRole('listitem').map(line => line.textContent);
+      expect(lines).toEqual(['Pollo1,235 × $ 10.000,00$ 12.350,00', 'Carbón2 × $ 1.000,00$ 2.000,00']);
+      expect(detail.textContent).toContain('Descuento general-$ 350,00');
+      expect(detail.textContent).toContain('Total$ 14.000,00');
+      expect(detail.textContent).toContain('Efectivo$ 15.000,00 · Vuelto $ 1.000,00');
+      expect(within(detail).getByRole('link', { name: 'Ver comprobante' }).getAttribute('href')).toContain(`sale=${saleId}`);
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      toggle.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.queryByRole('group', { name: /^Detalle de la venta / })).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('traduce los efectos de inventario y distingue aumentos y disminuciones', async () => {
     const effects = ['INCREASE', 'DECREASE', 'TRANSFER_IN', 'TRANSFER_OUT'];
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

@@ -86,6 +86,24 @@ describe('report HTTP datasets', () => {
     await get('/api/v1/reports/expenses', employee).expect(403);
   });
 
+  it('validates the period and permissions for sales by product and its detail', async () => {
+    const owner = await cookie(ownerEmail);
+    const employee = await cookie(employeeEmail);
+    const path = '/api/v1/reports/sales-by-product';
+    const period = '?from=2026-02-01&to=2026-03-01';
+    expect((await get(path + period, owner).expect(200)).body).toMatchObject({ items: [], nextCursor: null });
+    expect((await get(`${path}/${randomUUID()}${period}`, owner).expect(200)).body).toMatchObject({ items: [], nextCursor: null });
+    await get(path + period, employee).expect(403);
+    await get(path + period, '').expect(401);
+    await get(path, owner).expect(400);
+    await get(path + '?from=2026-02-01&to=2026-04-01', owner).expect(400);
+    await get(path + period + `&branchId=${randomUUID()}`, owner).expect(403);
+    await get(path + '/invalid' + period, owner).expect(400);
+    const cursor = (sortValue: string) => Buffer.from(JSON.stringify({ id: randomUUID(), sortValue })).toString('base64url');
+    await get(`${path}${period}&cursor=${cursor('15.00')}`, owner).expect(200);
+    await get(`${path}${period}&cursor=${cursor('not-an-amount')}`, owner).expect(400);
+  });
+
   it('exports only authorized filtered rows and neutralizes executable CSV cells', async () => {
     const categoryId = randomUUID();
     const expenseId = randomUUID();

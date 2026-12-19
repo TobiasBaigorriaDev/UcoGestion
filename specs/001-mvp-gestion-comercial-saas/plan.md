@@ -912,6 +912,9 @@ Cada etapa se divide luego en tareas verticales TDD; ninguna etapa autoriza rela
 | RF-338 | Tendencias de compras (D07 solicitado) | §25; agregados por hora/día, anuladas excluidas y gráfico accesible; pruebas HTTP/navegador |
 | RF-339 | Detalle y actualización (D07 solicitado) | §25; `PurchaseLookup`, invalidación de Query; pruebas UI/navegador |
 | RF-340 | Autorización y accesibilidad (D07 solicitado) | §25; RLS, rol y branch scope, estados accesibles; pruebas PostgreSQL/Supertest/axe |
+| RF-348 | Lectura de PLU y peso (D12 solicitado) | §30; `pos-cart.tsx`, prueba de carrito y escenario online/offline con NestJS y PostgreSQL |
+| RF-349–RF-350 | Ventas por producto (D13 solicitado) | §31; reports y detalle de Ventas; pruebas PostgreSQL, HTTP y Playwright |
+| RF-351–RF-352 | Detalle por comprobante y barras por producto (D14 solicitado) | §32; `report-sale-detail.tsx`, `product-sales-report.tsx`; pruebas de componente y Playwright |
 
 ## 22. D03 — ID de venta recuperable — APROBADO
 
@@ -1285,3 +1288,23 @@ Alcance: presentación de Historial de ajustes, Transferencias e Inicio. Sin cam
 - **Inicio:** encabezado, filtros, tarjetas y resumen usan los componentes comunes. Se conservan los datos, los períodos y los accesos por rol.
 - **Horas:** las listas de existencias usan formato de 24 horas («21:00»).
 - **Stock por sucursal:** `/workspace/inventory` redirige a Productos; solo se usa su versión reducida, dentro del editor de productos, sin cambios.
+
+## 30. D12 — Lectura de peso desde Cuora Max ST
+
+RF-348 amplía RF-38 y reutiliza RF-42–RF-46 y §9.4. El carrito prioriza el código fijo exacto. Para el formato de balanza valida el EAN-13, resuelve el PLU contra el SKU numérico de los productos disponibles y carga o acumula los kilos como decimal exacto. Ante dos SKU equivalentes por ceros iniciales, pide corregir el catálogo. El carrito envía la misma pareja `itemId` y `quantity` al cálculo online u offline correspondiente. La cotización, confirmación y sincronización siguen los contratos y reglas existentes.
+
+### Configuración de la balanza y del catálogo
+
+1. En **Configurar equipo → Balanza → Código de barras → Venta por peso**, configurar `27PPPPPCCCCC` y activar **Imprimir en tickets**. Los 12 dígitos de datos son la cabecera fija `27`, cinco dígitos para **Código del PLU** y cinco para el peso en gramos. La balanza agrega el dígito de control. Reservar `27` para este formato en el POS. En cada corte, elegir **Usar EAN gral.** o aplicar el mismo formato en la ficha del PLU. [Manual de Systel, págs. 40–41](https://soporte.systel-global.com/downloads/Manuales-de-usuario/Manuales-Usuario-Systel/Cuora-MAX-ST-manual_ESP.pdf#page=40), [edición del PLU, pág. 34](https://soporte.systel-global.com/downloads/Manuales-de-usuario/Manuales-Usuario-Systel/Cuora-MAX-ST-manual_ESP.pdf#page=34).
+2. En UcoGestión, usar el **Código del PLU** de la ficha del artículo como SKU numérico entre `1` y `99999`. Se admiten ceros a la izquierda dentro de los cinco dígitos, siempre que el código identifique un solo producto disponible. Dar de alta el corte como producto fraccionable, con stock medido en kg si se controla inventario, y cargar su precio por kg.
+3. Al poner la balanza en servicio, imprimir y escanear un ticket de peso conocido para comprobar la posición y escala del campo de peso. Para código de PLU `123` y peso de `1,250 kg`, el formato esperado es `27 00123 01250 5`, que el lector debe enviar completo y seguido de Enter. A `$12.000/kg`, el resultado esperado es `$15.000`.
+
+## 31. D13 — Reporte de ventas por producto
+
+RF-349 y RF-350 reutilizan el alcance autorizado de Reportes, los períodos locales y el detalle de Ventas. La vista cuenta ventas distintas y agrupa ítems por su identidad, usando el nombre histórico más reciente del período y cantidades decimales exactas. Las cantidades respetan la unidad de medida configurada. El catálogo distingue Unidad y Fraccionable, por lo que el reporte muestra el valor fraccionario tal como se registró sin inferir una unidad física. Las líneas usan su importe histórico antes del descuento general y la evolución de ventas usa el total de la operación. Las anulaciones se excluyen de ventas vigentes.
+
+Las lecturas `GET /reports/sales-by-product` y `GET /reports/sales-by-product/:itemId` se ejecutan bajo RLS para OWNER y ADMIN. Admiten período local de hasta 31 días, `to` exclusivo, sucursal opcional y paginación. Los productos se ordenan por importe vendido, de mayor a menor. En esta vista, los totales, la evolución, los medios de pago y el detalle salen de la misma selección de ventas. Se usa `occurred_at` cuando está registrado y `confirmed_at` en las demás ventas. El saldo de períodos cerrados suma el ledger de inventario registrado antes del cierre local, incluidas reversas y transferencias. Para un período en curso usa la proyección actual. Los ítems sin seguimiento de inventario no tienen un saldo. Un registro offline puede incorporarse a su fecha original de venta mientras su movimiento de stock entra en la fecha en que quedó registrado.
+
+## 32. D14 — Detalle por comprobante y barras por producto
+
+RF-351 y RF-352 son cambios de presentación: no agregan endpoints ni migraciones. El detalle usa `GET /sales/:id`, con su autorización vigente, y se consulta recién al abrir la fila. El descuento general es la diferencia exacta entre la suma de líneas y el total. El gráfico usa la primera página de `GET /reports/sales-by-product`, ordenada por importe, y no cambia al buscar en la lista. Reemplaza a «Evolución por producto» sin producto elegido, que repetía «Evolución de ventas». La evolución de un producto sigue apareciendo al elegirlo.

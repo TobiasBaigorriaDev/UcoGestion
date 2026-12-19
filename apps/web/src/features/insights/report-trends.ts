@@ -52,8 +52,7 @@ function localBucket(instant: Date, timezone: string, hourly: boolean): string {
   return `${part('year')}-${part('month')}-${part('day')}${hourly ? `T${part('hour')}:00` : ''}`;
 }
 
-export function buildReportTrends(rows: ReportPage['items'], dataset: ReportDataset,
-  range: DashboardRange, timezone: string, now: Date) {
+export function reportBucketLabels(range: DashboardRange, timezone: string, now: Date): string[] {
   const hourly = range.from === range.through;
   const current = localBucket(now, timezone, hourly);
   const labels: string[] = [];
@@ -68,6 +67,13 @@ export function buildReportTrends(rows: ReportPage['items'], dataset: ReportData
       if (label <= current) labels.push(label);
     }
   }
+  return labels;
+}
+
+export function buildReportTrends(rows: ReportPage['items'], dataset: ReportDataset,
+  range: DashboardRange, timezone: string, now: Date) {
+  const hourly = range.from === range.through;
+  const labels = reportBucketLabels(range, timezone, now);
   const monetary = ['sales', 'purchases', 'expenses'].includes(dataset);
   const buckets = new Map(labels.map(label => [label, { count: 0n, amounts: new Map<string, string[]>() }]));
   const categories = new Map<string, { id: string; name: string; currency: string; buckets: Map<string, string[]> }>();

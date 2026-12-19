@@ -21,22 +21,22 @@ import { ConfirmAction } from '../../components/confirm-action';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function SaleLookup({ organizationId, branchId, role, branches = [], timezone = 'UTC' }: {
+export function SaleLookup({ organizationId, branchId, role, branches = [], timezone = 'UTC', initialSaleId = '' }: {
   organizationId: string; branchId: string;
   role: 'OWNER' | 'ADMIN' | 'CASHIER' | 'EMPLOYEE';
-  branches?: readonly { id: string; name: string }[]; timezone?: string;
+  branches?: readonly { id: string; name: string }[]; timezone?: string; initialSaleId?: string | undefined;
 }) {
-  return <SaleLookupWorkspace key={`${organizationId}:${branchId}:${role}`}
+  return <SaleLookupWorkspace key={`${organizationId}:${branchId}:${role}:${initialSaleId}`}
     organizationId={organizationId} branchId={branchId} role={role}
-    branches={branches} timezone={timezone} />;
+    branches={branches} timezone={timezone} initialSaleId={initialSaleId} />;
 }
 
-function SaleLookupWorkspace({ organizationId, branchId, role, branches, timezone }: {
+function SaleLookupWorkspace({ organizationId, branchId, role, branches, timezone, initialSaleId }: {
   organizationId: string; branchId: string; role: 'OWNER' | 'ADMIN' | 'CASHIER' | 'EMPLOYEE';
-  branches: readonly { id: string; name: string }[]; timezone: string;
+  branches: readonly { id: string; name: string }[]; timezone: string; initialSaleId: string;
 }) {
   const [typedId, setTypedId] = useState('');
-  const [id, setId] = useState('');
+  const [id, setId] = useState(uuid.test(initialSaleId) ? initialSaleId : '');
   const [reason, setReason] = useState('');
   const [sessionId, setSessionId] = useState('');
   const [error, setError] = useState<ApiProblemError | null>(null);

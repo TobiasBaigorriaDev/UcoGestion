@@ -15,6 +15,7 @@ import { IdempotencyKeyReusedError, IdempotencyReplayForbiddenError,
 import type { TenantTransactionContext } from '../../database/tenant-transaction.js';
 import { csvHeader, csvRow } from './report-csv.js';
 import { ReportExportService } from './report-export.service.js';
+import type { ProductSalesDetail, ProductSalesPage, ProductSalesQuery } from './product-sales.js';
 import { ReportAccessError, ReportsService, type ReportDataset,
   type ReportQuery } from './reports.service.js';
 
@@ -30,6 +31,9 @@ const statusValues: Partial<Record<ReportDataset, readonly string[]>> = {
   purchases: ['PENDING_PAYMENT', 'PAID', 'CANCELLED'],
   expenses: ['CONFIRMED', 'CANCELLED'],
 };
+const productAmount = /^\d{1,18}\.\d{2}$/;
+const productSalesFilters = z.strictObject({ from: z.iso.date(), to: z.iso.date(), branchId: z.uuid().optional(),
+  search: z.string().optional() });
 
 interface ReportRequest {
   readonly headers: Record<string, string | string[] | undefined>;
@@ -87,6 +91,33 @@ export class ReportsController {
     await pipeline(Readable.from(rows()), response);
   }
 
+  @Get('sales-by-product')
+  @ApiQuery({ name: 'from', required: true, type: String })
+  @ApiQuery({ name: 'to', required: true, type: String })
+  @ApiQuery({ name: 'branchId', required: false, type: String })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'cursor', required: false, type: String })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  async salesByProduct(@Req() request: ReportRequest, @Query() rawQuery: Record<string, unknown>): Promise<ProductSalesPage> {
+    const query = this.parseProductSales(rawQuery, false);
+    try { return await this.service.salesByProduct(this.context(request), query); }
+    catch (error) { this.handleAccessError(error); }
+  }
+
+  @Get('sales-by-product/:itemId')
+  @ApiQuery({ name: 'from', required: true, type: String })
+  @ApiQuery({ name: 'to', required: true, type: String })
+  @ApiQuery({ name: 'branchId', required: false, type: String })
+  @ApiQuery({ name: 'cursor', required: false, type: String })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  async productSales(@Req() request: ReportRequest, @Param('itemId') itemId: string,
+    @Query() rawQuery: Record<string, unknown>): Promise<ProductSalesDetail> {
+    if (!z.uuid().safeParse(itemId).success) throw this.invalid();
+    const query = this.parseProductSales(rawQuery, true);
+    try { return await this.service.productSales(this.context(request), itemId, query); }
+    catch (error) { this.handleAccessError(error); }
+  }
+
   @Get(':dataset')
   @ApiQuery({ name: 'cursor', required: false, type: String })
   @ApiQuery({ name: 'limit', required: false, type: Number })
@@ -100,6 +131,17 @@ export class ReportsController {
     const { dataset, query } = this.parse(rawDataset, rawQuery);
     try { return await this.service.list(this.context(request), dataset, query); }
     catch (error) { this.handleAccessError(error); }
+  }
+
+  private parseProductSales(rawQuery: Record<string, unknown>, detail: boolean): ProductSalesQuery {
+    try {
+      const { filters, cursor, limit } = parseCursorPageQuery(rawQuery, detail ? ['branchId', 'from', 'to'] : ['branchId', 'from', 'to', 'search']);
+      const parsed = productSalesFilters.parse(filters);
+      const days = (Date.parse(parsed.to) - Date.parse(parsed.from)) / 86_400_000;
+      if (days < 1 || days > 31 || (cursor && (detail
+        ? !z.iso.datetime().safeParse(cursor.sortValue).success : !productAmount.test(cursor.sortValue)))) throw this.invalid();
+      return { ...parsed, cursor, limit };
+    } catch { throw this.invalid(); }
   }
 
   private parse(rawDataset: string, rawQuery: Record<string, unknown>): {

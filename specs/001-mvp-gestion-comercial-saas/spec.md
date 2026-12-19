@@ -35,6 +35,17 @@ Plataforma web/PWA multi-tenant para gestionar la operación comercial de peque�
 
 ## Requisitos funcionales
 
+> Ventas por producto — autorizada por solicitud explícita del usuario.
+
+- **RF-349**: En Reportes → Ventas, la vista Por producto debe mostrar todos los productos vendidos en operaciones vigentes del período y sucursales autorizadas. Debe ofrecer Hoy, Esta semana, Este mes y selección de un día anterior, mostrar cantidades vendidas según la unidad del producto, cantidad de ventas distintas, importe por producto y saldo de inventario registrado al cierre del período o hasta el momento si está en curso.
+- **RF-350**: Por producto debe mostrar la evolución del importe y la cantidad de ventas por hora para un día o por día para períodos más largos. Al elegir un producto debe mostrar también la evolución de su cantidad y sus salidas con fecha, hora original, cantidad, importe y acceso a la venta y comprobante. Ventas debe enlazar el reporte con período y sucursal. El reporte con saldo de inventario está disponible a OWNER y ADMIN en su alcance autorizado.
+- **RF-351**: En Reportes → Ventas, Por comprobante debe permitir desplegar cada venta en su misma fila y ver productos, cantidades, precio unitario, importe por línea, descuento general, total y pagos, con acceso al comprobante y el alcance autorizado de Ventas.
+- **RF-352**: En Reportes → Ventas, Por producto debe mostrar, antes de la lista de productos vendidos, un gráfico de barras horizontales con los productos de mayor importe del día o período elegido, con nombre, cantidad e importe en texto.
+
+> Lectura de balanza Cuora Max ST — autorizada por la solicitud explícita del usuario del 2026-12-19.
+
+- **RF-348**: Al escanear en el POS un EAN-13 compatible de balanza con PLU y peso positivo, el sistema debe encontrar un único producto pesable activo y con precio por el SKU correspondiente al código de PLU. Debe agregar los kilos leídos con precisión de gramos y sumar el peso si el corte ya está en el carrito. La venta usa el precio por kg del catálogo aplicable y el cálculo normal de la línea. Se conservan la prioridad de los códigos fijos registrados y la carga manual de cantidades. Una lectura inválida o sin coincidencia inequívoca muestra un error sin modificar el carrito.
+
 > Continuidad del POS ante pérdida de red — solicitada explícitamente por el usuario el 2026-10-13.
 
 - **RF-346**: Cuando el POS online abierto pierda conectividad, debe bloquear y ocultar sus controles, enfocar un aviso accesible y ofrecer pasar al POS sin conexión en la misma pantalla, con PIN, dispositivo y grant vigentes exigidos por las reglas existentes. La superficie offline se valida mientras hay conexión; no se exige navegar ni descargar otra página durante el corte.

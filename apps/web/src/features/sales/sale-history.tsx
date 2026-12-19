@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { saleCodeFromId, sumMoney } from '@uconext/shared';
 
 import { ErrorSummary } from '../../components/error-summary';
@@ -11,7 +12,7 @@ import { ApiProblemError } from '../../lib/api/client';
 import { formatMoney, paymentMethodLabel } from '../../lib/format';
 import { averageMoney } from '../../lib/money-average';
 import { dashboardPeriodRange, dashboardRangeLabel, type DashboardPreset } from '../insights/dashboard-presentation';
-import { downloadReportCsv, loadDashboard, startOfDayInTimezone } from '../insights/insights-api';
+import { downloadReportCsv, loadDashboard, queryString, startOfDayInTimezone } from '../insights/insights-api';
 import { openRangeFilters } from '../insights/report-trends';
 import { TrendChart } from '../insights/trend-chart';
 import { loadSaleHistory, loadSaleTrends, type SaleHistoryFilters } from './sales-api';
@@ -130,6 +131,8 @@ export function SaleHistory({ organizationId, branchId, branches, timezone, canC
 
   return <>
     <PageHeader title="Ventas" subtitle="Consultá y gestioná tus ventas.">
+      {canCancel && <Link className={ui.secondary} href={`/workspace/reports${queryString({ view: 'products',
+        from: filters.from, through: filters.to, branchId: selectedBranchId })}`}>Ver ventas por producto</Link>}
       <button type="button" className={ui.secondary} disabled={exporting} onClick={() => void exportCsv()}>
         <NavIcon name="download" className={ui.buttonIcon} />{exporting ? 'Exportando…' : 'Exportar'}</button>
     </PageHeader>

@@ -6,7 +6,11 @@ import react from '@vitejs/plugin-react';
 export default {
   resolve: { alias: { react: fileURLToPath(new URL('../../node_modules/react', import.meta.url)),
     'react-dom': fileURLToPath(new URL('../../node_modules/react-dom', import.meta.url)) } },
-  optimizeDeps: { entries: ['apps/web/test/browser/sale-id.html'] },
+  optimizeDeps: {
+    entries: ['apps/web/test/browser/sale-id.html'],
+    // Next normally supplies the link module's build flags in the web bundle.
+    rolldownOptions: { transform: { define: { 'process.env': '{}' } } },
+  },
   plugins: [react(), { name: 'production-offline-assets', configureServer(server) {
     server.middlewares.use(async (request, response, next) => {
       const path = request.url?.split('?')[0];
