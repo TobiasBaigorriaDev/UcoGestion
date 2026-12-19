@@ -71,13 +71,13 @@ export async function loadAudit(organizationId: string, filters: AuditFilters): 
 
 export const reportDatasets = ['sales', 'inventory', 'inventory-movements', 'cash', 'purchases', 'expenses'] as const;
 export type ReportDataset = typeof reportDatasets[number];
-export type ReportFilters = { branchId?: string; from?: string; to?: string; status?: string; lowStock?: string; cursor?: string };
+export type ReportFilters = { branchId?: string; from?: string; to?: string; status?: string; lowStock?: string; cursor?: string; limit?: string };
 const reportPageSchema = z.object({ dataset: z.enum(reportDatasets),
   items: z.array(z.object({ id: z.string(), branchId: z.string() }).catchall(z.unknown())),
   nextCursor: z.string().nullable(), net: z.string().optional() });
 export type ReportPage = z.infer<typeof reportPageSchema>;
 export async function loadReport(organizationId: string, dataset: ReportDataset, filters: ReportFilters): Promise<ReportPage> {
-  const result = await client.request(`/reports/${dataset}${queryString({ ...filters, limit: '30' })}`,
+  const result = await client.request(`/reports/${dataset}${queryString({ limit: '30', ...filters })}`,
     { method: 'GET', organizationId, parse: (value) => reportPageSchema.parse(value) });
   if (!result) throw new Error('Report unavailable');
   return result;

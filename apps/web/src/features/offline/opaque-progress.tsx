@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { deliverAllOpaqueDatabases } from '../../offline/opaque-delivery';
 import { readOpaqueProgress, type OpaqueProgressState } from '../../offline/opaque-progress';
+import { sectionStyles as ui } from '../../components/section/section';
 import styles from '../identity/management.module.css';
 
 export function OpaqueProgress({ load = readOpaqueProgress, deliver = deliverAllOpaqueDatabases }: {
@@ -23,7 +24,7 @@ export function OpaqueProgress({ load = readOpaqueProgress, deliver = deliverAll
     finally { setBusy(false); }
   }
   if (!state?.pending && !state?.rejected && !failed) return null;
-  return <aside className={`${styles.page} ${styles.opaqueProgress}`} aria-labelledby="opaque-heading"><section className={styles.panel}>
+  return <aside className={`${styles.page} ${ui.formCard} ${styles.opaqueProgress}`} aria-labelledby="opaque-heading"><section className={`${ui.card} ${ui.padded}`}>
     <h2 id="opaque-heading">Entrega protegida del equipo</h2>
     <p role="status">{busy ? 'Entregando pendientes protegidos…' : `${state?.pending ?? 0} entregas pendientes en este equipo.`}</p>
     <p>Este estado es general. Para revisar tus operaciones o incidencias comerciales, ingresá con tu identidad y abrí su vista correspondiente.</p>

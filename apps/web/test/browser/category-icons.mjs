@@ -66,6 +66,7 @@ async page => {
   await page.getByRole('button', { name: 'Guardar nombre de Cafetería' }).click();
   await page.getByText('Categoría actualizada.', { exact: true }).waitFor();
   await page.goto('http://localhost:3000/workspace/catalog');
+  await page.getByRole('button', { name: 'Filtros' }).click();
   await page.getByRole('checkbox', { name: 'Agrupar por categorías' }).check();
   const folder = page.getByRole('button', { name: 'Abrir categoría Cafetería' });
   check(await folder.locator('img').getAttribute('data-category-icon') === 'apple', 'Folder ignored category icon');

@@ -12,7 +12,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'UcoNext',
+  title: 'UcoGestión',
   description: 'Gestión comercial para PyMEs.',
 };
 

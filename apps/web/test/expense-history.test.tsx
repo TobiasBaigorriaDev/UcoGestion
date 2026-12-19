@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,31 +21,65 @@ describe('D08 expense history', () => {
     const onLoad = vi.fn().mockResolvedValue(detail);
     const { container } = render(<ExpenseWorkspace {...props} role="OWNER" onLoad={onLoad} loadHistory={loadHistory} />);
     const history = await screen.findByRole('region', { name: 'Historial de gastos' });
-    expect(loadHistory).toHaveBeenCalledWith('org', { branchId: 'branch' });
-    const item = await within(history).findByRole('button', { name: /Luz/ });
+    expect(loadHistory).toHaveBeenCalledWith('org', { branchId: 'branch', limit: '100' });
+    const item = await within(history).findByRole('row', { name: /Luz/ });
+    expect(item.textContent).toContain('9/10/2026');
     expect(item.textContent).toContain('Servicios');
     expect(item.textContent).toContain('$ 12.500,00');
     expect(item.textContent).toContain('Transferencia');
-    expect(within(history).getByText('Total del período').nextElementSibling?.textContent).toBe('$ 12.500,00');
-    await userEvent.click(item);
+    expect(screen.getByText('Total de gastos vigentes').nextElementSibling?.textContent).toBe('$ 12.500,00');
+    await userEvent.click(within(item).getByRole('button', { name: 'Ver gasto Luz' }));
     expect(onLoad).toHaveBeenCalledWith('org', id);
     const shown = await screen.findByRole('region', { name: 'Detalle de gasto' });
     expect(within(shown).getByText('$ 12.500,00')).toBeDefined();
     expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([]);
   });
 
-  it('filters by status and loads more pages with the cursor', async () => {
+  it('adds up every page without cancelled expenses and filters what is already loaded', async () => {
+    const water = { ...row, id: '22222222-2222-4222-8222-222222222222', concept: 'Agua potable', categoryId: 'food', categoryName: 'Insumos',
+      amount: '0.10', method: 'CASH' };
     const loadHistory = vi.fn()
-      .mockResolvedValueOnce({ dataset: 'expenses', items: [row], nextCursor: 'next', net: '12500.00' })
-      .mockResolvedValueOnce({ dataset: 'expenses', items: [{ ...row, id: '22222222-2222-4222-8222-222222222222', concept: 'Agua' }], nextCursor: null, net: '12500.00' })
-      .mockResolvedValue({ dataset: 'expenses', items: [], nextCursor: null, net: '0.00' });
+      .mockResolvedValueOnce({ dataset: 'expenses', items: [row], nextCursor: 'next', net: '12500.10' })
+      .mockResolvedValueOnce({ dataset: 'expenses', items: [water, { ...row, id: '33333333-3333-4333-8333-333333333333', concept: 'Duplicado',
+        status: 'CANCELLED' }], nextCursor: null, net: '12500.10' });
     render(<ExpenseWorkspace {...props} role="ADMIN" onLoad={vi.fn()} loadHistory={loadHistory} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver más gastos' }));
-    expect(await screen.findByRole('button', { name: /Agua/ })).toBeDefined();
-    expect(loadHistory).toHaveBeenLastCalledWith('org', { branchId: 'branch', cursor: 'next' });
+    expect(await screen.findByText('3 resultados')).toBeDefined();
+    expect(loadHistory).toHaveBeenLastCalledWith('org', { branchId: 'branch', limit: '100', cursor: 'next' });
+    expect(screen.getByText('Total de gastos vigentes').nextElementSibling?.textContent).toBe('$ 12.500,10');
+    expect(screen.getByText('2 gastos vigentes')).toBeDefined();
+    expect(within(screen.getByRole('list', { name: 'Gastos por categoría' })).getAllByRole('listitem').map(item => item.textContent))
+      .toEqual(['Servicios$ 12.500,00', 'Insumos$ 0,10']);
     await userEvent.selectOptions(screen.getByLabelText('Estado del gasto'), 'CANCELLED');
-    await waitFor(() => expect(loadHistory).toHaveBeenLastCalledWith('org', { branchId: 'branch', status: 'CANCELLED' }));
-    expect(await screen.findByText('No hay gastos con estos filtros.')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Ver gasto Duplicado' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Ver gasto Luz' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    await userEvent.selectOptions(screen.getByLabelText('Medio del gasto'), 'CASH');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar gastos' }), 'AGUA');
+    expect(screen.getByText('1 resultado')).toBeDefined();
+    await userEvent.selectOptions(screen.getByLabelText('Categoría del gasto'), 'cat');
+    expect(screen.getByText('No hay gastos con estos filtros.')).toBeDefined();
+    expect(loadHistory).toHaveBeenCalledTimes(2);
+  });
+
+  it('includes the whole last day of a custom period', async () => {
+    const loadHistory = vi.fn().mockResolvedValue({ dataset: 'expenses', items: [], nextCursor: null });
+    render(<ExpenseWorkspace {...props} role="OWNER" onLoad={vi.fn()} loadHistory={loadHistory} />);
+    await userEvent.selectOptions(screen.getByLabelText('Período'), 'custom');
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-10-31' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Aplicar fechas' }));
+    await waitFor(() => expect(loadHistory).toHaveBeenLastCalledWith('org', { branchId: 'branch', limit: '100', to: '2026-11-01' }));
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-10-31' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Aplicar fechas' }));
+    await waitFor(() => expect(loadHistory).toHaveBeenLastCalledWith('org', { branchId: 'branch', limit: '100', from: '2026-10-31', to: '2026-11-01' }));
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-10-01' } });
+    expect(screen.getByRole('button', { name: 'Aplicar fechas' })).toHaveProperty('disabled', true);
+  });
+
+  it('offers a retry when the history cannot be loaded', async () => {
+    const loadHistory = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ dataset: 'expenses', items: [row], nextCursor: null });
+    render(<ExpenseWorkspace {...props} role="OWNER" onLoad={vi.fn()} loadHistory={loadHistory} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('1 resultado')).toBeDefined();
   });
 
   it('keeps cashiers on registering expenses, without the branch history', () => {

@@ -40,11 +40,47 @@ describe('D08 cash shift', () => {
     const submit = vi.fn().mockResolvedValue({ id: org });
     render(<CashOperations organizationId={org} branchId={branch} role="CASHIER" data={open} localDeviceId={device}
       onCommand={submit} onReload={vi.fn()} />);
+    expect(screen.queryByRole('textbox', { name: 'Importe' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar o retirar efectivo' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Importe' }), '2.000');
     await userEvent.type(screen.getByRole('textbox', { name: 'Motivo' }), 'Pago a proveedor');
     await userEvent.click(screen.getByRole('button', { name: 'Registrar movimiento' }));
     await waitFor(() => expect(submit).toHaveBeenCalledWith('manual-deposits',
       { cashSessionId: session, deviceId: device, amount: '2000.00', reason: 'Pago a proveedor' }, expect.any(String)));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Importe' })).toBeNull());
+    expect(screen.getByRole('status').textContent).toBe('Movimiento registrado.');
+  });
+
+  it('unfolds the closing on demand and by itself when the shift is already closing', async () => {
+    const view = render(<CashOperations organizationId={org} branchId={branch} role="CASHIER" data={open} localDeviceId={device}
+      onCommand={vi.fn()} onReload={vi.fn()} sessionActions={() => <p>Pasos del cierre</p>} />);
+    expect(screen.queryByText('Pasos del cierre')).toBeNull();
+    const toggle = screen.getByRole('button', { name: 'Cerrar la caja' });
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Pasos del cierre')).toBeDefined();
+    view.unmount();
+    const closing = { ...open, sessions: open.sessions.map(row => ({ ...row, status: 'CLOSING' as const })) };
+    const props = { organizationId: org, branchId: branch, role: 'CASHIER' as const, localDeviceId: device, onCommand: vi.fn(), onReload: vi.fn(),
+      sessionActions: () => <p>Pasos del cierre</p> };
+    const { rerender } = render(<CashOperations {...props} data={closing} />);
+    expect(screen.getByText('Pasos del cierre')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Ingresar o retirar efectivo' })).toBeNull();
+    // Cancelling the close brings the shift back to OPEN; its confirmation must not vanish.
+    rerender(<CashOperations {...props} data={open} />);
+    expect(screen.getByText('Pasos del cierre')).toBeDefined();
+  });
+
+  it('compares several shifts in a table and keeps opening another one folded', async () => {
+    const other = { ...open.sessions[0]!, id: branch, registerName: 'Depósito', expectedCash: '10.00' };
+    render(<CashOperations organizationId={org} branchId={branch} role="OWNER" localDeviceId={device} onCommand={vi.fn()} onReload={vi.fn()}
+      data={{ ...open, registers: [{ id: branch, name: 'Caja 3', available: true }], sessions: [...open.sessions, other] }} />);
+    expect(screen.queryByRole('button', { name: 'Abrir turno' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir otro turno' }));
+    expect(screen.getByRole('button', { name: 'Abrir turno' })).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: 'Depósito' }));
+    expect(within(screen.getByRole('region', { name: 'Turno actual' })).getByText('$ 10,00')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Depósito' }).getAttribute('aria-current')).toBe('true');
   });
 
   it('gives owners a way to enable this device instead of a dead end', () => {

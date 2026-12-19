@@ -52,6 +52,7 @@ it('T218A validates amount and reason, shows persisted state and denies another 
   const props={organizationId:org,branchId:branch,role:'CASHIER' as const,data:active,localDeviceId:device,onCommand:submit,onReload:vi.fn()};
   const view=render(<CashOperations {...props}/>);
   expect(screen.getByText('$ 5,00')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button',{name:'Ingresar o retirar efectivo'}));
   await userEvent.click(screen.getByRole('button',{name:'Registrar movimiento'}));
   expect(submit).not.toHaveBeenCalled();
   await userEvent.type(screen.getByRole('textbox',{name:'Importe'}),'2.00');
@@ -77,6 +78,7 @@ it('T218A explains an oversized reason in Spanish before sending the movement',a
     id:session,cashRegisterId:register,registerName:'Mostrador',deviceId:device,status:'OPEN',openingCash:'5.00',
     expectedCash:'5.00',currencyCode:'ARS',openedAt:'2026-10-07T00:00:00Z'}]}} localDeviceId={device}
     onCommand={command} onReload={vi.fn()}/>);
+  await userEvent.click(screen.getByRole('button',{name:'Ingresar o retirar efectivo'}));
   fireEvent.change(screen.getByRole('textbox',{name:'Importe'}),{target:{value:'2.00'}});
   fireEvent.change(screen.getByRole('textbox',{name:'Motivo'}),{target:{value:'x'.repeat(2001)}});
   await userEvent.click(screen.getByRole('button',{name:'Registrar movimiento'}));

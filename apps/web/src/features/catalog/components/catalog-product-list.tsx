@@ -1,23 +1,21 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
-import styles from '../../identity/management.module.css';
+import { sectionStyles as ui } from '../../../components/section/section';
 import groupStyles from './catalog-product-list.module.css';
 import { CategoryIcon } from './category-icon';
 
 export function CatalogGrouping({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
-  return <div className={styles.checks}>
-    <label><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />Agrupar por categorías</label>
+  return <div>
+    <label className={ui.check}><input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />Agrupar por categorías</label>
   </div>;
 }
 
-export function CatalogProductList<T extends { id: string; categoryId?: string | null | undefined }>({ items, categories, grouped, renderItem }: {
+export function CatalogProductList<T extends { id: string; categoryId?: string | null | undefined }>({ items, categories, renderItems }: {
   items: readonly T[];
   categories: readonly { id: string; name: string; icon?: string | null | undefined }[];
-  grouped: boolean;
-  renderItem: (item: T) => ReactNode;
+  renderItems: (items: readonly T[]) => ReactNode;
 }) {
-  if (!grouped) return <ul className={styles.rows}>{items.map(renderItem)}</ul>;
   const names = new Map(categories.map(category => [category.id, category]));
   const groups = new Map<string, { name: string; icon: string | null; items: T[] }>();
   for (const item of items) {
@@ -29,10 +27,10 @@ export function CatalogProductList<T extends { id: string; categoryId?: string |
   const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
   const ordered = [...groups].sort(([a, left], [b, right]) => a === '' ? 1 : b === '' ? -1 : collator.compare(left.name, right.name) || a.localeCompare(b));
   return <div className={groupStyles.groups}>{ordered.map(([key, group]) =>
-    <CategoryFolder key={key} name={group.name} icon={group.icon} items={group.items} renderItem={renderItem} />)}</div>;
+    <CategoryFolder key={key} name={group.name} icon={group.icon} items={group.items} renderItems={renderItems} />)}</div>;
 }
 
-function CategoryFolder<T>({ name, icon, items, renderItem }: { name: string; icon: string | null; items: readonly T[]; renderItem: (item: T) => ReactNode }) {
+function CategoryFolder<T>({ name, icon, items, renderItems }: { name: string; icon: string | null; items: readonly T[]; renderItems: (items: readonly T[]) => ReactNode }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   return <section aria-labelledby={`${id}-name`} className={groupStyles.group}>
@@ -46,7 +44,7 @@ function CategoryFolder<T>({ name, icon, items, renderItem }: { name: string; ic
       </button>
     </h3>
     <div id={`${id}-products`} hidden={!open} className={groupStyles.contents}>
-      {open ? <ul className={styles.rows}>{items.map(renderItem)}</ul> : null}
+      {open ? renderItems(items) : null}
     </div>
   </section>;
 }

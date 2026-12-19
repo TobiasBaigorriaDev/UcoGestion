@@ -84,8 +84,8 @@ export function AppShell({
         {compactNavigation ? <button ref={desktopMenu} className={styles.desktopMenu} type="button"
           aria-controls={navigationId} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
           <NavIcon name={menuOpen ? 'close' : 'grid'} className={styles.icon} />Menú</button> : null}
-        <a className={styles.brand} href="/workspace" aria-label="UcoNext, inicio">
-          <span className={styles.brandMark} aria-hidden="true">U</span><span className={styles.brandName}>UcoNext</span>
+        <a className={styles.brand} href="/workspace" aria-label="UcoGestión, inicio">
+          <span className={styles.brandMark} aria-hidden="true">U</span><span className={styles.brandName}>UcoGestión</span>
         </a>
         {compactNavigation ? <span className={styles.counterTitle}>Mostrador</span> : null}
         <div className={styles.context} role="group" aria-label="Contexto de trabajo">

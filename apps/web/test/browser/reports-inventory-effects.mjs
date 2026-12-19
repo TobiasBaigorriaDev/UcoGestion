@@ -2,7 +2,7 @@
 // eslint-disable-next-line @typescript-eslint/no-unused-expressions
 async page => {
   await page.reload();
-  await page.getByLabel('Tipo de reporte').selectOption('inventory-movements');
+  await page.getByRole('button', { name: 'Movimientos de inventario', exact: true }).click();
   const effects = page.locator('td[data-label="Efecto"] span');
   await effects.first().waitFor();
   const expected = [

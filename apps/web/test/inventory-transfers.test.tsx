@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -19,6 +19,7 @@ it('T114C submits valid lines and offers explicit compensation of a confirmed tr
   const { container } = render(<InventoryTransfers organizationId="o1" role="OWNER" branches={branches}
     originBranchId="b1" stocks={stocks} transfers={history} nextCursor={null}
     onOriginChange={vi.fn()} onReload={vi.fn()} onConfirm={confirm} onCompensate={compensate} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Nueva transferencia' }));
   await userEvent.selectOptions(screen.getByLabelText('Destino'), 'b2');
   await userEvent.type(screen.getByLabelText('Cantidad de Yerba'), '2');
   await userEvent.click(screen.getByRole('button', { name: 'Confirmar transferencia' }));
@@ -36,6 +37,7 @@ it('T114C leaves a multi-line stock rejection unassigned when the server does no
   render(<InventoryTransfers organizationId="o1" role="OWNER" branches={branches}
     originBranchId="b1" stocks={[...stocks, { ...stocks[0]!, itemId: 'i2', itemName: 'Aceite' }]}
     transfers={[]} nextCursor={null} onOriginChange={vi.fn()} onReload={vi.fn()} onConfirm={confirm} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Nueva transferencia' }));
   await userEvent.selectOptions(screen.getByLabelText('Destino'), 'b2');
   await userEvent.type(screen.getByLabelText('Cantidad de Yerba'), '1');
   await userEvent.click(screen.getByRole('button', { name: 'Agregar otro producto' }));
@@ -52,6 +54,7 @@ it('T114C rejects a same-branch destination and decimal quantity for UNIT', asyn
   render(<InventoryTransfers organizationId="o1" role="EMPLOYEE" branches={branches}
     originBranchId="b1" stocks={stocks} transfers={[]} nextCursor={null}
     onOriginChange={vi.fn()} onReload={vi.fn()} onConfirm={confirm} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Nueva transferencia' }));
   await userEvent.type(screen.getByLabelText('Cantidad de Yerba'), '1.5');
   await userEvent.click(screen.getByRole('button', { name: 'Confirmar transferencia' }));
   expect(confirm).not.toHaveBeenCalled();
@@ -63,4 +66,36 @@ it('T114C rejects a same-branch destination and decimal quantity for UNIT', asyn
   const quantity = screen.getByLabelText('Cantidad de Yerba');
   expect(quantity.getAttribute('aria-invalid')).toBe('true');
   expect(document.getElementById(quantity.getAttribute('aria-describedby')!)?.textContent).toMatch(/entera/i);
+});
+
+it('D11 lists transfers with date, products and status, keeping long ones folded', async () => {
+  const lines = ['Yerba', 'Aceite', 'Azúcar', 'Fideos', 'Arroz'].map((itemName, index) => ({ itemId: `i${index}`, itemName, quantity: '2.000' }));
+  const { container } = render(<InventoryTransfers organizationId="o1" role="OWNER" branches={branches} timezone="America/Argentina/Buenos_Aires"
+    originBranchId="b1" stocks={stocks} nextCursor="more" onLoadMore={vi.fn()} onOriginChange={vi.fn()} onReload={vi.fn()}
+    transfers={[{ ...history[0]!, id: 't2', lines, compensatedBy: 't3' }, { ...history[0]!, id: 't3', compensates: 't2' }, history[0]!]} />);
+  const table = screen.getByRole('table', { name: 'Transferencias de stock' });
+  expect(within(table).getAllByRole('rowheader')[0]!.textContent).toBe('Principal → Depósito');
+  expect(table.textContent).toContain('25 sept, 21:00');
+  expect(within(table).getByText('Revertida')).toBeTruthy();
+  expect(within(table).getByText('Reversión')).toBeTruthy();
+  expect(within(table).getByText('Confirmada')).toBeTruthy();
+  expect(container.querySelector('details')?.open).toBe(false);
+  expect(screen.getByText('Ver 2 productos más')).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: /^Revertir transferencia/ })).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Cargar más transferencias' })).toBeTruthy();
+  expect(screen.queryByLabelText('Destino')).toBeNull();
+});
+
+it('D11 keeps the form open when the origin branch changes and hides it from cashiers', async () => {
+  const change = vi.fn(), toggle = vi.fn();
+  const props = { organizationId: 'o1', branches, originBranchId: 'b1', stocks, transfers: history, nextCursor: null, onReload: vi.fn() };
+  const view = render(<InventoryTransfers {...props} role="OWNER" defaultCreating onCreatingChange={toggle} onOriginChange={change} />);
+  await userEvent.selectOptions(screen.getByLabelText('Origen'), 'b2');
+  expect(change).toHaveBeenCalledWith('b2');
+  await userEvent.click(screen.getByRole('button', { name: 'Cerrar formulario' }));
+  expect(toggle).toHaveBeenCalledWith(false);
+  view.unmount();
+  render(<InventoryTransfers {...props} role="CASHIER" onOriginChange={change} />);
+  expect(screen.queryByRole('button', { name: 'Nueva transferencia' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Revertir/ })).toBeNull();
 });

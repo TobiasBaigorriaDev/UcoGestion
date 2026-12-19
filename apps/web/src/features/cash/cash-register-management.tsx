@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { ConfirmQuestion } from '../../components/confirm-action';
 import { ErrorSummary } from '../../components/error-summary';
+import { NavIcon } from '../../components/nav-icons';
+import { CreateButton, FilterSelect, PageHeader, Pill, RowMenu, sectionStyles as ui } from '../../components/section/section';
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
 import styles from '../identity/management.module.css';
 import { EntityAction } from '../../components/entity-action';
@@ -184,6 +187,8 @@ export function CashRegisterManagement({
   }, [selectedBranchId]);
 
   const canManage = role === 'OWNER' || role === 'ADMIN';
+  const branchRegisters = cashRegisters.filter((r) => r.branchId === activeBranchId);
+  const [creating, setCreating] = useState(canManage && branchRegisters.length === 0);
 
   const form = useForm<NameValues>({
     resolver: zodResolver(nameSchema),
@@ -198,6 +203,7 @@ export function CashRegisterManagement({
     try {
       await onCreate(organizationId, activeBranchId, values.name.trim());
       form.reset();
+      setCreating(false);
       setMessage('Caja creada con éxito.');
       onReload();
     } catch (cause) {
@@ -207,94 +213,48 @@ export function CashRegisterManagement({
     }
   }
 
-  const branchRegisters = cashRegisters.filter((r) => r.branchId === activeBranchId);
 
   return (
-    <section className={styles.page} aria-labelledby="cash-registers-heading">
-      <header className={styles.heading}>
-        <h1 id="cash-registers-heading">Cajas de la sucursal</h1>
-        <p>Configuración de cajas registradoras y puntos de cobro por sucursal.</p>
-      </header>
+    <section className={ui.page} aria-labelledby="cash-registers-heading">
+      <PageHeader id="cash-registers-heading" title="Cajas registradoras" subtitle="Los puestos donde cobrás en cada sucursal.">
+        {canManage && activeBranchId ? <CreateButton label="Nueva caja" open={creating} controls="register-create"
+          onClick={() => setCreating(!creating)} /> : null}
+      </PageHeader>
       <ErrorSummary error={error} />
-      {message ? <p role="status">{message}</p> : null}
+      {message ? <p role="status" className={ui.status}>{message}</p> : null}
 
-      {branches.length > 1 ? (
-        <div className={styles.panel}>
-          <label htmlFor="branch-select">Sucursal activa</label>
-          <select
-            id="branch-select"
-            value={activeBranchId}
-            onChange={(e) => {
-              setActiveBranchId(e.target.value);
-              onBranchChange?.(e.target.value);
-            }}
-          >
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : null}
-
-      {canManage && activeBranchId ? (
-        <form className={styles.panel} onSubmit={form.handleSubmit(submitCreate)} noValidate>
-          <h2>Nueva caja</h2>
-          <div className={styles.fields}>
-            <div>
-              <label htmlFor="register-new-name">Nombre de la caja nueva</label>
-              <input
-                id="register-new-name"
-                aria-invalid={!!form.formState.errors.name}
-                {...form.register('name')}
-              />
-              {form.formState.errors.name ? <p role="alert">{form.formState.errors.name.message}</p> : null}
-            </div>
+      {creating && activeBranchId ? <form id="register-create" className={`${styles.page} ${ui.card} ${ui.padded} ${ui.formCard}`}
+        onSubmit={form.handleSubmit(submitCreate)} noValidate>
+        <h2>Datos de la caja nueva</h2>
+        <div className={styles.fields}>
+          <div>
+            <label htmlFor="register-new-name">Nombre de la caja nueva</label>
+            <input id="register-new-name" aria-invalid={!!form.formState.errors.name} {...form.register('name')} />
+            {form.formState.errors.name ? <p role="alert">{form.formState.errors.name.message}</p> : null}
           </div>
-          <button type="submit" disabled={busy}>{busy ? 'Creando…' : 'Crear caja'}</button>
-        </form>
-      ) : null}
+        </div>
+        <button type="submit" disabled={busy}>{busy ? 'Creando…' : 'Crear caja'}</button>
+      </form> : null}
 
-      <section className={styles.panel} aria-labelledby="registers-list-heading">
-        <h2 id="registers-list-heading">Cajas registradas</h2>
-        {branchRegisters.length === 0 ? (
-          <p>No hay cajas configuradas en esta sucursal.</p>
-        ) : (
-          <ul className={styles.rows}>
-            {branchRegisters.map((register) => (
-              <li className={styles.row} key={register.id}>
-                <div>
-                  <strong>{register.name}</strong>
-                  <span>{register.status === 'ACTIVE' ? 'Activa' : 'Inactiva'}</span>
-                </div>
-                <CashRegisterItemEditor
-                  organizationId={organizationId}
-                  branchId={activeBranchId}
-                  register={register}
-                  canManage={canManage}
-                  onReload={onReload}
-                  onRename={onRename}
-                  onDeactivate={onDeactivate}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+      <section className={ui.tableCard} aria-label="Listado de cajas">
+        {branches.length > 1 ? <div className={ui.toolbar}>
+          <FilterSelect id="branch-select" label="Sucursal activa" value={activeBranchId} options={branches.map((b) => ({ value: b.id, label: b.name }))}
+            onChange={(value) => { setActiveBranchId(value); onBranchChange?.(value); }} />
+        </div> : null}
+        {branchRegisters.length === 0 ? <div className={ui.empty}><p>No hay cajas configuradas en esta sucursal.</p></div> : <table className={ui.table}>
+          <caption>Listado de cajas</caption>
+          <thead><tr><th scope="col">Caja</th><th scope="col">Estado</th>
+            {canManage ? <th scope="col"><span className={ui.hidden}>Acciones</span></th> : null}</tr></thead>
+          <tbody>{branchRegisters.map((register) => <CashRegisterRow key={`${register.id}:${register.version}`} organizationId={organizationId} branchId={activeBranchId}
+            register={register} canManage={canManage} onReload={onReload} onRename={onRename} onDeactivate={onDeactivate} />)}</tbody>
+        </table>}
+        <div className={ui.footer}><p>{branchRegisters.length} {branchRegisters.length === 1 ? 'caja' : 'cajas'}</p></div>
       </section>
     </section>
   );
 }
 
-function CashRegisterItemEditor({
-  organizationId,
-  branchId,
-  register,
-  canManage,
-  onReload,
-  onRename,
-  onDeactivate,
-}: {
+function CashRegisterRow({ organizationId, branchId, register, canManage, onReload, onRename, onDeactivate }: {
   organizationId: string;
   branchId: string;
   register: ManagedCashRegister;
@@ -306,17 +266,20 @@ function CashRegisterItemEditor({
   const [mode, setMode] = useState<'closed' | 'rename' | 'deactivate'>('closed');
   const [error, setError] = useState<ApiProblemError | null>(null);
   const [busy, setBusy] = useState(false);
+  const rename = useRef<HTMLButtonElement>(null);
+  const panelId = `register-panel-${register.id}`;
+  const active = register.status === 'ACTIVE';
 
   const renameForm = useForm<NameValues>({
     resolver: zodResolver(nameSchema),
     defaultValues: { name: register.name },
   });
 
-  async function saveRename(values: NameValues) {
+  async function run(operation: () => Promise<unknown>) {
     setError(null);
     setBusy(true);
     try {
-      await onRename(organizationId, branchId, register.id, register.version, values.name.trim());
+      await operation();
       setMode('closed');
       onReload();
     } catch (cause) {
@@ -325,67 +288,40 @@ function CashRegisterItemEditor({
       setBusy(false);
     }
   }
+  const open = (next: typeof mode) => { setError(null); renameForm.reset({ name: register.name }); setMode(next); };
+  const close = () => { open('closed'); rename.current?.focus(); };
 
-  async function confirmDeactivate() {
-    setError(null);
-    setBusy(true);
-    try {
-      await onDeactivate(organizationId, branchId, register.id, register.version);
-      setMode('closed');
-      onReload();
-    } catch (cause) {
-      setError(explainCashRegisterError(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div>
+  return <>
+    <tr data-muted={!active}>
+      <th scope="row"><strong>{register.name}</strong></th>
+      <td data-label="Estado"><Pill tone={active ? 'success' : 'neutral'}>{active ? 'Activa' : 'Inactiva'}</Pill></td>
+      {canManage ? <td className={ui.actions}><div>
+        <button ref={rename} type="button" className={ui.iconButton} aria-label={`Renombrar ${register.name}`} aria-expanded={mode === 'rename'}
+          aria-controls={panelId} onClick={() => open(mode === 'rename' ? 'closed' : 'rename')}><NavIcon name="pencil" /></button>
+        {active ? <RowMenu label={`Más acciones de ${register.name}`}>
+          <button type="button" data-danger="true" onClick={() => open('deactivate')}><EntityAction label="Desactivar" name={register.name} /></button>
+        </RowMenu> : null}
+      </div></td> : null}
+    </tr>
+    {mode !== 'closed' || error ? <tr className={ui.expanded}><td colSpan={canManage ? 3 : 2}><div id={panelId} className={styles.page}>
       <ErrorSummary error={error} />
-      {canManage ? (
+      {mode === 'rename' ? <form className={styles.page} noValidate
+        onSubmit={renameForm.handleSubmit((values) => run(() => onRename(organizationId, branchId, register.id, register.version, values.name.trim())))}>
+        <div className={styles.fields}>
+          <div>
+            <label htmlFor={`register-rename-${register.id}`}>Nombre nuevo de {register.name}</label>
+            <input id={`register-rename-${register.id}`} autoFocus aria-invalid={!!renameForm.formState.errors.name} {...renameForm.register('name')} />
+            {renameForm.formState.errors.name ? <p role="alert">Ingresá un nombre válido.</p> : null}
+          </div>
+        </div>
         <div className={styles.actions}>
-          <button type="button" onClick={() => setMode(mode === 'rename' ? 'closed' : 'rename')}>
-            <EntityAction label="Renombrar" name={register.name} />
-          </button>
-          {register.status === 'ACTIVE' ? (
-            <button type="button" onClick={() => setMode(mode === 'deactivate' ? 'closed' : 'deactivate')}>
-              <EntityAction label="Desactivar" name={register.name} />
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {mode === 'rename' ? (
-        <form onSubmit={renameForm.handleSubmit(saveRename)} noValidate>
-          <div className={styles.fields}>
-            <div>
-              <label htmlFor={`register-rename-${register.id}`}>Nombre nuevo de {register.name}</label>
-              <input
-                id={`register-rename-${register.id}`}
-                aria-invalid={!!renameForm.formState.errors.name}
-                {...renameForm.register('name')}
-              />
-              {renameForm.formState.errors.name ? <p role="alert">Ingresá un nombre válido.</p> : null}
-            </div>
-          </div>
           <button type="submit" disabled={busy}><EntityAction label="Guardar nombre" name={`de ${register.name}`} /></button>
-        </form>
-      ) : null}
-
-      {mode === 'deactivate' ? (
-        <div role="region" aria-label={`Confirmar desactivación de ${register.name}`}>
-          <p>¿Confirmás desactivar la caja {register.name}? No se podrán abrir nuevas sesiones en esta caja.</p>
-          <div className={styles.actions}>
-            <button type="button" onClick={() => void confirmDeactivate()} disabled={busy}>
-              <EntityAction label="Confirmar desactivación" name={`de ${register.name}`} />
-            </button>
-            <button type="button" onClick={() => setMode('closed')} disabled={busy}>
-              Cancelar
-            </button>
-          </div>
+          <button type="button" disabled={busy} onClick={close}>Cancelar</button>
         </div>
-      ) : null}
-    </div>
-  );
+      </form> : null}
+      {mode === 'deactivate' ? <ConfirmQuestion title={`¿Desactivar ${register.name}?`} confirmLabel="Sí, desactivar la caja" busy={busy} onBack={close}
+        onConfirm={() => void run(() => onDeactivate(organizationId, branchId, register.id, register.version))}>
+        <p>No se van a poder abrir turnos nuevos en esta caja. Su historial se conserva.</p></ConfirmQuestion> : null}
+    </div></td></tr> : null}
+  </>;
 }

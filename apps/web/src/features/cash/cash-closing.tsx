@@ -105,16 +105,16 @@ export function CashClosing({organizationId,actorUserId,role,session,localDevice
   const stage=finished?4:phase==='CLOSING'?(expected!==null?2:1):0;
   const stepState=(index:number)=>index<stage?'done':index===stage?'current':'pending';
   const steps=['Empezar el cierre','Revisar ventas pendientes','Contar el efectivo','Confirmar el cierre'];
-  return <section aria-label="Cierre de la sesión" className={styles.rows}>
-    <h2>Cerrar la caja</h2><ErrorSummary error={error}/>{message?<p role="status">{message}</p>:null}
+  return <section aria-label="Cierre de la sesión">
+    <h2>{finished?'Cierre de la caja':'Cerrar la caja'}</h2><ErrorSummary error={error}/>{message?<p role="status">{message}</p>:null}
     {!finished?<ol className={cashStyles.steps} aria-label="Pasos para cerrar la caja">
       {steps.map((title,index)=><li key={title} data-state={stepState(index)}>
         <div><h3>{title}</h3>
           {index===0 && stage===0?<><p>Se frenan las ventas en esta caja para contar con tranquilidad. Si te arrepentís, podés cancelar y seguir vendiendo.</p>
-            {canOperate?<button type="button" className={cashStyles.primaryButton} disabled={busy} onClick={()=>void begin()}>Empezar el cierre</button>
+            {canOperate?<button type="button" disabled={busy} onClick={()=>void begin()}>Empezar el cierre</button>
               :<p>El cierre se empieza desde el equipo donde se abrió el turno.</p>}</>:null}
           {index===1 && stage===1?<>{canOperate && attempt?<><p>Comprobamos que todas las ventas de este equipo, incluidas las hechas sin conexión, ya llegaron al servidor.</p>
-            <button type="button" className={cashStyles.primaryButton} disabled={busy} onClick={()=>void synchronize()}>Revisar ventas pendientes</button></>
+            <button type="button" disabled={busy} onClick={()=>void synchronize()}>Revisar ventas pendientes</button></>
             :<p>Retomá el cierre desde el equipo donde se abrió el turno.</p>}</>:null}
           {index===2 && stage===2 && expected!==null?<form noValidate onSubmit={form.handleSubmit(confirm)}>
             <p>En la caja debería haber <strong className={cashStyles.expectedInline}>{money(expected)}</strong></p>
@@ -128,19 +128,19 @@ export function CashClosing({organizationId,actorUserId,role,session,localDevice
             {difference!==null?<p role="status" className={cashStyles.difference}
               data-kind={difference==='0.00'?'even':difference.startsWith('-')?'short':'over'}>
               {difference==='0.00'?'El efectivo coincide':difference.startsWith('-')?`Faltan ${money(difference.slice(1))}`:`Sobran ${money(difference)}`}</p>:null}
-            <button type="submit" className={cashStyles.primaryButton} disabled={busy}>Confirmar cierre</button></form>:null}
+            <button type="submit" disabled={busy}>Confirmar cierre</button></form>:null}
         </div>
       </li>)}
     </ol>:null}
-    {phase==='CLOSING' && canOperate && attempt?<p className={cashStyles.note}>
-      <button type="button" className={cashStyles.secondary} disabled={busy} onClick={()=>void abort()}>Cancelar el cierre</button>{' '}
-      La caja vuelve a quedar abierta para vender; no se pierde ningún importe.</p>:null}
+    {phase==='CLOSING' && canOperate && attempt?<p className={`${cashStyles.note} ${cashStyles.cancel}`}>
+      <button type="button" className={cashStyles.secondary} disabled={busy} onClick={()=>void abort()}>Cancelar el cierre</button>
+      <span>La caja vuelve a quedar abierta para vender; no se pierde ningún importe.</span></p>:null}
     {finished?<section aria-label="Caja cerrada" className={cashStyles.closedPanel}><h3>Caja cerrada</h3>{snapshot?<dl className={cashStyles.closed}>
       <div><dt>Esperado</dt><dd>{money(snapshot.expectedCash)}</dd></div>
       <div><dt>Contado</dt><dd>{money(snapshot.countedCash)}</dd></div>
       <div><dt>Diferencia</dt><dd>{money(snapshot.difference)}</dd></div></dl>:null}
       {canOperate?<><p className={cashStyles.note}>Si se cortó la conexión justo al cerrar, actualizá este equipo para que también lo dé por cerrado.</p>
-        <button type="button" disabled={busy} onClick={()=>void run(async()=>{
+        <button type="button" className={styles.secondary} disabled={busy} onClick={()=>void run(async()=>{
           await onFinish({cashSessionId:session.id,status:phase},undefined);setMessage('Este equipo quedó actualizado con el cierre.');
         })}>Actualizar este equipo con el cierre</button></>:null}
       <CashDifferenceReview organizationId={organizationId} actorUserId={actorUserId} role={role} session={session} onCommand={onCommand} onReload={()=>onReload()}/>

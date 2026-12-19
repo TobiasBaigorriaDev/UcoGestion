@@ -43,6 +43,7 @@ async page => {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const search = page.getByRole('searchbox', { name: 'Buscar producto' });
   await search.waitFor();
+  await page.getByRole('button', { name: 'Filtros' }).click();
   const sort = page.getByRole('combobox', { name: 'Ordenar productos' });
   for (const [value, expected] of [
     ['name-desc', ['Yerba', 'Café molido']],
@@ -52,7 +53,7 @@ async page => {
     ['stock-low', ['Café molido', 'Yerba']],
   ]) {
     await sort.selectOption(value);
-    check(JSON.stringify(await page.locator('summary > strong').allTextContents()) === JSON.stringify(expected), `Wrong product order: ${value}`);
+    check(JSON.stringify(await page.locator('tbody th > strong').allTextContents()) === JSON.stringify(expected), `Wrong product order: ${value}`);
   }
   await sort.selectOption('name-asc');
   for (const query of ['  cafe  ', 'cafe-01', '7791234567890']) {
@@ -62,12 +63,12 @@ async page => {
   }
   await search.fill('inexistente');
   await page.getByText('No encontramos ítems con esa búsqueda. Probá con otro nombre, SKU o código de barras.').waitFor();
-  await page.getByRole('button', { name: 'Limpiar búsqueda' }).click();
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
   check(await search.evaluate(element => element === document.activeElement), 'Search focus was lost');
   check(await page.getByText('Yerba', { exact: true }).count() === 1, 'Clear did not restore items');
   const grouping = page.getByRole('checkbox', { name: 'Agrupar por categorías' });
   await grouping.check();
-  check(await page.locator('summary > strong').count() === 0, 'Category folders must start closed');
+  check(await page.locator('tbody th > strong').count() === 0, 'Category folders must start closed');
   const folder = page.getByRole('button', { name: 'Abrir categoría Almacén', exact: true });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -82,7 +83,7 @@ async page => {
   await page.getByRole('button', { name: 'Abrir categoría Sin categoría' }).click();
   await page.getByRole('region', { name: 'Almacén', exact: true }).getByText('Café molido', { exact: true }).waitFor();
   await page.getByRole('region', { name: 'Sin categoría', exact: true }).getByText('Yerba', { exact: true }).waitFor();
-  const createAction = page.getByRole('button', { name: 'Nuevo producto o servicio' });
+  const createAction = page.getByRole('button', { name: 'Nuevo producto', exact: true });
   const categoriesLink = page.getByRole('link', { name: 'Categorías', exact: true });
   check(await categoriesLink.getAttribute('href') === '/workspace/catalog/categories', 'Wrong categories destination');
   await page.keyboard.press('Tab');
@@ -161,7 +162,7 @@ async page => {
   await managedList.getByRole('button', { name: 'Editar Café molido', exact: true }).click();
   await search.fill('inexistente');
   await managedList.getByText('No encontramos ítems con esa búsqueda. Probá con otro nombre, SKU o código de barras.').waitFor();
-  await page.getByRole('button', { name: 'Limpiar búsqueda' }).click();
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
   check(await search.evaluate(element => element === document.activeElement), 'Managed search focus was lost');
   await page.getByRole('button', { name: 'Abrir categoría Sin categoría' }).click();
   await managedList.getByText('Yerba', { exact: true }).click();

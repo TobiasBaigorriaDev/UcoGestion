@@ -1,0 +1,24 @@
+.usage { display: block; width: 100%; max-width: 6.25rem; height: 5px; margin: .375rem 0 0 auto; border-radius: 3px; overflow: hidden; }
+.usage rect:first-child { fill: var(--color-divider); }
+.usage rect:last-child { fill: #2f8f63; }
+.usage[data-level='high'] rect:last-child { fill: #d9902f; }
+.usage[data-level='full'] rect:last-child { fill: #bf4a40; }
+
+.donut { display: grid; gap: 1.25rem; align-items: center; justify-items: center; }
+.ring { position: relative; width: 9.5rem; }
+.ring svg { display: block; width: 100%; height: auto; }
+.ringTrack, .ringSlice { fill: none; stroke-width: 17; }
+.ringTrack { stroke: var(--color-background); }
+.ring p { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; margin: 0; line-height: 1.35; }
+.ring p strong { font-size: 1.0625rem; }
+.ring p span { color: var(--color-text-secondary); font-size: .8125rem; }
+.donutLegend { display: grid; gap: .5rem; width: 100%; margin: 0; padding: 0; list-style: none; font-size: var(--text-label); }
+.donutLegend li { display: grid; grid-template-columns: .625rem minmax(0, 1fr) auto; gap: .625rem; align-items: center; }
+.donutLegend svg { width: .625rem; height: .625rem; }
+.donutLegend span { overflow-wrap: anywhere; }
+.donutLegend strong { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (min-width: 30rem) {
+  .donut[data-compact='true'] { grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem; }
+  .donut[data-compact='true'] .ring { width: 7rem; }
+}
+@media (forced-colors: active) { .ringSlice, .usage, .donutLegend rect { forced-color-adjust: none; } }

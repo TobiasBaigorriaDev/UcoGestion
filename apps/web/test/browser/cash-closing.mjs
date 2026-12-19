@@ -45,6 +45,7 @@ async page=>{
     results.set(key,result);return route.fulfill({status:201,json:result});
   });
   await page.goto('http://127.0.0.1:4179/apps/web/test/browser/cash-operations.html');
+  await page.getByRole('button',{name:'Cerrar la caja'}).click();
   await page.getByRole('button',{name:'Empezar el cierre'}).click();await page.getByRole('alert').waitFor();
   await page.reload();await page.getByRole('button',{name:'Cancelar el cierre'}).waitFor();
   check(await page.getByRole('textbox',{name:'Efectivo contado'}).count()===0,'Count before final sync');
@@ -55,7 +56,8 @@ async page=>{
   await page.getByRole('button',{name:'Empezar el cierre'}).click();
   loseAbort=true;
   await page.getByRole('button',{name:'Cancelar el cierre'}).click();await page.getByRole('alert').waitFor();
-  await page.reload();await page.getByRole('button',{name:'Empezar el cierre'}).click();
+  await page.reload();await page.getByRole('button',{name:'Cerrar la caja'}).click();
+  await page.getByRole('button',{name:'Empezar el cierre'}).click();
   await page.getByRole('button',{name:'Revisar ventas pendientes'}).click();
   await page.getByRole('textbox',{name:'Efectivo contado'}).fill('8.00');
   await page.getByRole('button',{name:'Confirmar cierre'}).click();await page.getByText('Explicá la diferencia antes de cerrar.').waitFor();
@@ -77,7 +79,7 @@ async page=>{
   await page.screenshot({path:'.impeccable/review/cash-reviewed-mobile.png',fullPage:true});
   await page.context().setOffline(true);await page.getByRole('heading',{name:'Esta pantalla necesita conexión'}).waitFor();
   await page.context().setOffline(false);await page.reload();
-  await page.getByRole('combobox',{name:'Ver turnos'}).selectOption('FINAL');
+  await page.getByRole('button',{name:'Cerrados',exact:true}).click();
   await page.getByRole('region',{name:'Caja cerrada'}).getByText('$ 1,00',{exact:true}).waitFor();
   return {passed:true,scenarios:['real-checkpoint-signature','lost-begin-reload','lost-abort-retry','lost-abort-reload','fresh-attempt-key','final-sync-count','reason','review','keyboard','axe-desktop-mobile','network-return']};
 }

@@ -1,4 +1,4 @@
-import styles from './catalog-inventory-navigation.module.css';
+import { sectionStyles as ui } from '../../components/section/section';
 
 export type CatalogInventoryPage = 'catalog' | 'catalog-items' | 'catalog-categories'
   | 'inventory' | 'inventory-adjustments' | 'inventory-transfers';
@@ -26,7 +26,7 @@ export function CatalogInventoryNavigation({ role, page, singleBranch = false }:
     if (role !== 'OWNER' && role !== 'ADMIN' && destination.page === 'catalog-categories') return false;
     return true;
   });
-  return <nav className={styles.navigation} aria-label="Catálogo e inventario">
+  return <nav className={ui.tabs} aria-label="Catálogo e inventario">
     {visible.map(destination => <a key={destination.page} href={destination.href}
       aria-current={page === destination.page || (page === 'catalog-items' && destination.page === 'catalog') ? 'page' : undefined}>
       {destination.label}

@@ -44,7 +44,7 @@ describe('Inicio por rol', () => {
     expect(loadTrends).toHaveBeenCalledWith('o1', { from: '2026-10-12', to: '2026-10-18', groupBy: 'DAY' });
     expect(await within(sales).findByText(/Subió 25 %/)).toBeDefined();
     expect(within(sales).getByText(/^frente a la semana pasada a esta altura$/)).toBeDefined();
-    const tiles = screen.getByRole('group', { name: 'Resumen del período' });
+    const tiles = screen.getByRole('region', { name: 'Resumen del período' });
     expect(tiles.textContent).toMatch(/Cantidad de ventas22.*Subió 10 %/);
     expect(tiles.textContent).toMatch(/Gastos\$ 200,00.*Bajó 20 %/);
     expect(tiles.textContent).toMatch(/Ventas menos gastos\$ 1\.050,00.*Subió 40 %/);
@@ -103,7 +103,7 @@ describe('Inicio por rol', () => {
       filters.to === weekBefore.to ? Promise.reject(new Error('x')) : Promise.resolve(summary));
     setup({ load, loadTrends: vi.fn().mockRejectedValue(new Error('x')) });
     expect(await screen.findByText(/No pudimos cargar el gráfico/)).toBeDefined();
-    expect(screen.getByRole('group', { name: 'Resumen del período' }).textContent).toMatch(/1\.050,00/);
+    expect(screen.getByRole('region', { name: 'Resumen del período' }).textContent).toMatch(/1\.050,00/);
     expect(screen.queryByText(/Subió|Bajó/)).toBeNull();
   });
 

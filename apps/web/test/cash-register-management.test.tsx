@@ -48,11 +48,13 @@ it('allows OWNER/ADMIN to create, rename, and deactivate cash registers with acc
     />,
   );
 
-  expect(screen.getByRole('heading', { name: 'Cajas de la sucursal' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Cajas registradoras' })).toBeTruthy();
   expect(screen.getByText('Caja Mostrador 1', { selector: 'strong' })).toBeTruthy();
   expect(screen.getByText('Caja Depósito', { selector: 'strong' })).toBeTruthy();
 
   // Create
+  expect(screen.queryByRole('textbox', { name: 'Nombre de la caja nueva' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Nueva caja' }));
   await userEvent.type(screen.getByRole('textbox', { name: 'Nombre de la caja nueva' }), 'Caja Nueva');
   await userEvent.click(screen.getByRole('button', { name: 'Crear caja' }));
   expect(create).toHaveBeenCalledWith('org', 'branch-1', 'Caja Nueva');
@@ -65,9 +67,10 @@ it('allows OWNER/ADMIN to create, rename, and deactivate cash registers with acc
   expect(rename).toHaveBeenCalledWith('org', 'branch-1', 'reg-1', 1, 'Caja Mostrador Principal');
 
   // Deactivate with confirmation
+  await userEvent.click(screen.getByRole('button', { name: 'Más acciones de Caja Mostrador 1' }));
   await userEvent.click(screen.getByRole('button', { name: 'Desactivar Caja Mostrador 1' }));
-  expect(screen.getByText(/¿Confirmás desactivar la caja Caja Mostrador 1\?/i)).toBeTruthy();
-  await userEvent.click(screen.getByRole('button', { name: 'Confirmar desactivación de Caja Mostrador 1' }));
+  expect(screen.getByRole('group', { name: '¿Desactivar Caja Mostrador 1?' })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, desactivar la caja' }));
   expect(deactivate).toHaveBeenCalledWith('org', 'branch-1', 'reg-1', 1);
 
   expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([]);
@@ -85,7 +88,9 @@ it('renders read-only view for CASHIER without mutation controls', async () => {
     />,
   );
 
+  expect(screen.queryByRole('button', { name: 'Nueva caja' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Crear caja' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Más acciones de Caja Mostrador 1' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Renombrar Caja Mostrador 1' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Desactivar Caja Mostrador 1' })).toBeNull();
 });

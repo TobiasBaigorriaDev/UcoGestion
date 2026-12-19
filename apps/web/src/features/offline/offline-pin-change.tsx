@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { sectionStyles as ui } from '../../components/section/section';
 import styles from '../identity/management.module.css';
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiProblemError } from '../../lib/api/client';
@@ -21,7 +22,7 @@ export function OfflinePinChange({ busy, onChange, onCancel }: {
   const [summary, setSummary] = useState<ApiProblemError | null>(null);
   const { register, handleSubmit, reset, setFocus, formState: { errors } } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), shouldFocusError: false });
   useEffect(() => { setFocus('currentPin'); }, [setFocus]);
-  return <form id="offline-pin-change" className={styles.panel} noValidate aria-labelledby="offline-pin-change-heading"
+  return <form id="offline-pin-change" className={`${styles.page} ${ui.card} ${ui.padded} ${ui.formCard}`} noValidate aria-labelledby="offline-pin-change-heading"
     onChangeCapture={() => setSummary(null)} onSubmit={handleSubmit(async ({ currentPin, newPin }) => {
       setSummary(null); try { await onChange(currentPin, newPin); } finally { reset(); }
     }, invalid => setSummary(new ApiProblemError({ status: 400, code: 'OFFLINE_PIN_INVALID', message: 'Revisá los campos para cambiar tu PIN.',
@@ -30,7 +31,7 @@ export function OfflinePinChange({ busy, onChange, onCancel }: {
     <ErrorSummary error={summary} fieldIds={{ currentPin: 'offline-change-currentPin', newPin: 'offline-change-newPin', confirmation: 'offline-change-confirmation' }}
       fieldLabels={{ currentPin: 'PIN actual', newPin: 'Nuevo PIN', confirmation: 'Confirmar nuevo PIN' }} />
     <p>El cambio se aplica a tu usuario en este equipo. Conserva tus datos y operaciones pendientes, incluso sin conexión.</p>
-    <div className={styles.fields}>
+    <div className={`${styles.fields} ${styles.itemCreateFields}`}>
       {(['currentPin', 'newPin', 'confirmation'] as const).map(field => <div key={field}>
         <label htmlFor={`offline-change-${field}`}>{field === 'currentPin' ? 'PIN actual' : field === 'newPin' ? 'Nuevo PIN' : 'Confirmar nuevo PIN'}</label>
         <input id={`offline-change-${field}`} type="password" autoComplete={field === 'currentPin' ? 'current-password' : 'new-password'}

@@ -4,13 +4,16 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { subtractMoney, sumMoney } from '@uconext/shared';
 
 import { ErrorSummary } from '../../components/error-summary';
 import { ApiClient, ApiProblemError } from '../../lib/api/client';
 import styles from '../identity/management.module.css';
 import { CustomerAccountPanel } from './customer-account-panel';
-import { formatAccountAmount } from './customer-account-api';
 import { EntityAction } from '../../components/entity-action';
+import { Choices, CreateButton, InitialsAvatar, Metrics, PageHeader, Pill, RowMenu, SearchField, sectionStyles as ui } from '../../components/section/section';
+import { UsageBar, usagePercent } from '../../components/section/usage-bar';
+import { formatMoney } from '../../lib/format';
 
 export interface ManagedCustomer {
   readonly id: string;
@@ -175,6 +178,16 @@ export function explainCustomerError(cause: unknown): ApiProblemError {
   return new ApiProblemError({ status: 0, code: 'REQUEST_FAILED', message: 'No pudimos completar la operación. Intentá nuevamente.' });
 }
 
+type Filter = 'ACTIVE' | 'DEBT' | 'CLEAR' | 'INACTIVE';
+const hasDebt = (customer: ManagedCustomer) => customer.balance !== undefined && !/^(-|0\.00$)/.test(customer.balance);
+const filters: Record<Filter, (customer: ManagedCustomer) => boolean> = {
+  ACTIVE: customer => customer.status === 'ACTIVE',
+  DEBT: hasDebt,
+  CLEAR: customer => customer.status === 'ACTIVE' && !hasDebt(customer),
+  INACTIVE: customer => customer.status === 'INACTIVE',
+};
+const normalize = (text: string) => text.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+
 export function CustomerManagement({
   organizationId,
   branchId,
@@ -199,12 +212,12 @@ export function CustomerManagement({
   const [error, setError] = useState<ApiProblemError | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [filterText, setFilterText] = useState('');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter | null>('ACTIVE');
 
-  const canCreate = role === 'OWNER' || role === 'ADMIN' || role === 'CASHIER';
-  const canEdit = role === 'OWNER' || role === 'ADMIN' || role === 'CASHIER';
-  const canManageStatus = role === 'OWNER' || role === 'ADMIN';
-  const canDelete = role === 'OWNER' || role === 'ADMIN';
+  const canCreate = role !== 'EMPLOYEE';
+  const canManage = role === 'OWNER' || role === 'ADMIN';
+  const [creating, setCreating] = useState(canCreate && customers.length === 0);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -216,14 +229,9 @@ export function CustomerManagement({
     setMessage('');
     setBusy(true);
     try {
-      await onCreate(organizationId, {
-        name: values.name.trim(),
-        taxId: values.taxId.trim() || null,
-        contact: values.contact.trim() || null,
-        address: values.address.trim() || null,
-        notes: values.notes.trim() || null,
-      });
+      await onCreate(organizationId, customerInput(values));
       form.reset();
+      setCreating(false);
       setMessage('Cliente creado con éxito.');
       onReload();
     } catch (cause) {
@@ -233,32 +241,29 @@ export function CustomerManagement({
     }
   }
 
-  const filteredCustomers = customers.filter((c) =>
-    c.name.toLowerCase().includes(filterText.toLowerCase()) ||
-    (c.taxId && c.taxId.toLowerCase().includes(filterText.toLowerCase())),
-  );
+  // Balances are absent when the API does not share them with this role.
+  const currency = customers.find(customer => customer.currency)?.currency;
+  const showAccounts = customers.some(customer => customer.balance !== undefined) && currency !== undefined;
+  const needle = normalize(query);
+  const visible = customers.filter(customer => (!filter || filters[filter](customer))
+    && [customer.name, customer.taxId].some(value => value !== null && normalize(value).includes(needle)));
 
   return (
-    <section className={styles.page} aria-labelledby="customers-heading">
-      <header className={styles.heading}>
-        <h1 id="customers-heading">Clientes</h1>
-        <p>Tus clientes, sus datos y lo que te deben de fiado.</p>
-      </header>
+    <section className={ui.page} aria-labelledby="customers-heading">
+      <PageHeader id="customers-heading" title="Clientes">
+        {canCreate ? <CreateButton label="Nuevo cliente" open={creating} controls="customer-create"
+          onClick={() => setCreating(!creating)} /> : null}
+      </PageHeader>
       <ErrorSummary error={error} />
-      {message ? <p role="status">{message}</p> : null}
+      {message ? <p role="status" className={ui.status}>{message}</p> : null}
 
-      {canCreate ? (
-        <details className={`${styles.panel} ${styles.createPanel}`} open={customers.length === 0 || undefined}>
-        <summary>Nuevo cliente</summary>
-        <form onSubmit={form.handleSubmit(submitCreate)} noValidate>
+      {creating ? <section id="customer-create" className={`${ui.card} ${ui.padded}`} aria-labelledby="customer-create-heading">
+        <h2 id="customer-create-heading">Datos del cliente nuevo</h2>
+        <form className={styles.page} onSubmit={form.handleSubmit(submitCreate)} noValidate>
           <div className={styles.fields}>
             <div>
               <label htmlFor="customer-new-name">Nombre del cliente nuevo</label>
-              <input
-                id="customer-new-name"
-                aria-invalid={!!form.formState.errors.name}
-                {...form.register('name')}
-              />
+              <input id="customer-new-name" aria-invalid={!!form.formState.errors.name} {...form.register('name')} />
               {form.formState.errors.name ? <p role="alert">{form.formState.errors.name.message}</p> : null}
             </div>
             <div>
@@ -279,101 +284,167 @@ export function CustomerManagement({
             </div>
           </div>
           <button type="submit" disabled={busy}>{busy ? 'Creando…' : 'Crear cliente'}</button>
-        </form></details>
-      ) : null}
+        </form>
+      </section> : null}
 
-      <section className={styles.panel} aria-labelledby="customers-list-heading">
-        <h2 id="customers-list-heading">Listado de clientes</h2>
-        <div className={styles.fields}>
-          <div>
-            <label htmlFor="customer-filter">Buscar clientes</label>
-            <input
-              id="customer-filter"
-              type="search"
-              placeholder="Filtrar por nombre o identificación…"
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-            />
-          </div>
+      <Metrics strip label="Resumen de clientes" items={[
+        ...(showAccounts ? [
+          { label: 'Total por cobrar', tone: 'primary' as const, value: formatMoney(sumMoney(customers.map(customer => customer.balance ?? '0.00')), currency) },
+          { label: 'Clientes con deuda', value: customers.filter(hasDebt).length }] : []),
+        { label: 'Clientes activos', value: customers.filter(filters.ACTIVE).length }]} />
+
+      <section className={ui.tableCard} aria-label="Listado de clientes">
+        <div className={ui.toolbar}>
+          <SearchField id="customer-filter" label="Buscar clientes" placeholder="Buscar por nombre o identificación"
+            value={query} onChange={setQuery} />
+          <span className={ui.spacer} />
+          <Choices label="Filtrar clientes" value={filter} onChange={setFilter} options={[
+            { value: 'ACTIVE', label: 'Activos' },
+            ...(showAccounts ? [{ value: 'DEBT' as const, label: 'Con deuda' }, { value: 'CLEAR' as const, label: 'Al día' }] : []),
+            { value: 'INACTIVE', label: 'Inactivos' }]} />
         </div>
-
-        {filteredCustomers.length === 0 ? (
-          <p>No se encontraron clientes.</p>
-        ) : (
-          <ul className={styles.rows}>
-            {filteredCustomers.map((customer) => (
-              <li className={styles.row} key={customer.id}>
-                <div>
-                  <strong>{customer.name}</strong>
-                  <span>
-                    {customer.status === 'ACTIVE' ? 'Activo' : 'Inactivo'}
-                    {customer.taxId ? ` · CUIT: ${customer.taxId}` : ''}
-                    {customer.contact ? ` · Contacto: ${customer.contact}` : ''}
-                  </span>
-                  {customer.address ? <span>Dirección: {customer.address}</span> : null}
-                  {customer.balance !== undefined && customer.currency ? <span><strong>Deuda: {formatAccountAmount(customer.balance, customer.currency)}</strong>
-                    {customer.creditLimit !== undefined ? ` · Tope: ${formatAccountAmount(customer.creditLimit, customer.currency)}` : ''}</span> : null}
-                </div>
-                {branchId && canCreate ? <CustomerAccountDisclosure key={`${organizationId}:${branchId}:${role}:${customer.id}`}
-                  organizationId={organizationId} branchId={branchId} customer={customer} role={role} onReload={onReload} /> : null}
-                <CustomerItemEditor
-                  organizationId={organizationId}
-                  customer={customer}
-                  canEdit={canEdit}
-                  canManageStatus={canManageStatus}
-                  canDelete={canDelete}
-                  onReload={onReload}
-                  onEdit={onEdit}
-                  onChangeStatus={onChangeStatus}
-                  onDelete={onDelete}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        {visible.length === 0 ? <div className={ui.empty}>
+          <p>{customers.length === 0 ? 'Todavía no cargaste clientes.' : 'No se encontraron clientes con estos filtros.'}</p>
+          {customers.length > 0 && (query || filter) ? <button type="button" className={ui.secondary}
+            onClick={() => { setQuery(''); setFilter(null); }}>Ver todos los clientes</button> : null}
+        </div> : <table className={ui.table}>
+          <caption>Clientes</caption>
+          <thead><tr>
+            <th scope="col">Cliente</th>
+            {showAccounts ? <><th scope="col" className={ui.number}>Deuda</th><th scope="col" className={ui.number}>Tope de fiado</th>
+              <th scope="col" className={ui.number}>Disponible</th></> : null}
+            {canCreate ? <th scope="col" className={ui.number}>Cuenta</th> : null}
+          </tr></thead>
+          <tbody>{visible.map(customer => <CustomerRow key={customer.id} organizationId={organizationId} branchId={branchId}
+            role={role} customer={customer} showAccounts={showAccounts} canEdit={canCreate} canManage={canManage}
+            onReload={onReload} onEdit={onEdit} onChangeStatus={onChangeStatus} onDelete={onDelete} />)}</tbody>
+        </table>}
+        <div className={ui.footer}><p role="status">{visible.length} {visible.length === 1 ? 'cliente' : 'clientes'}</p></div>
       </section>
     </section>
   );
 }
 
-function CustomerAccountDisclosure({ organizationId, branchId, customer, role, onReload }: {
-  organizationId: string; branchId: string; customer: ManagedCustomer; role: Role; onReload: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const regionId = `account-${customer.id}`;
-  return <div><button type="button" aria-expanded={open} aria-controls={regionId} onClick={() => setOpen(!open)}>
-    <EntityAction label={open ? 'Ocultar fiado' : 'Ver fiado'} name={`de ${customer.name}`} /></button>
-    {open ? <div id={regionId}><CustomerAccountPanel organizationId={organizationId} branchId={branchId}
-      customerId={customer.id} customerName={customer.name} role={role} onReload={onReload} /></div> : null}
-  </div>;
+function customerInput(values: FormValues) {
+  return {
+    name: values.name.trim(),
+    taxId: values.taxId.trim() || null,
+    contact: values.contact.trim() || null,
+    address: values.address.trim() || null,
+    notes: values.notes.trim() || null,
+  };
 }
 
-function CustomerItemEditor({
+function AccountCells({ customer }: { customer: ManagedCustomer }) {
+  const { balance, creditLimit, currency } = customer;
+  const available = balance !== undefined && creditLimit !== undefined ? subtractMoney(creditLimit, balance) : undefined;
+  const exhausted = available !== undefined && /^(-|0\.00$)/.test(available);
+  return <>
+    <td data-label="Deuda" className={ui.number}>{balance === undefined ? '—' : hasDebt(customer)
+      ? <span className={ui.strong}>{formatMoney(balance, currency)}</span> : <span className={ui.positive}>Al día</span>}</td>
+    <td data-label="Tope de fiado" className={ui.number}>{creditLimit === undefined ? '—' : formatMoney(creditLimit, currency)}</td>
+    <td data-label="Disponible" className={ui.number}>{available === undefined || balance === undefined || creditLimit === undefined ? '—' : <span>
+      {exhausted ? <span className={hasDebt(customer) ? ui.negative : undefined}>Sin cupo</span> : formatMoney(available, currency)}
+      {creditLimit === '0.00' && !hasDebt(customer) ? null : <UsageBar percent={usagePercent(balance, creditLimit)} />}
+    </span>}</td>
+  </>;
+}
+
+function CustomerRow({
   organizationId,
+  branchId,
+  role,
   customer,
+  showAccounts,
   canEdit,
-  canManageStatus,
-  canDelete,
+  canManage,
   onReload,
   onEdit,
   onChangeStatus,
   onDelete,
 }: {
   organizationId: string;
+  branchId: string | undefined;
+  role: Role;
   customer: ManagedCustomer;
+  showAccounts: boolean;
   canEdit: boolean;
-  canManageStatus: boolean;
-  canDelete: boolean;
+  canManage: boolean;
   onReload: () => void;
   onEdit: typeof editCustomer;
   onChangeStatus: typeof changeCustomerStatus;
   onDelete: typeof deleteCustomer;
 }) {
-  const [mode, setMode] = useState<'closed' | 'edit' | 'delete'>('closed');
+  const [mode, setMode] = useState<'closed' | 'account' | 'edit' | 'delete'>('closed');
   const [error, setError] = useState<ApiProblemError | null>(null);
   const [busy, setBusy] = useState(false);
+  const regionId = `customer-panel-${customer.id}`;
+  const details = [customer.taxId, customer.contact, customer.address].filter(Boolean).join(' · ');
 
-  const editForm = useForm<FormValues>({
+  async function run(operation: () => Promise<unknown>) {
+    setError(null);
+    setBusy(true);
+    try {
+      await operation();
+      setMode('closed');
+      onReload();
+    } catch (cause) {
+      setError(explainCustomerError(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const open = (next: typeof mode) => { setError(null); setMode(next); };
+
+  return <>
+    <tr data-muted={customer.status === 'INACTIVE'}>
+      <th scope="row"><span className={ui.identity}><InitialsAvatar name={customer.name} /><span>
+        <strong>{customer.name}</strong>{customer.status === 'INACTIVE' ? <> <Pill>Inactivo</Pill></> : null}
+        {details ? <span className={ui.sub}>{details}</span> : null}
+      </span></span></th>
+      {showAccounts ? <AccountCells customer={customer} /> : null}
+      {canEdit ? <td className={ui.actions}><div>
+        {branchId ? <button type="button" className={ui.secondary} aria-expanded={mode === 'account'} aria-controls={regionId}
+          onClick={() => open(mode === 'account' ? 'closed' : 'account')}>
+          <EntityAction label={mode === 'account' ? 'Ocultar fiado' : 'Ver fiado'} name={`de ${customer.name}`} /></button> : null}
+        <RowMenu label={`Más acciones de ${customer.name}`}>
+          <button type="button" onClick={() => open('edit')}><EntityAction label="Editar" name={customer.name} /></button>
+          {canManage ? <>
+            <button type="button" disabled={busy} onClick={() => void run(() => onChangeStatus(organizationId, customer.id, customer.version,
+              customer.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'))}>
+              <EntityAction label={customer.status === 'ACTIVE' ? 'Desactivar' : 'Activar'} name={customer.name} /></button>
+            <button type="button" data-danger="true" onClick={() => open('delete')}><EntityAction label="Eliminar" name={customer.name} /></button>
+          </> : null}
+        </RowMenu>
+      </div></td> : null}
+    </tr>
+    {mode !== 'closed' || error ? <tr className={ui.expanded}><td colSpan={1 + (showAccounts ? 3 : 0) + (canEdit ? 1 : 0)}>
+      <div id={regionId} className={styles.page}>
+        <ErrorSummary error={error} />
+        {mode === 'account' && branchId ? <CustomerAccountPanel key={`${organizationId}:${branchId}:${role}:${customer.id}`}
+          organizationId={organizationId} branchId={branchId} customerId={customer.id} customerName={customer.name}
+          role={role} onReload={onReload} /> : null}
+        {mode === 'edit' ? <CustomerEditForm customer={customer} busy={busy} onCancel={() => open('closed')}
+          onSave={values => run(() => onEdit(organizationId, customer.id, customer.version, customerInput(values)))} /> : null}
+        {mode === 'delete' ? <div role="region" aria-label={`Confirmar eliminación de ${customer.name}`}>
+          <p>¿Confirmás eliminar definitivamente {customer.name}?</p>
+          <p>Solo se puede eliminar si no posee historial comercial previo. En caso contrario, se debe desactivar.</p>
+          <div className={styles.actions}>
+            <button type="button" onClick={() => void run(() => onDelete(organizationId, customer.id, customer.version))} disabled={busy}>
+              <EntityAction label="Confirmar eliminación" name={`de ${customer.name}`} />
+            </button>
+            <button type="button" onClick={() => open('closed')} disabled={busy}>Cancelar</button>
+          </div>
+        </div> : null}
+      </div>
+    </td></tr> : null}
+  </>;
+}
+
+function CustomerEditForm({ customer, busy, onSave, onCancel }: {
+  customer: ManagedCustomer; busy: boolean; onSave: (values: FormValues) => Promise<void>; onCancel: () => void;
+}) {
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: customer.name,
@@ -383,123 +454,33 @@ function CustomerItemEditor({
       notes: customer.notes ?? '',
     },
   });
-
-  async function saveEdit(values: FormValues) {
-    setError(null);
-    setBusy(true);
-    try {
-      await onEdit(organizationId, customer.id, customer.version, {
-        name: values.name.trim(),
-        taxId: values.taxId.trim() || null,
-        contact: values.contact.trim() || null,
-        address: values.address.trim() || null,
-        notes: values.notes.trim() || null,
-      });
-      setMode('closed');
-      onReload();
-    } catch (cause) {
-      setError(explainCustomerError(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function toggleStatus() {
-    setError(null);
-    setBusy(true);
-    const nextStatus = customer.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    try {
-      await onChangeStatus(organizationId, customer.id, customer.version, nextStatus);
-      onReload();
-    } catch (cause) {
-      setError(explainCustomerError(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function confirmDelete() {
-    setError(null);
-    setBusy(true);
-    try {
-      await onDelete(organizationId, customer.id, customer.version);
-      setMode('closed');
-      onReload();
-    } catch (cause) {
-      setError(explainCustomerError(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div>
-      <ErrorSummary error={error} />
-      <div className={styles.actions}>
-        {canEdit ? (
-          <button type="button" onClick={() => setMode(mode === 'edit' ? 'closed' : 'edit')}>
-            <EntityAction label="Editar" name={customer.name} />
-          </button>
-        ) : null}
-        {canManageStatus ? (
-          <button type="button" onClick={() => void toggleStatus()} disabled={busy}>
-            <EntityAction label={customer.status === 'ACTIVE' ? 'Desactivar' : 'Activar'} name={customer.name} />
-          </button>
-        ) : null}
-        {canDelete ? (
-          <button type="button" onClick={() => setMode(mode === 'delete' ? 'closed' : 'delete')}>
-            <EntityAction label="Eliminar" name={customer.name} />
-          </button>
-        ) : null}
+  return <form className={styles.page} onSubmit={form.handleSubmit(onSave)} noValidate>
+    <div className={styles.fields}>
+      <div>
+        <label htmlFor={`customer-edit-name-${customer.id}`}>Nombre de {customer.name}</label>
+        <input id={`customer-edit-name-${customer.id}`} aria-invalid={!!form.formState.errors.name} {...form.register('name')} />
+        {form.formState.errors.name ? <p role="alert">Ingresá un nombre válido.</p> : null}
       </div>
-
-      {mode === 'edit' ? (
-        <form onSubmit={editForm.handleSubmit(saveEdit)} noValidate>
-          <div className={styles.fields}>
-            <div>
-              <label htmlFor={`customer-edit-name-${customer.id}`}>Nombre de {customer.name}</label>
-              <input
-                id={`customer-edit-name-${customer.id}`}
-                aria-invalid={!!editForm.formState.errors.name}
-                {...editForm.register('name')}
-              />
-              {editForm.formState.errors.name ? <p role="alert">Ingresá un nombre válido.</p> : null}
-            </div>
-            <div>
-              <label htmlFor={`customer-edit-taxid-${customer.id}`}>CUIT/Identificación tributaria</label>
-              <input id={`customer-edit-taxid-${customer.id}`} {...editForm.register('taxId')} />
-            </div>
-            <div>
-              <label htmlFor={`customer-edit-contact-${customer.id}`}>Contacto</label>
-              <input id={`customer-edit-contact-${customer.id}`} {...editForm.register('contact')} />
-            </div>
-            <div>
-              <label htmlFor={`customer-edit-address-${customer.id}`}>Dirección</label>
-              <input id={`customer-edit-address-${customer.id}`} {...editForm.register('address')} />
-            </div>
-            <div>
-              <label htmlFor={`customer-edit-notes-${customer.id}`}>Notas internas</label>
-              <input id={`customer-edit-notes-${customer.id}`} {...editForm.register('notes')} />
-            </div>
-          </div>
-          <button type="submit" disabled={busy}><EntityAction label="Guardar cambios" name={`de ${customer.name}`} /></button>
-        </form>
-      ) : null}
-
-      {mode === 'delete' ? (
-        <div role="region" aria-label={`Confirmar eliminación de ${customer.name}`}>
-          <p>¿Confirmás eliminar definitivamente {customer.name}?</p>
-          <p>Solo se puede eliminar si no posee historial comercial previo. En caso contrario, se debe desactivar.</p>
-          <div className={styles.actions}>
-            <button type="button" onClick={() => void confirmDelete()} disabled={busy}>
-              <EntityAction label="Confirmar eliminación" name={`de ${customer.name}`} />
-            </button>
-            <button type="button" onClick={() => setMode('closed')} disabled={busy}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <div>
+        <label htmlFor={`customer-edit-taxid-${customer.id}`}>CUIT/Identificación tributaria</label>
+        <input id={`customer-edit-taxid-${customer.id}`} {...form.register('taxId')} />
+      </div>
+      <div>
+        <label htmlFor={`customer-edit-contact-${customer.id}`}>Contacto</label>
+        <input id={`customer-edit-contact-${customer.id}`} {...form.register('contact')} />
+      </div>
+      <div>
+        <label htmlFor={`customer-edit-address-${customer.id}`}>Dirección</label>
+        <input id={`customer-edit-address-${customer.id}`} {...form.register('address')} />
+      </div>
+      <div>
+        <label htmlFor={`customer-edit-notes-${customer.id}`}>Notas internas</label>
+        <input id={`customer-edit-notes-${customer.id}`} {...form.register('notes')} />
+      </div>
     </div>
-  );
+    <div className={styles.actions}>
+      <button type="submit" disabled={busy}><EntityAction label="Guardar cambios" name={`de ${customer.name}`} /></button>
+      <button type="button" disabled={busy} onClick={onCancel}>Cancelar</button>
+    </div>
+  </form>;
 }

@@ -16,6 +16,7 @@ it('groups the consultation catalog using category associations and includes unc
     { ...data.items[0]!, categoryId: '2' },
     { ...data.items[0]!, id: 'bag', name: 'Bolsa', categoryId: null },
   ] }} loadHistory={vi.fn()} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Filtros' }));
   await userEvent.click(screen.getByRole('checkbox', { name: 'Agrupar por categorías' }));
   expect(screen.queryByText('Yerba')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Abrir categoría Almacén' }));
@@ -31,8 +32,9 @@ it.each(['CASHIER', 'EMPLOYEE'] as const)('orders products in the consultation v
   const { container } = render(<CatalogReadView role={role} data={{ ...data, items: [data.items[0]!,
     { ...data.items[0]!, id: 'coffee', name: 'Café', price: '9.50' },
   ] }} loadHistory={vi.fn()} />);
+  await user.click(screen.getByRole('button', { name: 'Filtros' }));
   await user.selectOptions(screen.getByRole('combobox', { name: 'Ordenar productos' }), 'price-desc');
-  expect(Array.from(container.querySelectorAll('summary > strong')).map(element => element.textContent)).toEqual(['Yerba', 'Café']);
+  expect(Array.from(container.querySelectorAll('tbody th > strong')).map(element => element.textContent)).toEqual(['Yerba', 'Café']);
 });
 
 it.each(['OWNER', 'ADMIN'] as const)('offers visible management actions for %s', (role) => {
@@ -67,7 +69,7 @@ it('searches by name, SKU and barcode and recovers after no matches', async () =
   await user.clear(search);
   await user.type(search, 'inexistente');
   expect(screen.getByText('No encontramos ítems con esa búsqueda. Probá con otro nombre, SKU o código de barras.')).toBeTruthy();
-  await user.click(screen.getByRole('button', { name: 'Limpiar búsqueda' }));
+  await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
   expect(screen.getByText('Café molido')).toBeTruthy();
   expect(screen.getByText('Yerba')).toBeTruthy();
   expect(document.activeElement).toBe(search);
@@ -79,8 +81,8 @@ it('shows active catalog prices and categories without edit controls', async () 
     loadHistory={vi.fn()} />);
   expect(screen.getByText('Yerba')).toBeTruthy();
   expect(screen.getByText('$ 123,00')).toBeTruthy();
-  expect(screen.getByText('2 unidades')).toBeTruthy();
-  expect(screen.getByText('Stock bajo')).toBeTruthy();
+  expect(screen.getByText('2 u.')).toBeTruthy();
+  expect(within(screen.getByRole('row', { name: /Yerba/ })).getByText('Stock bajo')).toBeTruthy();
   expect(screen.getByText('Almacén')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /editar|borrar|desactivar/i })).toBeNull();
   expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([]);

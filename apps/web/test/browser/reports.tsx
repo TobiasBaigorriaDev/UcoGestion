@@ -16,7 +16,11 @@ createRoot(root).render(<QueryClientProvider client={new QueryClient()}>
           openedAt: `${filters.from ?? '2026-10-12'}T10:00:00-03:00`,
           status: index === 3 ? 'CANCELLED' : 'CONFIRMED', total: '45000.00', amount: '45000.00',
           categoryId: ['light', 'rent', 'water'][index % 3], categoryName: ['Luz', 'Alquiler', 'Agua'][index % 3],
+          paymentMethods: [['CASH'], ['TRANSFER'], ['QR', 'CASH'], []][index % 4], method: 'CASH', concept: 'Pago mensual',
           currencyCode: 'ARS', name: 'Yerba mate', quantity: index === 1 ? '1.235' : index === 2 ? '0.500' : '24.000', minimum: '5.000', lowStock: false,
-          itemName: 'Yerba mate', delta: index % 2 === 0 ? '2.000' : '-2.000', effectKind: ['INCREASE', 'DECREASE', 'TRANSFER_IN', 'TRANSFER_OUT'][index % 4], expectedCash: '45000.00', difference: '0.00' })) })} />
+          itemName: 'Yerba mate', delta: index % 2 === 0 ? '2.000' : '-2.000', effectKind: ['INCREASE', 'DECREASE', 'TRANSFER_IN', 'TRANSFER_OUT'][index % 4], expectedCash: '45000.00', difference: '0.00' })) })}
+      loadSummary={async () => ({ role: 'OWNER', branchIds: ['b1'], sales: { net: '315000.00', count: 7, averageTicket: '45000.00' },
+        expenses: { net: '0.00' }, purchases: { net: '0.00' }, operatingResult: { amount: '315000.00', label: '' }, topItems: [], lowStock: [], cashSessions: [], cashSummary: [],
+        paymentMethods: [{ method: 'TRANSFER', total: '135000.00' }, { method: 'CASH', total: '100000.00' }, { method: 'QR', total: '80000.00' }] })} />
   </main>
 </QueryClientProvider>);

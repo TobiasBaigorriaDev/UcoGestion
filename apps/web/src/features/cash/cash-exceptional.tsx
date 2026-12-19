@@ -52,7 +52,7 @@ export function CashExceptional({organizationId,branchId,actorUserId,role,sessio
   const manager=role==='OWNER' || role==='ADMIN';
   const final=session.status==='CLOSED_WITH_UNRECOVERED_DEVICE';
   const partition=`${organizationId}:${actorUserId}:${session.id}`;
-  if(final)return <section className={styles.rows} aria-label="Cierre excepcional y datos tardíos"><h2>Cierre especial: se perdió el equipo de la caja</h2>
+  if(final)return <section aria-label="Cierre excepcional y datos tardíos"><h2>Cierre especial: se perdió el equipo de la caja</h2>
     <p>Puede haber ventas de ese equipo que nunca llegaron. El cierre queda marcado así para siempre, aunque se revise.</p>
     <p>Dispositivo asociado: {session.deviceId}</p>
     {session.exceptionalClosure?<><p>Esperado conocido del snapshot original: {formatMoney(session.exceptionalClosure.expectedCashKnown, session.currencyCode)}</p>
@@ -71,14 +71,14 @@ export function CashExceptional({organizationId,branchId,actorUserId,role,sessio
     {session.lateData?<CashLateReview key={session.lateData.throughOperationId} session={session} manager={manager} partition={partition}
       onCommand={onCommand} onReload={onReload}/>:<p>No se recibieron datos tardíos.</p>}
   </section>;
-  if(session.deviceStatus==='UNRECOVERABLE' && ['OPEN','CLOSING','CONFLICTED'].includes(session.status))return <section className={styles.rows} aria-label="Cierre excepcional">
+  if(session.deviceStatus==='UNRECOVERABLE' && ['OPEN','CLOSING','CONFLICTED'].includes(session.status))return <section aria-label="Cierre excepcional">
     <h2>Se perdió el equipo de esta caja</h2><p>No se puede cerrar de la forma habitual, porque pueden faltar ventas de ese equipo.</p>
     <p>Esperado conocido ahora: {formatMoney(session.expectedCash, session.currencyCode)}. La caja quedará disponible tras el cierre, conservando la incertidumbre histórica.</p>
     {manager?<ExceptionalClose key={session.id} session={session} partition={partition} onCommand={onCommand} onReload={onReload}/>
       :<p>Solo el dueño o un administrador de esta sucursal puede confirmar este cierre.</p>}
   </section>;
   if(session.status!=='CONFLICTED')return null;
-  return <section className={styles.rows} aria-label="Conciliación de sesión en conflicto"><h2>Turno con conflicto</h2>
+  return <section aria-label="Conciliación de sesión en conflicto"><h2>Turno con conflicto</h2>
     <p>Esta caja tuvo dos turnos abiertos a la vez, por ejemplo uno con conexión y otro sin conexión. No se cierra de la forma habitual: se concilia dejando cada turno con sus ventas, sin ajustes automáticos.</p>
     {manager && localDeviceId===session.deviceId?<CashReconciliation key={session.id} session={session} partition={partition} onPrepare={onPrepare}
       onRead={onRead} onCommand={onCommand} onFinish={onFinish} onReload={onReload}/>

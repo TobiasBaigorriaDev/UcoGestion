@@ -40,7 +40,7 @@ describe('D08 readable audit', () => {
       .toContain('dueno@uco-demo.test'));
     await userEvent.selectOptions(screen.getByLabelText('Qué pasó'), 'sale.cancelled');
     await userEvent.selectOptions(screen.getByLabelText('Persona'), 'u1');
-    await userEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
+    expect(screen.queryByRole('button', { name: 'Aplicar filtros' })).toBeNull();
     await waitFor(() => expect(load).toHaveBeenLastCalledWith('o1', expect.objectContaining({ action: 'sale.cancelled', actorUserId: 'u1' })));
     expect(screen.queryByLabelText('ID de usuario actor')).toBeNull();
   });

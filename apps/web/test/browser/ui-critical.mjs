@@ -136,11 +136,12 @@ async page => {
         }
         if (route === '/workspace/reports' || route === '/workspace/audit') {
           check(await page.getByRole('table').count() === 1, 'Missing semantic table');
-          check(await page.getByRole('columnheader').count() === 5, 'Mobile headers disappeared from accessible tree');
+          const columns = await page.getByRole('columnheader').count();
+          check(columns === (route === '/workspace/reports' && !singleBranch ? 6 : 5), 'Mobile headers disappeared from accessible tree');
           const cells = await page.locator('tbody td').evaluateAll(cells => cells.map(cell => ({
             label: cell.getAttribute('data-label'), before: getComputedStyle(cell, '::before').content,
             display: getComputedStyle(cell).display, text: cell.textContent })));
-          check(cells.length === 5 && cells.every(cell => cell.label && cell.text), 'Cards lost labels or values');
+          check(cells.length === columns && cells.every(cell => cell.label && cell.text), 'Cards lost labels or values');
           if (width === 390) {
             check(await page.locator('tbody tr').evaluate(row => getComputedStyle(row).display === 'grid'), 'Mobile row is not a card');
             check(cells.every(cell => cell.display === 'flex' && cell.before === `"${cell.label}"`), 'Mobile cell label differs from column header');
@@ -154,12 +155,12 @@ async page => {
       }
     }
     if (route === '/workspace/catalog') {
-      check(await page.getByRole('heading', { name: 'Productos', exact: true }).count() === 1, 'Product workspace missing');
-      await page.getByText(/Disponible en Centro:/).waitFor();
-      const stockWarning = page.getByText('Stock bajo', { exact: true });
+      check(await page.getByRole('heading', { name: 'Inventario', exact: true }).count() === 1, 'Product workspace missing');
+      const productRow = page.locator('tbody tr').filter({ hasText: 'Manzanas' });
+      const stockWarning = productRow.getByText('Stock bajo', { exact: true });
+      await stockWarning.waitFor();
       check(await stockWarning.count() === 1 && await stockWarning.isVisible(), 'Branch stock alert missing from products');
-      check(await page.getByRole('button', { name: 'Editar Manzanas' }).count() === 0, 'Product details start open');
-      await page.getByText('Manzanas', { exact: true }).click();
+      check(await page.getByRole('textbox', { name: 'Nombre de Manzanas' }).count() === 0, 'Product details start open');
       await page.getByRole('button', { name: 'Editar Manzanas' }).waitFor();
       check(await page.getByRole('button', { name: 'Cambiar precio de Manzanas' }).count() === 0, 'Price action outside editor');
       await page.getByRole('button', { name: 'Editar Manzanas' }).click();
@@ -167,7 +168,7 @@ async page => {
       check(await page.getByText('Eliminar Manzanas', { exact: true }).count() === 1, 'Product deletion missing');
       await page.getByRole('textbox', { name: 'Nombre de Manzanas' }).waitFor();
       results.push(await scan(route, 390, 'edit-open'));
-      await page.getByRole('button', { name: 'Nuevo producto o servicio' }).click();
+      await page.getByRole('button', { name: 'Nuevo producto', exact: true }).click();
       await page.getByRole('textbox', { name: 'Nombre del ítem nuevo' }).waitFor();
       results.push(await scan(route, 390, 'create-open'));
     }

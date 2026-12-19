@@ -21,9 +21,9 @@ it('T218B loads another authorized page and the final-session view without keepi
   render(<RemoteProvider><CashWorkspace organizationId={org} branchId={branch} role="OWNER"/></RemoteProvider>);
   await screen.findByRole('heading',{name:'Primera'});
   await userEvent.click(screen.getByRole('button',{name:'Cargar más turnos'}));
-  await screen.findByRole('option',{name:'Segunda · Abierto'});
-  await userEvent.selectOptions(screen.getByRole('combobox',{name:'Ver turnos'}),'FINAL');
+  await screen.findByRole('button',{name:'Segunda'});
+  await userEvent.click(screen.getByRole('button',{name:'Cerrados'}));
   await screen.findByRole('heading',{name:'Histórica'});
-  expect(screen.queryByRole('option',{name:'Primera · Abierto'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Primera'})).toBeNull();
   expect(screen.getByText('Diferencia').nextElementSibling?.textContent).toBe('$ 0,00');
 });

@@ -1240,3 +1240,48 @@ Alcance: presentación. No cambia RF, contratos API, permisos ni migraciones.
 - **Comparación:** segunda lectura de `/dashboard` para el período anterior, cortada en el mismo tiempo transcurrido. Sin una base positiva no se muestra porcentaje. Si falla la comparación o el gráfico, los números siguen visibles.
 - **Período inicial:** la semana para OWNER y ADMIN, el día para CASHIER.
 - **Roles [RF-144, RF-145]:** CASHIER ve sus ventas y sus turnos; EMPLOYEE no consulta ventas.
+
+## 29. D11 — Rediseño de cinco secciones (solicitud explícita 2026-12-18)
+
+Origen: cinco capturas de referencia del usuario para Clientes, Gastos, Reportes, Ventas e Inventario. Tema claro, sin modo oscuro.
+
+Alcance: presentación. No cambia RF, permisos, migraciones, idempotencia ni operación offline. Hay un solo campo nuevo de lectura en la API.
+
+- **Componentes comunes:** `apps/web/src/components/section` reúne encabezado, indicadores, búsqueda, filtros, tabla que se vuelve tarjetas, píldoras, menú «•••» y dona. Las cinco secciones los comparten.
+- **Campo aditivo `paymentMethods`:** lista los medios con que se cobró cada venta en `GET /sales` y `GET /reports/sales`. Usa los mismos permisos y RLS que la venta. El CSV no cambia. Una API anterior sin el campo se muestra con «—».
+- **Clientes:** resumen, filtros por deuda y estado, uso del límite y «Ver fiado» en la fila.
+- **Gastos:** gráfico por categoría, búsqueda y filtros. El filtro Hasta ahora incluye el día completo: antes omitía los gastos de ese último día.
+- **Ventas [RF-142]:** indicadores, períodos, búsqueda por código, filtros plegados y exportación CSV con la lectura de reportes existente. Los gráficos de D06 siguen en «Ver la evolución del período».
+- **Inventario [RF-38]:** productos, precios y stock en una tabla, con filtros por categoría, stock y estado. Editar está en la fila; cambiar stock, ver la ficha y activar o desactivar, en el menú. Las pestañas de la sección quedan bajo el título.
+- **Reportes:** pestañas por tipo, filtros de aplicación inmediata, indicadores, un gráfico de importe o cantidad y la distribución por medio de pago (OWNER y ADMIN) o categoría. Se conservan los seis reportes, CSV y PDF. El período inicial pasa de Hoy a Este mes, como en la referencia.
+- **Marca:** la interfaz muestra «UcoGestión». Los identificadores técnicos y criptográficos no cambian.
+
+### 29.1 D11 — Extensión al resto de las pestañas, bloque 1 (solicitud explícita 2026-12-18)
+
+Alcance: presentación de Proveedores, Compras y Turno de caja. Sin cambios en la API, la base de datos, los permisos ni la operación offline.
+
+- **Proveedores:** resumen de activos e inactivos, búsqueda por nombre, CUIT o contacto, filtro por estado, edición en la fila y el resto en «•••».
+- **Compras [RF-100–RF-109]:** el historial abre la pantalla y la carga está en «Nueva compra», que conserva lo escrito al cerrarse. Los indicadores salen de `/purchases/trends`, por lo que cubren hasta 31 días. «Pendientes de pago» es un filtro a la vista. El período inicial pasa de Hoy a Este mes. EMPLOYEE conserva solo la recepción y la consulta por ID.
+- **Cantidad y costo de compra:** aceptan `2,5` y `1.500,50`. La web los convierte al decimal canónico con `parseMoneyInput`, igual que en Caja; la API recibe lo mismo que antes.
+- **Turno de caja [RF-91–RF-99]:** pestañas, botones que despliegan movimiento y cierre, y tabla cuando hay varios turnos. Comandos, idempotencia, cierre en cuatro pasos, conflictos y cierre excepcional no cambian.
+
+### 29.2 D11 — Bloque 2, pantallas de Ajustes (solicitud explícita 2026-12-19)
+
+Alcance: presentación de Ajustes, Usuarios, Sucursales, Cajas registradoras, Categorías de gasto, Medios de pago, Auditoría y Vender sin internet. Sin cambios en la API, la base de datos, los permisos ni la operación offline.
+
+- **Ajustes:** accesos arriba y una tarjeta por dato (comprobantes, hora y moneda), cada una con su guardado y su aviso.
+- **Usuarios:** tabla con rol, sucursales y estado. «Invitar persona» abre el alta; las invitaciones pendientes aparecen aparte y solo si hay. Pausar y revocar pasan a «•••».
+- **Sucursales, Cajas registradoras y Categorías de gasto:** lista con estado y alta a pedido. La revisión de bloqueos antes de desactivar una sucursal no cambia.
+- **Categorías de catálogo:** comparte componente con las de gasto, por lo que adopta la misma lista y conserva íconos y edición.
+- **Auditoría:** los filtros se aplican al elegirlos; desaparece «Aplicar filtros».
+- **Vender sin internet:** estado, vigencia y cantidad de pendientes en una tarjeta, y las operaciones pendientes en tabla.
+
+### 29.3 D11 — Bloque 3, existencias e Inicio (solicitud explícita 2026-12-19)
+
+Alcance: presentación de Historial de ajustes, Transferencias e Inicio. Sin cambios en la API, la base de datos, los permisos ni los cálculos.
+
+- **Historial de ajustes:** tabla con fecha, motivo, cantidad con signo y búsqueda; se suma el filtro de ingresos y egresos. La confirmación de «Revertir» aparece debajo de la fila.
+- **Transferencias:** «Nueva transferencia» abre el formulario, que sigue abierto al cambiar el origen. La tabla agrega la fecha y pliega las transferencias de más de tres productos.
+- **Inicio:** encabezado, filtros, tarjetas y resumen usan los componentes comunes. Se conservan los datos, los períodos y los accesos por rol.
+- **Horas:** las listas de existencias usan formato de 24 horas («21:00»).
+- **Stock por sucursal:** `/workspace/inventory` redirige a Productos; solo se usa su versión reducida, dentro del editor de productos, sin cambios.

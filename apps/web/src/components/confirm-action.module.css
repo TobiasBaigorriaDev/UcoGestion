@@ -11,3 +11,8 @@
 .confirm { border: 1px solid var(--color-danger-text); background: var(--color-danger-text); color: #fff; }
 .confirm:disabled { opacity: .7; cursor: not-allowed; }
 .trigger:focus-visible, .back:focus-visible, .confirm:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* The management pages paint every button green; the two answers keep their own colors there. */
+.question .back, .question .back:not(:disabled):hover { border-color: var(--color-control-border); background: var(--color-surface); color: var(--color-text); }
+.question .confirm, .question .confirm:not(:disabled):hover { border-color: var(--color-danger-text); background: var(--color-danger-text); color: #fff; }
+.question .back.back:not(:disabled):hover { border-color: var(--color-text); }
+.question .confirm.confirm:not(:disabled):hover { text-decoration: underline; text-underline-offset: .2em; }

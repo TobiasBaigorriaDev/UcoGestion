@@ -34,6 +34,7 @@ it('selects a library icon on creation and allows replacing it on edit', async (
   const update = vi.fn().mockResolvedValue({ id: 'coffee', name: 'Café', icon: 'apple', status: 'ACTIVE', version: 2 });
   render(<CatalogCategoryManagement organizationId="org" categories={[{ id: 'coffee', name: 'Café', icon: 'coffee', status: 'ACTIVE', version: 1 }]}
     onCreate={create} onUpdate={update} onReload={vi.fn()} />);
+  await user.click(screen.getByRole('button', { name: 'Nueva categoría' }));
   await user.type(screen.getByRole('textbox', { name: 'Nombre de la categoría' }), 'Café');
   await user.click(screen.getByRole('button', { name: 'Elegir icono' }));
   await user.type(screen.getByRole('searchbox', { name: 'Buscar icono' }), 'cafe');
@@ -73,14 +74,18 @@ it('lets an administrator create, activate, and explicitly confirm deletion', as
   const reload = vi.fn();
   const { container } = render(<CatalogCategoryManagement organizationId="org" categories={categories}
     onCreate={create} onChangeStatus={changeStatus} onDelete={remove} onReload={reload} />);
+  expect(screen.queryByRole('textbox', { name: 'Nombre de la categoría' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Nueva categoría' }));
   await userEvent.type(screen.getByRole('textbox', { name: 'Nombre de la categoría' }), 'Bebidas');
   await userEvent.click(screen.getByRole('button', { name: 'Crear categoría' }));
   expect(create).toHaveBeenCalledWith('org', 'Bebidas');
+  await userEvent.click(screen.getByRole('button', { name: 'Más acciones de Antigua' }));
   await userEvent.click(screen.getByRole('button', { name: 'Activar Antigua' }));
   expect(changeStatus).toHaveBeenCalledWith('org', 'inactive-id', 3, 'ACTIVE');
+  await userEvent.click(screen.getByRole('button', { name: 'Más acciones de Almacén' }));
   await userEvent.click(screen.getByRole('button', { name: 'Eliminar Almacén' }));
   expect(remove).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación de Almacén' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, eliminar la categoría' }));
   expect(remove).toHaveBeenCalledWith('org', 'active-id', 1);
   expect(reload).toHaveBeenCalled();
   expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([]);
@@ -91,7 +96,8 @@ it('explains an offline exposure block and offers deactivation', async () => {
     code: 'CATEGORY_DELETE_BLOCKED_BY_OFFLINE_EXPOSURE', message: 'Blocked' }));
   render(<CatalogCategoryManagement organizationId="org" categories={categories}
     onCreate={vi.fn()} onChangeStatus={vi.fn()} onDelete={remove} onReload={vi.fn()} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Más acciones de Almacén' }));
   await userEvent.click(screen.getByRole('button', { name: 'Eliminar Almacén' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación de Almacén' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, eliminar la categoría' }));
   expect(await screen.findByText(/Sincronizá los dispositivos y confirmá el checkpoint/)).toBeTruthy();
 });

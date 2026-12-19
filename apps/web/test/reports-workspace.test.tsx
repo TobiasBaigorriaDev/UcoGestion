@@ -20,7 +20,7 @@ describe('reportes por rol', () => {
           effectKind, delta: index % 2 === 0 ? '2.000' : '-2.000',
         })) })} />
     </QueryClientProvider>);
-    await userEvent.selectOptions(screen.getByLabelText('Tipo de reporte'), 'inventory-movements');
+    await userEvent.click(screen.getByRole('button', { name: 'Movimientos de inventario' }));
     for (const [label, direction] of [['Ingreso', 'increase'], ['Egreso', 'decrease'],
       ['Entrada por traslado', 'increase'], ['Salida por traslado', 'decrease']]) {
       const effect = await screen.findByText(label!);
@@ -91,7 +91,8 @@ describe('reportes por rol', () => {
     const { container } = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <ReportsWorkspace organizationId="o1" role="OWNER" timezone="UTC" branches={[]} load={load} now={new Date('2026-10-12T15:00:00Z')} />
     </QueryClientProvider>);
-    await userEvent.selectOptions(screen.getByLabelText('Tipo de reporte'), 'expenses');
+    await userEvent.click(screen.getByRole('button', { name: 'Gastos' }));
+    await userEvent.selectOptions(screen.getByLabelText('Período del reporte'), 'day');
     const chart = await screen.findByRole('region', { name: 'Gastos por categoría · ARS' });
     expect(chart.querySelectorAll('polyline')).toHaveLength(2);
     const lines = [...chart.querySelectorAll('polyline')];
@@ -111,8 +112,8 @@ describe('reportes por rol', () => {
       <ReportsWorkspace organizationId="o1" role="EMPLOYEE" timezone="America/Argentina/Buenos_Aires" branches={[]} load={load} />
     </QueryClientProvider>);
     expect(await screen.findByText('Sin registros para los filtros elegidos.')).toBeDefined();
-    expect(screen.queryByRole('option', { name: 'Ventas' })).toBeNull();
-    await userEvent.selectOptions(screen.getByLabelText('Tipo de reporte'), 'inventory-movements');
+    expect(screen.queryByRole('button', { name: 'Ventas' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Movimientos de inventario' }));
     expect(load).toHaveBeenCalledWith('o1', 'inventory-movements', expect.any(Object));
     expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([]);
   });
@@ -140,18 +141,18 @@ describe('reportes por rol', () => {
         branches={[]} load={load} downloadCsv={downloadCsv} now={new Date('2026-10-12T01:00:00Z')} />
     </QueryClientProvider>);
     await screen.findByText('Sin registros para los filtros elegidos.');
-    expect(load).toHaveBeenCalledWith('o1', 'sales', { from: '2026-10-11', to: '2026-10-12' });
-    await userEvent.click(screen.getByRole('button', { name: 'Esta semana' }));
-    expect(load).toHaveBeenCalledWith('o1', 'sales', { from: '2026-10-05', to: '2026-10-12' });
-    await userEvent.click(screen.getByRole('button', { name: 'Este mes' }));
     expect(load).toHaveBeenCalledWith('o1', 'sales', { from: '2026-10-01', to: '2026-11-01' });
-    await userEvent.click(screen.getByRole('button', { name: 'Personalizado' }));
+    await userEvent.selectOptions(screen.getByLabelText('Período del reporte'), 'day');
+    expect(load).toHaveBeenCalledWith('o1', 'sales', { from: '2026-10-11', to: '2026-10-12' });
+    await userEvent.selectOptions(screen.getByLabelText('Período del reporte'), 'week');
+    expect(load).toHaveBeenCalledWith('o1', 'sales', { from: '2026-10-05', to: '2026-10-12' });
+    await userEvent.selectOptions(screen.getByLabelText('Período del reporte'), 'custom');
     await userEvent.clear(screen.getByLabelText('Desde'));
     await userEvent.type(screen.getByLabelText('Desde'), '2026-09-01');
     await userEvent.clear(screen.getByLabelText('Hasta'));
     await userEvent.type(screen.getByLabelText('Hasta'), '2026-09-01');
     await userEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Descargar CSV' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
     expect(downloadCsv).toHaveBeenCalledWith('o1', 'sales', { from: '2026-09-01', to: '2026-09-02' });
   });
 
@@ -165,12 +166,18 @@ describe('reportes por rol', () => {
       <ReportsWorkspace organizationId="o1" role="OWNER" timezone="America/Argentina/Buenos_Aires"
         branches={[{ id: 'b', name: 'Centro' }]} load={load} now={new Date('2026-10-12T15:00:00Z')} />
     </QueryClientProvider>);
+    await userEvent.selectOptions(screen.getByLabelText('Período del reporte'), 'day');
     const chart = await screen.findByRole('region', { name: 'Importe neto · ARS' });
     expect(within(chart).getByText('$ 0,30')).toBeDefined();
     expect(within(chart).queryByText('$ 999,00')).toBeNull();
-    expect(container.querySelectorAll('svg polyline')).toHaveLength(2);
+    expect(container.querySelectorAll('svg polyline')).toHaveLength(1);
+    const figure = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
+    expect([figure('Total vendido'), figure('Operaciones vigentes'), figure('Ticket promedio')]).toEqual(['$ 0,30', '2', '$ 0,15']);
     expect(within(chart).getAllByRole('row', { hidden: true })).toHaveLength(14);
     expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Cantidad' }));
+    expect(within(screen.getByRole('region', { name: 'Operaciones no anuladas' })).getByText('Máximo: 2')).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'Importe neto · ARS' })).toBeNull();
   });
 
   it('no dibuja un gráfico vacío cuando el período no tiene operaciones', async () => {
@@ -203,5 +210,40 @@ describe('reportes por rol', () => {
     fail = false;
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar gráficos' }));
     expect(await screen.findByRole('region', { name: 'Importe neto · ARS' })).toBeDefined();
+  });
+
+  const sales = { dataset: 'sales' as const, net: '300.00', nextCursor: null, items: [
+    { id: '11111111-1111-4111-8111-111111111111', branchId: 'b', occurredAt: '2026-10-12T13:00:00Z', total: '300.00', currencyCode: 'ARS', status: 'CONFIRMED', paymentMethods: ['CASH', 'TRANSFER'] }] };
+  const summary = { role: 'OWNER' as const, branchIds: ['b'], sales: { net: '300.00', count: 3, averageTicket: '100.00' },
+    expenses: { net: '0.00' }, purchases: { net: '0.00' }, operatingResult: { amount: '300.00', label: '' },
+    paymentMethods: [{ method: 'CASH', total: '100.00' }, { method: 'TRANSFER', total: '200.00' }], topItems: [], lowStock: [], cashSessions: [], cashSummary: [] };
+  it('reparte lo cobrado por medio de pago y usa el resumen cuando el período no se puede graficar', async () => {
+    const loadSummary = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(summary);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ReportsWorkspace organizationId="o1" role="OWNER" timezone="America/Argentina/Buenos_Aires" branches={[]}
+        load={async () => sales} loadSummary={loadSummary} now={new Date('2026-10-12T15:00:00Z')} />
+    </QueryClientProvider>);
+    const table = await screen.findByRole('table', { name: 'Registros del reporte con los filtros aplicados' });
+    expect(within(table).getByRole('cell', { name: 'Efectivo + Transferencia' })).toBeDefined();
+    expect(within(table).getByRole('cell', { name: 'Vigente' })).toBeDefined();
+    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar medios de pago' }));
+    const legend = await screen.findByRole('list', { name: 'Importe por medio de pago' });
+    expect(within(legend).getAllByRole('listitem').map(entry => entry.textContent)).toEqual(['Transferencia$ 200,00', 'Efectivo$ 100,00']);
+    expect(loadSummary).toHaveBeenLastCalledWith('o1', { from: '2026-10-01T03:00:00.000Z', to: '2026-11-01T03:00:00.000Z' });
+    await userEvent.selectOptions(screen.getByLabelText('Período del reporte'), 'all');
+    await waitFor(() => expect(screen.getByText('Operaciones vigentes').nextElementSibling?.textContent).toBe('3'));
+    expect(screen.getByText('Ticket promedio').nextElementSibling?.textContent).toBe('$ 100,00');
+    expect(screen.getByText(/Los gráficos admiten hasta 31 días/)).toBeDefined();
+    expect(loadSummary).toHaveBeenLastCalledWith('o1', {});
+  });
+  it('no pide el resumen de administración para un cajero con gráficos disponibles', async () => {
+    const loadSummary = vi.fn();
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ReportsWorkspace organizationId="o1" role="CASHIER" timezone="UTC" branches={[]} load={async () => sales} loadSummary={loadSummary}
+        now={new Date('2026-10-12T15:00:00Z')} />
+    </QueryClientProvider>);
+    await screen.findByRole('region', { name: 'Importe neto · ARS' });
+    expect(loadSummary).not.toHaveBeenCalled();
+    expect(screen.queryByText('Medios de pago')).toBeNull();
   });
 });

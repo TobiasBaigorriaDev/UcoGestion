@@ -5,11 +5,11 @@ colors:
   primary: "#166534"
   primary-vibrant: "#22C55E"
   primary-emerald: "#15803D"
-  bg-light: "#F4F5F0"
+  bg-light: "#F5F7F6"
   surface: "#FFFFFF"
-  sidebar: "#ECEEE6"
+  sidebar: "#FFFFFF"
   primary-soft: "#E7F1E9"
-  divider: "#D9DDD1"
+  divider: "#E0E6E2"
   control-border: "#7A8471"
   text-primary: "#1C2118"
   text-secondary: "#485043"
@@ -94,9 +94,9 @@ La paleta cromática se estructura en tonos verdes de contraste y neutros limpio
 - **Esmeralda (Accent)** (`#15803D`): Estados hover y transiciones de interacción.
 
 ### Neutral
-- **Piedra (Background)** (`#F4F5F0`): Fondo general de la aplicación.
+- **Piedra (Background)** (`#F5F7F6`): Fondo general de la aplicación.
 - **Surface** (`#FFFFFF`): Paneles, tarjetas, encabezado y barra inferior.
-- **Sidebar** (`#ECEEE6`): Segunda capa neutra del menú lateral en escritorio.
+- **Sidebar** (`#FFFFFF`): Menú lateral en escritorio, separado del fondo por un borde.
 - **Primary Soft** (`#E7F1E9`): Ítem activo del menú, estado «Caja abierta», hover y total del cobro.
 - **Text Primary** (`#1C2118`): Títulos y textos críticos (≥14:1 sobre cualquier superficie).
 - **Text Secondary** (`#485043`): Descripciones y explicaciones (≥7:1).
@@ -123,7 +123,7 @@ La paleta cromática se estructura en tonos verdes de contraste y neutros limpio
 
 ### Superficies operativas
 
-Separadores `#D9DDD1` delimitan filas y navegación sin competir con los datos. Los controles usan el borde `#7A8471` (≥3:1). La superficie `#E7F1E9` acompaña hover y selección con texto Bosque, conservando la regla de Manzana. Estos valores viven en `packages/ui` como `--color-divider`, `--color-control-border`, `--color-primary-soft` y `--color-sidebar`. Las pruebas de tokens verifican el contraste de cada texto sobre cada superficie.
+Separadores `#E0E6E2` delimitan filas y navegación sin competir con los datos. Los controles usan el borde `#7A8471` (≥3:1). La superficie `#E7F1E9` acompaña hover y selección con texto Bosque, conservando la regla de Manzana. Estos valores viven en `packages/ui` como `--color-divider`, `--color-control-border`, `--color-primary-soft` y `--color-sidebar`. Las pruebas de tokens verifican el contraste de cada texto sobre cada superficie.
 
 **Navegación.**
 - Los grupos son Inicio, Vender (Mostrador, Ventas), Caja (Turno de caja, Cajas registradoras, Este equipo sin conexión), Stock (Productos, Compras), Clientes y proveedores, Dinero (Gastos, Reportes) y Ajustes (Negocio, Sucursales, Usuarios, Medios de pago, Categorías de gasto, Auditoría). Cada ítem tiene un icono Lucide de trazo 1,8 en `currentColor`.
@@ -149,29 +149,41 @@ Separadores `#D9DDD1` delimitan filas y navegación sin competir con los datos. 
 - «Preparar o abrir POS sin conexión» es una acción secundaria al pie.
 
 **Turno de caja.**
-- Bajo el título está «Ver turnos»: Abiertos o en cierre, Cerrados y Con diferencias para revisar.
+- Bajo el título hay tres pestañas: «Abiertos», «Cerrados» y «Con diferencias».
 - Le sigue el resumen del turno: caja, estado en una píldora (Abierto, Cerrando, Con conflicto, Cerrado), «Efectivo esperado en la caja» en 2rem Bosque, apertura e inicial.
 - Un equipo no habilitado muestra un aviso cálido con «Habilitar este equipo» para OWNER/ADMIN. A CASHIER le indica que se lo pida al dueño o a un administrador.
-- «Abrir turno» y «Ingresar o retirar efectivo» aceptan importes argentinos.
+- El turno abierto ofrece «Ingresar o retirar efectivo» y «Cerrar la caja»; cada botón despliega su panel debajo. Un turno en cierre, en conflicto o cerrado muestra su panel sin pedirlo.
+- «Abrir turno» aparece solo cuando no hay turnos abiertos. Si hay alguno y queda otra caja libre, está en «Abrir otro turno».
+- Con más de un turno hay una tabla con apertura, estado y esperado, y además contado y diferencia en los cerrados. Elegir una fila cambia el detalle de arriba.
+- Los importes aceptan el formato argentino.
 - El cierre es una lista numerada de cuatro pasos (pendiente, actual en Bosque, hecho con tilde SVG): Empezar el cierre, Revisar ventas pendientes, Contar el efectivo y Confirmar el cierre. Muestra «En la caja debería haber $ …» y, mientras se escribe, «Faltan $ …», «Sobran $ …» o «El efectivo coincide». «Cancelar el cierre» devuelve la caja a abierta.
 - «Caja cerrada» resume Esperado, Contado y Diferencia.
 
 **Listados.**
 - Los historiales se recorren en lista, no por ID.
-- Gastos (OWNER/ADMIN): «Historial de gastos» con filtros Desde, Hasta y «Estado del gasto», «Total del período» en Primary Soft y filas-botón con concepto, categoría, medio, fecha, importe y la píldora «Anulado». Tocar una fila abre el detalle, encabezado por el concepto.
 - La búsqueda por ID queda plegada en «Buscar un gasto por su ID»; para CASHIER está abierta.
-- Auditoría: tabla Fecha, «Qué pasó» (acción traducida), Persona (correo o «Otra persona») y Sucursal. Los filtros son listas: «Qué pasó» y «Persona». «Mostrar también tareas automáticas del sistema» está apagado por defecto.
+- Auditoría: tabla «Qué pasó» (acción traducida), Persona (correo o «Otra persona»), Sucursal y Fecha y hora. Los filtros son listas: «Qué pasó», «Persona» y, si hay varias, «Sucursal»; se aplican al elegirlos. «Mostrar también tareas automáticas del sistema» está apagado por defecto.
+
+**Secciones de gestión (D11).** Clientes, Gastos, Reportes, Ventas, Inventario, Proveedores, Compras, Turno de caja, Historial de ajustes, Transferencias, Inicio y las pantallas de Ajustes usan los componentes de `apps/web/src/components/section`:
+- El título y una acción primaria abren la pantalla. Las demás acciones del encabezado son secundarias.
+- Los indicadores van en tarjetas blancas, con el icono en un cuadrado Primary Soft, o en una sola tira con divisores.
+- La tarjeta principal lleva búsqueda, hasta dos filtros a la vista y el resto en «Filtros». El total de registros queda al pie o junto al título.
+- Las tablas alinean los números a la derecha. Cuando la tarjeta mide 43rem o menos, cada fila se vuelve una tarjeta con sus etiquetas.
+- Cada fila muestra como mucho una acción directa. Las demás están en «•••». El detalle se abre debajo de la fila o sobre la tabla.
+- Las píldoras combinan color y palabra: verde vigente, naranja atención, rojo anulado o sin stock.
+- Los gráficos de línea usan trazo Bosque con relleno degradado y rejilla punteada. Siempre ofrecen la tabla de valores. Las donas llevan leyenda con importes.
+- En Ajustes, los accesos a las demás pantallas van arriba en tarjetas y cada dato del negocio se guarda en su propia tarjeta. Las altas se abren con el botón del encabezado y quedan abiertas solas si la lista está vacía.
 
 **Confirmaciones y errores.**
-- Anular venta, gasto o compra y revocar una invitación o un acceso usan `ConfirmAction`: el botón en rojo de borde se convierte en el mismo lugar en «¿…?», con la consecuencia, «No, volver» (con foco) y «Sí, …» en rojo sólido. Escape vuelve atrás. No hay modales.
-- Revertir ajustes y transferencias conserva su paso de confirmación, con la palabra «Revertir».
+- Anular venta, gasto o compra y revocar una invitación o un acceso usan `ConfirmAction`: el botón en rojo de borde se convierte en el mismo lugar en «¿…?», con la consecuencia, «No, volver» (con foco) y «Sí, …» en rojo sólido. Escape vuelve atrás. No hay modales. Cuando la acción sale de «•••», la misma pregunta (`ConfirmQuestion`) se abre debajo de la fila: eliminar una categoría, desactivar una caja, revocar un acceso.
+- Revertir ajustes y transferencias pregunta con `ConfirmQuestion` debajo de la fila. El resultado se marca «Revertido» o «Revertida», y el movimiento contrario, «Reversión».
 - `ErrorSummary` titula según el problema: «No hay conexión con el servidor», «Tu sesión venció», «No tenés permiso para hacer esto», «Alguien cambió estos datos mientras trabajabas», «Revisá los datos», «El servicio no está disponible en este momento» o «Algo salió mal de nuestro lado». Debajo mantiene el mensaje del servidor y la referencia.
 - Con la sesión vencida se ofrece «Iniciar sesión».
 - Las altas de clientes y proveedores quedan plegadas en «Nuevo cliente» o «Nuevo proveedor» y se abren solas si la lista está vacía.
 
 **Formato.** El dinero se muestra siempre como `$ 1.800,00` (`formatMoney`). Las cantidades agrupan miles (`22.000`). Los roles, medios de pago y estados de turno se muestran en español.
 
-Catálogo e inventario comparten una entrada en la navegación principal. Dentro de esa sección, una navegación local identifica Productos y, según el rol, Historial de ajustes, Transferencias y Categorías. Productos presenta inicialmente nombre, precio y stock. Seleccionar una fila despliega detalles y dos entradas: Editar y Cambiar stock. Precio, estructura, estado y eliminación se ofrecen dentro de Editar. Cambiar stock abre un formulario vertical de nuevo ajuste; Historial de ajustes conserva consulta y compensaciones sin duplicar el alta. El ajuste de existencias y el mínimo por sucursal se gestionan dentro del producto, conservando motivos, historial y permisos. La ruta anterior de Stock redirige a Productos. La consulta muestra el stock de la sucursal activa junto a cada producto inventariable; nunca interpreta un saldo ausente como cero. Para OWNER/ADMIN también reúne la gestión de ítems: búsqueda, edición, precio, estado y eliminación sujeta al historial. El alta se abre cuando se necesita, inmediatamente debajo de su botón y antes del listado; las acciones menos frecuentes se despliegan por producto. La ruta anterior de ítems conserva enlaces directos y las acciones siguen sujetas a sus permisos propios.
+Catálogo e inventario comparten una entrada en la navegación principal. Dentro de esa sección, una navegación local identifica Productos y, según el rol, Historial de ajustes, Transferencias y Categorías. El título es «Inventario» y las pestañas quedan debajo. La tabla muestra producto con categoría, precio, stock y estado. El lápiz abre Editar. «•••» ofrece Cambiar stock, Ver ficha y Activar o Desactivar. Precio, estructura, estado y eliminación se ofrecen dentro de Editar. Cambiar stock abre un formulario vertical de nuevo ajuste; Historial de ajustes conserva consulta y compensaciones sin duplicar el alta. El ajuste de existencias y el mínimo por sucursal se gestionan dentro del producto, conservando motivos, historial y permisos. La ruta anterior de Stock redirige a Productos. La consulta muestra el stock de la sucursal activa junto a cada producto inventariable; nunca interpreta un saldo ausente como cero. Para OWNER/ADMIN también reúne la gestión de ítems: búsqueda, edición, precio, estado y eliminación sujeta al historial. El alta se abre cuando se necesita, inmediatamente debajo de su botón y antes del listado; las acciones menos frecuentes se despliegan por producto. La ruta anterior de ítems conserva enlaces directos y las acciones siguen sujetas a sus permisos propios.
 
 El listado ofrece orden por nombre, precio, stock y alerta de stock bajo configurada. «Agrupar por categorías» es opcional, apagado inicialmente: al activarlo muestra carpetas cerradas con fondo verde suave, borde verde, icono de carpeta, nombre, cantidad de ítems y flecha de apertura. Cada carpeta se abre por separado mediante botón accesible; los productos se muestran debajo con sangría. «Sin categoría» usa la misma presentación y aparece al final. La búsqueda y el orden elegido se conservan dentro de cada grupo; los grupos sin resultados se omiten. Reactivar la agrupación inicia nuevamente todas las carpetas cerradas.
 

@@ -4,8 +4,8 @@ export default function HomePage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <a className={styles.brand} href="/" aria-label="UcoNext, inicio">
-          UcoNext
+        <a className={styles.brand} href="/" aria-label="UcoGestión, inicio">
+          UcoGestión
         </a>
         <nav className={styles.navigation} aria-label="Navegación principal">
           <a href="#operacion">Cómo empezar</a>

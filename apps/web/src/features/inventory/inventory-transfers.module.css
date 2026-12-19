@@ -1,0 +1,5 @@
+.fields.fields { align-items: start; }
+.submit { display: flex; flex-wrap: wrap; gap: .75rem; }
+.lines { display: grid; gap: .125rem; margin: 0; padding: 0; list-style: none; }
+.lines strong { font-weight: 650; white-space: nowrap; }
+.more summary { display: flex; align-items: center; width: fit-content; min-height: 44px; color: var(--color-primary); font-size: var(--text-label); font-weight: 650; cursor: pointer; }

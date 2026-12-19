@@ -32,8 +32,8 @@ describe('UcoNext design tokens', () => {
     expect(token('color-primary')).toBe('#166534');
     expect(token('color-vibrant')).toBe('#22c55e');
     expect(token('color-accent')).toBe('#15803d');
-    expect(token('color-background')).toBe('#f4f5f0');
-    expect(token('color-sidebar')).toBe('#eceee6');
+    expect(token('color-background')).toBe('#f5f7f6');
+    expect(token('color-sidebar')).toBe('#ffffff');
     expect(token('color-text')).toBe('#1c2118');
     expect(token('font-sans')).toContain('plus jakarta sans');
     expect(token('font-sans')).toContain('var(--font-plus-jakarta)');

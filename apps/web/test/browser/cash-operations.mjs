@@ -44,6 +44,7 @@ async page=>{
   await page.getByRole('region',{name:'Turno actual'}).getByText('$ 5,00',{exact:true}).waitFor();
   check(results.size===1 && openingKey,'Retry duplicated the opening');
   await page.reload();await page.getByRole('region',{name:'Turno actual'}).getByText('$ 5,00',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Ingresar o retirar efectivo'}).click();
   await page.getByRole('textbox',{name:'Importe',exact:true}).fill('2.00');
   await page.getByRole('textbox',{name:'Motivo',exact:true}).fill('Cambio de turno');
   await page.getByRole('textbox',{name:'Motivo',exact:true}).fill('x'.repeat(2001));

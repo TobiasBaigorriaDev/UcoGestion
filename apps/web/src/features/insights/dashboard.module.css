@@ -1,34 +1,10 @@
-.heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
-.heading h1 { margin: 0; font-size: var(--text-page-title); font-weight: 750; line-height: 1.25; letter-spacing: -.025em; }
-.heading p { margin: .35rem 0 0; color: var(--color-text-secondary); line-height: 1.5; }
-.controls { display: flex; flex-wrap: wrap; align-items: end; gap: .625rem; }
-.controls div { display: grid; gap: .25rem; }
-.controls label { color: var(--color-text-secondary); font-size: .8125rem; font-weight: 600; }
-.controls select, .controls button { min-height: 44px; padding: .5rem .875rem; border: 1px solid var(--color-control-border); border-radius: var(--radius-button); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-label); font-weight: 600; cursor: pointer; }
-.controls button { color: var(--color-primary); }
-.controls button:hover:not(:disabled) { background: var(--color-primary-soft); }
-.controls button:disabled { color: var(--color-text-muted); cursor: wait; }
-.controls select:focus-visible, .controls button:focus-visible, .more:focus-visible, .details summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.card, .tile, .details, .customRange { border: 1px solid var(--color-divider); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-raised); }
-.card { min-width: 0; padding: 1.25rem; }
-.card h2, .detailsBody h3 { margin: 0 0 1rem; font-size: var(--text-title); font-weight: 700; }
-.card .salesTitle { margin-bottom: .25rem; color: var(--color-text-secondary); font-size: var(--text-body); font-weight: 600; }
-.customRange { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; padding: 1.25rem; }
-.customRange p { flex-basis: 100%; margin: 0; color: var(--color-text-secondary); font-size: var(--text-label); }
-.customRange .rangeError { color: var(--color-danger-text); }
 .headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }
 .total { margin: 0; font-size: clamp(1.75rem, 5vw, 2.5rem); font-weight: 750; line-height: 1.2; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .change { margin: 0; color: var(--color-text-secondary); font-size: var(--text-label); line-height: 1.5; }
 .change [data-tone] { font-weight: 700; }
 .change [data-tone='good'] { color: var(--color-primary); }
 .change [data-tone='bad'] { color: var(--color-danger-text); }
-.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .chartLoading { display: grid; place-items: center; min-height: 12rem; margin: 1.25rem 0 0; color: var(--color-text-secondary); }
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.tile { position: relative; min-width: 0; padding: 1rem 1.125rem; }
-.tile h3 { margin: 0; color: var(--color-text-secondary); font-size: var(--text-label); font-weight: 600; }
-.tileValue { margin: .375rem 0 .125rem; font-size: 1.375rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.note { margin: -.5rem 0 0; color: var(--color-text-muted); font-size: var(--text-label); line-height: 1.6; }
 .pair, .detailsBody { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
 .bars, .rows { margin: 0; padding: 0; list-style: none; font-size: var(--text-label); }
 .bars { display: grid; gap: 1rem; }
@@ -42,8 +18,7 @@
 .rows small { display: block; margin-top: .125rem; color: var(--color-text-secondary); font-size: .8125rem; }
 .rows [data-tone='warning'] { color: #8a5a12; white-space: nowrap; }
 .more { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary); font-size: var(--text-label); font-weight: 650; text-underline-offset: .2em; }
-.details summary { display: flex; align-items: center; min-height: 52px; padding: 0 1.25rem; border-radius: var(--radius-card); color: var(--color-primary); font-weight: 650; cursor: pointer; }
-.detailsBody { gap: 1.5rem; padding: .5rem 1.25rem 1.25rem; }
-@media (min-width: 64rem) { .tiles { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); } }
-@media (max-width: 30rem) { .card { padding: 1rem; } .controls { width: 100%; } .controls div { flex: 1 1 9rem; } .tiles { gap: .75rem; } .tile { padding: .875rem; } .tileValue { font-size: var(--text-title); } }
+.detailsBody { gap: 1.5rem; }
+.detailsBody h3 { margin: 0 0 .75rem; font-size: var(--text-body); font-weight: 700; }
+.formNote { flex-basis: 100%; margin: 0; }
 @media (forced-colors: active) { .bars rect { fill: CanvasText; } }

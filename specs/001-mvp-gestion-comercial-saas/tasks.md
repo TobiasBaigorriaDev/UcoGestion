@@ -550,3 +550,18 @@ Plan §28. Solo presentación; los contratos y permisos se conservan.
 - [x] D10-T05: `dashboard-periods` actualizado e incorporado a la suite nightly.
 
 Evidencia 2026-12-18: pruebas nuevas en rojo antes de implementar; suite web 392/392, typecheck y lint web, build web. Chromium: `dashboard-periods` (1440/1024/768/390, axe, desborde, teclado, vacío, error y roles) y gate crítico 6/6. La suite API no se ejecutó: no hay cambios en `apps/api`. No se probó contra la API real, ni `dashboard-periods` en Firefox y WebKit.
+
+## D11 — Rediseño de Clientes, Gastos, Reportes, Ventas e Inventario
+
+- [x] D11-T01: Componentes comunes de sección y tokens más claros.
+- [x] D11-T02: `paymentMethods` como lectura aditiva en ventas y en el reporte de ventas, con pruebas sobre PostgreSQL.
+- [x] D11-T03: Clientes con resumen, filtros, uso del límite y menú por fila.
+- [x] D11-T04: Gastos con gráfico por categoría, búsqueda y corrección del último día del filtro.
+- [x] D11-T05: Ventas con indicadores, búsqueda por código, filtros y exportación.
+- [x] D11-T06: Inventario con tabla, filtros de stock y acciones por fila.
+- [x] D11-T07: Reportes con pestañas, indicadores, un gráfico con dos medidas y distribución.
+- [x] D11-T08: Proveedores con resumen, búsqueda, filtros y acciones por fila.
+- [x] D11-T09: Compras con historial primero, indicadores, filtro de pendientes y carga a pedido.
+- [x] D11-T10: Turno de caja con pestañas, acciones a pedido y tabla de turnos.
+- [x] D11-T11: Ajustes, Usuarios, Sucursales, Cajas registradoras, Categorías de gasto, Medios de pago, Auditoría y Vender sin internet.
+- [x] D11-T12: Historial de ajustes, Transferencias, Categorías e Inicio. «Stock por sucursal» no cambia: su ruta lleva a Productos.

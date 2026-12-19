@@ -3,20 +3,19 @@
 .legend { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; list-style: none; margin: 0 0 1rem; padding: 0; }
 .legend li { display: flex; align-items: center; gap: .5rem; font-size: var(--text-label); font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
 .legend svg { width: 2.5rem; height: .75rem; flex: none; }
-.chartPlot { min-width: 0; overflow-x: auto; }
+.chartPlot { min-width: 0; overflow: hidden; }
 .chartPeak { margin: 0; color: var(--color-text-secondary); font-size: var(--text-label); font-variant-numeric: tabular-nums; }
-.chartPlot svg { display: block; width: 100%; min-width: 460px; max-width: 540px; height: auto; }
-.chartTick { fill: var(--color-text-secondary); font-family: inherit; font-size: var(--text-label); font-variant-numeric: tabular-nums; }
-.chartGridLine { stroke: var(--color-divider); stroke-width: 2; }
-.chartAxis { stroke: var(--color-control-border); stroke-width: 2; }
-.chartLine { fill: none; stroke: var(--color-primary); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-.chartPoint { fill: var(--color-primary); stroke: #fff; stroke-width: 3; }
+.chartPlot svg { display: block; width: 100%; height: auto; }
+.chartTick { fill: var(--color-text-secondary); font-family: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
+.chartGridLine { stroke: var(--color-divider); stroke-width: 1; stroke-dasharray: 4 4; }
+.chartLine { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chartPoint { stroke: var(--color-surface); stroke-width: 2; }
 .chartDetails { margin-top: 16px; overflow-x: auto; }
 .chartDetails summary { width: fit-content; min-height: 44px; display: flex; align-items: center; color: var(--color-primary); font-weight: 650; cursor: pointer; }
-.chartDetails summary:focus-visible, .chartPlot:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.chartDetails summary:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 .chartDetails table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .chartDetails th, .chartDetails td { padding: 8px 4px; border-bottom: 1px solid var(--color-divider); text-align: left; }
 .chartDetails td { text-align: right; font-weight: 650; }
-@media (forced-colors: active) { .chartLine, .chartGridLine, .chartAxis { stroke: CanvasText; } .chartPoint { fill: CanvasText; stroke: Canvas; } }
+@media (forced-colors: active) { .chartGridLine { stroke: CanvasText; } }
 @media (forced-colors: active) { .chartLine, .legend line { stroke: CanvasText !important; } .chartPoint { fill: CanvasText !important; } }
 .empty { margin: 0; padding: 1.5rem 1rem; border: 1px dashed var(--color-control-border); border-radius: var(--radius-sm); color: var(--color-text-secondary); text-align: center; }

@@ -63,7 +63,7 @@ async page => {
   await page.getByRole('region', { name: 'Confirmación de venta' }).waitFor();
   await page.unroute('**/api/v1/sales');
   await page.getByRole('button', { name: 'Clientes', exact: true }).click();
-  await page.getByText(/^Deuda: \$\s6,00$/).waitFor();
+  await page.getByRole('row', { name: /Ana Cuenta/ }).getByText(/^\$\s6,00$/).first().waitFor();
   await page.getByRole('button', { name: 'Ver fiado de Ana Cuenta', exact: true }).click();
   await account.locator('dl').getByText(/^\$\s6,00$/).waitFor();
   let dropped = false;
